@@ -704,7 +704,7 @@ function simulateSlot(slot){
  let t=0;let guard=0; /* 全キャラ残り60秒（経過0秒）から同時に開始。待機オフセットなし */
  const firstKey=(()=>{const f=(slot.initial||[]).find(a=>a.type!=="normal"&&a.type!=="back");return f?f.type+":"+(f.name||""):null})();
  while(t<S.duration&&guard++<300){
-  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const mt=a.name===slot.skillNames.s1?"s1":a.name===slot.skillNames.s2?"s2":a.name==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
+  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const an=String(a.name).replace(/\+$/,"");const mt=an===slot.skillNames.s1?"s1":an===slot.skillNames.s2?"s2":an==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
   if(ov.deleted){idx++;continue}
   let start=t; if(ov.pinnedStart!=null)start=Math.max(ov.pinnedStart,0);
   const calc=actualDuration(slot,a.type,start,ov.baseTime);
@@ -794,7 +794,8 @@ function judgeWeak(evs){
 }
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
-function recompute(){SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
+function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(parseFloat(inp.value)||3,3,7)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,2)}})}catch(e){}}
+function recompute(){syncTimingInputs();SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
    複数効果のときは略称（死のヴェール→ヴェール、コン・フォーコ→コン）＋数値で並べる。
