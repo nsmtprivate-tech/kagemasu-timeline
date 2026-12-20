@@ -170,7 +170,7 @@ body.tlOnly .modeRow,body.tlOnly .ctrlRow,body.tlOnly .buffRow,body.tlOnly #deta
 </head>
 <body>
 <div class="titlebar"><span class="winIcon"></span><span>カゲマス タイムライン</span><span class="sp"></span>
- <button id="embedSaveBtn" title="現在の編成・設定を埋め込んだHTMLを保存">設定入りHTML保存</button><button id="foldBtn" title="タイムラインだけ表示／戻す">折りたたみ</button><button id="menuBtn" title="メニュー（編成・行動速度・弱点・奥義SC・DB・動画・保存・テスト）">…</button><button id="closeBtn" title="閉じる">×</button></div>
+ <button id="embedSaveBtn" title="現在の編成・設定を埋め込んだHTMLを保存">設定入りHTML保存</button><button id="fsBtn" title="全画面表示／戻す">全画面</button><button id="foldBtn" title="タイムラインだけ表示／戻す">折りたたみ</button><button id="menuBtn" title="メニュー（編成・行動速度・弱点・奥義SC・DB・動画・保存・テスト）">…</button><button id="closeBtn" title="閉じる">×</button></div>
 <div class="modeRow">
  <button id="teamBtn" class="on">チーム表示</button><button id="singleBtn">1人表示</button>
  <span class="teamSub" id="modeTeamName"></span>
@@ -2402,6 +2402,7 @@ function init(){
  if(!window.__loadedAutosave)idbGet(v=>{if(v&&!window.__loadedAutosave){try{if(applySavedState(JSON.parse(v)))recompute()}catch(e){}}});
  window.addEventListener("pagehide",autosave);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autosave()});
  const eb2=$("#embedSaveBtn");if(eb2)eb2.onclick=downloadEmbeddedHTML;
+ const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{if(document.fullscreenElement||document.webkitFullscreenElement){await(document.exitFullscreen?document.exitFullscreen():document.webkitExitFullscreen())}else{const el=document.documentElement;await(el.requestFullscreen?el.requestFullscreen():el.webkitRequestFullscreen())}}catch(e){toast("この表示では全画面にできませんでした")}};
  const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};applyFold();
  $("#teamName").onchange=e=>{S.name=e.target.value;autosave()};
  $("#viewV").onclick=()=>{S.view="v";recompute()};$("#viewH").onclick=()=>{S.view="h";recompute()};
