@@ -64,6 +64,14 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .weakLane .wbar.sel{outline:2px solid #fff}
 .weakLane .winv{position:absolute;left:1px;right:1px;border:1.5px dashed var(--yellow);border-radius:3px;color:var(--yellow);font-size:11px;text-align:center;cursor:pointer;background:rgba(250,204,21,.05)}
 .weakLane .wlabel{position:absolute;top:4px;left:0;right:0;text-align:center;color:#d8b26a;font-size:11px;writing-mode:vertical-rl;margin:auto;letter-spacing:2px}
+.speedLane{position:absolute;top:0;bottom:0;border:1px solid #2f6f8f;background:rgba(56,189,248,.06);border-radius:3px;box-sizing:border-box;z-index:3;overflow:hidden}
+.speedLane .slabel{position:absolute;top:4px;left:0;right:0;text-align:center;color:#7dd3fc;font-size:11px;writing-mode:vertical-rl;margin:auto;letter-spacing:2px;z-index:2;text-shadow:0 1px 2px #000}
+.speedSeg{position:absolute;left:1px;right:1px;border-radius:3px;color:#fff;font-size:10px;line-height:1.15;text-align:center;display:flex;align-items:center;justify-content:center;padding:1px;box-sizing:border-box;overflow:hidden}
+.speedSeg.c1{background:rgba(14,116,144,.55)}.speedSeg.c2{background:rgba(217,119,6,.78)}.speedSeg.c3{background:rgba(220,38,38,.88)}
+.hspeed{position:relative;height:34px;border:1px solid #2f6f8f;background:rgba(56,189,248,.06);border-radius:3px;overflow:hidden}
+.hspeed .speedSeg{top:1px;bottom:1px;left:auto;right:auto}
+.speedBound{position:absolute;left:0;right:0;transform:translateY(-50%);text-align:center;color:#fff;font-size:9px;font-weight:700;text-shadow:0 1px 2px #000;z-index:5;pointer-events:none}
+.hspeed .speedBound{left:auto;right:auto;top:50%;transform:translate(-50%,-50%)}
 .col{position:absolute;top:0;bottom:0}
 .unknownBox{position:absolute;border:1px dashed #4a4a6a;border-radius:8px;color:#9a97b8;font-size:12px;background:#14142a;z-index:1}
 .block{position:absolute;left:2px;right:2px;border-radius:8px;padding:5px 8px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.10);touch-action:none;user-select:none}
@@ -858,6 +866,27 @@ function equipRowsHTML(s,i){
  }
  return h;
 }
+function speedLaneSegments(){
+ const ivs=[];
+ allBuffs().forEach(b=>buffIntervals(b).forEach(iv=>{
+  const start=Math.max(0,iv.start),end=Math.min(S.duration,iv.end);
+  if(end>start)ivs.push({start,end,permanent:b.duration==null});
+ }));
+ const points=[...new Set([0,S.duration,...ivs.flatMap(iv=>[iv.start,iv.end])])].sort((a,b)=>a-b);
+ const segs=[];
+ for(let i=0;i<points.length-1;i++){
+  const start=points[i],end=points[i+1];if(end<=start)continue;
+  const mid=(start+end)/2;
+  const perm=ivs.filter(iv=>iv.permanent&&mid>=iv.start&&mid<iv.end).length;
+  const lim=ivs.filter(iv=>!iv.permanent&&mid>=iv.start&&mid<iv.end).length;
+  if(!perm&&!lim)continue;
+  const label=[perm?"永続"+perm:"",lim?"制限"+lim:""].filter(Boolean).join("・");
+  const last=segs[segs.length-1];
+  if(last&&last.label===label&&Math.abs(last.end-start)<1e-9)last.end=end;
+  else segs.push({start,end,perm,lim,total:perm+lim,label});
+ }
+ return segs;
+}
 function renderTL(){
  const tn=$("#teamName");if(tn)tn.value=S.name;
  const vv=$("#viewV");if(vv)vv.className="small"+(S.view==="v"?" on":"");
@@ -882,8 +911,8 @@ function renderTL(){
  const fs=$("#focusSel");if(fs){fs.innerHTML='<option value="">'+partyCount()+'人チーム</option>'+S.party.map((x,i)=>x.empty?"":`<option value="${i}">1人表示: ${esc(x.displayName)}</option>`).join("");fs.value=S.focus==null?"":String(S.focus)}
  const ds=$("#durSel");if(ds)ds.value=String(S.duration);
  if(S.view==="v"){
-  const weakW=22,axisW=32;inner.style.minWidth="0";inner.style.width="100%";
-  let h=`<div class="tlHead" style="grid-template-columns:${weakW}px ${axisW}px repeat(${vis.length},1fr)"><div></div><div></div>`;
+  const weakW=22,speedW=38,axisW=32;inner.style.minWidth="0";inner.style.width="100%";
+  let h=`<div class="tlHead" style="grid-template-columns:${weakW}px ${speedW}px ${axisW}px repeat(${vis.length},1fr)"><div></div><div></div><div></div>`;
   vis.forEach(({s,i})=>{h+=`<div><div class="cnameRow"><div class="cname" data-charhead="${i}" title="タップでキャラ変更（全キャラから選択）">${esc(s.displayName)}${s.headerNote?`<span class="note">${esc(s.headerNote)}</span>`:""}</div>${growRowHTML(s,i)}</div>${equipRowsHTML(s,i)}</div>`});
   h+=`</div><div class="tlBody" style="height:${D*px}px">`;
   /* 弱点専用レーン（左端） */
@@ -891,11 +920,13 @@ function renderTL(){
   WEAK.forEach(e=>{if(e.status==="valid")h+=`<div class="wbar ${S.selected?.id===e.id?"sel":""}" data-weak="${e.id}" style="top:${e.time*px}px;height:${Math.max(3,(e.end-e.time)*px)}px" title="${esc(e.source)} ${esc(e.label)} ${e.rate==null?"倍率要確認":"威力"+e.rate+"%"} 経過${fmt(e.time)}〜${fmt(e.end)}秒"></div>`;
     else if(e.status==="invalid")h+=`<div class="winv" data-weak="${e.id}" style="top:${e.time*px}px;height:${Math.max(14,(e.duration||0)*px)}px" title="無効: ${esc(e.reason)}">✕</div>`;
     else h+=`<div class="winv" data-weak="${e.id}" style="top:${e.time*px}px;height:16px" title="継続時間未確認">?</div>`});
-  h+=`</div><div class="axis" style="left:${weakW}px;width:${axisW}px">`;
+  h+=`</div><div class="speedLane" style="left:${weakW}px;width:${speedW}px"><div class="slabel">行動速度アップ</div>`;
+  speedLaneSegments().forEach(seg=>{h+=`<div class="speedSeg c${Math.min(3,seg.total)}" style="top:${seg.start*px}px;height:${Math.max(14,(seg.end-seg.start)*px)}px" title="行動速度アップ ${seg.label} 残り${fmt(cd(seg.start))}〜${fmt(cd(seg.end))}秒">${seg.label}</div><div class="speedBound" style="top:${seg.start*px}px">${fmt(cd(seg.start))}</div><div class="speedBound" style="top:${seg.end*px}px">${fmt(cd(seg.end))}</div>`});
+  h+=`</div><div class="axis" style="left:${weakW+speedW}px;width:${axisW}px">`;
   for(let t=0;t<=D;t+=5)h+=`<div class="gridline" style="top:${t*px}px"></div><div class="tick" style="top:${t*px}px">${S.timeMode==="cd"?60-t:t}</div>`;
   h+=`</div>`;
   vis.forEach(({s:slot},vi)=>{
-   const left=`calc(${weakW+axisW}px + (100% - ${weakW+axisW}px) * ${vi}/${vis.length})`,width=`calc((100% - ${weakW+axisW}px)/${vis.length})`;
+   const left=`calc(${weakW+speedW+axisW}px + (100% - ${weakW+speedW+axisW}px) * ${vi}/${vis.length})`,width=`calc((100% - ${weakW+speedW+axisW}px)/${vis.length})`;
    h+=`<div class="col" style="left:${left};width:${width}">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
@@ -908,13 +939,15 @@ function renderTL(){
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
    h+=`</div>`;});
   S.scs.forEach(sc=>{h+=`<div class="scLine" data-sc="${sc.id}" style="top:${sc.time*px}px"></div>
-    <div class="scTime" style="top:${sc.time*px}px;left:${weakW+axisW+2}px">${timeLabel(sc.time)}秒</div>`});
+    <div class="scTime" style="top:${sc.time*px}px;left:${weakW+speedW+axisW+2}px">${timeLabel(sc.time)}秒</div>`});
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
   let h=`<div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname">弱点</div><div class="hweak">`;
   WEAK.forEach(e=>{if(e.status==="valid")h+=`<div class="wbar" data-weak="${e.id}" style="left:${e.time*px}px;width:${(e.end-e.time)*px}px" title="${esc(e.source)} ${e.rate==null?"倍率要確認":"威力"+e.rate+"%"}"></div>`;
     else h+=`<div class="winv" data-weak="${e.id}" style="left:${e.time*px}px">${e.status==="invalid"?"✕":"?"}</div>`});
+  h+=`</div></div><div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname">行動速度アップ</div><div class="hspeed">`;
+  speedLaneSegments().forEach(seg=>{h+=`<div class="speedSeg c${Math.min(3,seg.total)}" style="left:${seg.start*px}px;width:${Math.max(34,(seg.end-seg.start)*px)}px" title="行動速度アップ ${seg.label} 残り${fmt(cd(seg.start))}〜${fmt(cd(seg.end))}秒">${seg.label}</div><div class="speedBound" style="left:${seg.start*px}px">${fmt(cd(seg.start))}</div><div class="speedBound" style="left:${seg.end*px}px">${fmt(cd(seg.end))}</div>`});
   h+=`</div></div><div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname sub">時刻</div><div class="haxis">`;
   for(let t=0;t<=D;t+=5)h+=`<span style="left:${t*px}px">${S.timeMode==="cd"?60-t:t}</span>`;
   h+=`</div></div>`;
