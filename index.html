@@ -704,7 +704,7 @@ function simulateSlot(slot){
  let t=0;let guard=0; /* 全キャラ残り60秒（経過0秒）から同時に開始。待機オフセットなし */
  const firstKey=(()=>{const f=(slot.initial||[]).find(a=>a.type!=="normal"&&a.type!=="back");return f?f.type+":"+(f.name||""):null})();
  while(t<S.duration&&guard++<300){
-  const na=nextAction();if(!na)break;const{a,phase}=na;const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
+  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const mt=a.name===slot.skillNames.s1?"s1":a.name===slot.skillNames.s2?"s2":a.name==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
   if(ov.deleted){idx++;continue}
   let start=t; if(ov.pinnedStart!=null)start=Math.max(ov.pinnedStart,0);
   const calc=actualDuration(slot,a.type,start,ov.baseTime);
