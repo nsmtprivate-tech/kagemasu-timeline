@@ -410,19 +410,19 @@ function normalizeTimes(slot){
  const keys=["s1","s2","normal","back","custom"];
  if(slot.waitBase==null){
    slot.baseTimes={};keys.forEach(k=>{
-     const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:Math.max(0.1,v-2)});
+     const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:clamp(v-2,0,10)});
    slot.waitBase=2;
  }else if((parseFloat(slot.waitBase)===1&&keys.every(k=>parseFloat(bt[k])===4))||(parseFloat(slot.waitBase)===3&&bt.s1===2&&bt.s2===2&&bt.normal===3)){
    slot.baseTimes={s1:3,s2:3,normal:3,back:3,custom:3};slot.waitBase=2;
  }else{
    slot.baseTimes={};keys.forEach(k=>{
-     const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:Math.max(0.1,v)});
+     const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:clamp(v,0,10)});
    slot.waitBase=Math.max(0,parseFloat(slot.waitBase)||0);
  }
  if(!slot.waits)slot.waits={};
  keys.forEach(k=>{const w=slot.waits[k]||{};
-   slot.waits[k]={pre:clamp(isNaN(parseFloat(w.pre))?(slot.waitBase||2)/2:parseFloat(w.pre),0,2),
-                  post:clamp(isNaN(parseFloat(w.post))?(slot.waitBase||2)/2:parseFloat(w.post),0,2)}});
+   slot.waits[k]={pre:clamp(isNaN(parseFloat(w.pre))?(slot.waitBase||2)/2:parseFloat(w.pre),0,5),
+                  post:clamp(isNaN(parseFloat(w.post))?(slot.waitBase||2)/2:parseFloat(w.post),0,5)}});
  return slot;
 }
 const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};
@@ -812,7 +812,7 @@ function judgeWeak(evs){
 }
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
-function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(parseFloat(inp.value)||3,3,7)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,2)}})}catch(e){}}
+function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}})}catch(e){}}
 function recompute(){syncTimingInputs();SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
@@ -1329,9 +1329,9 @@ function slotCard(s,i){
  const pick=(kind,o,lv)=>o?resolveVars(descPick(s,kind,o),lv||1,10):"";
  normalizeTimes(s);
  const timeSel=(k,label)=>`<div><label>${label}</label>
-   <div class="row"><span class="mut small">モーション</span><input type="number" step="0.1" min="3" max="7" value="${s.baseTimes[k]}" data-btnum="${i}:${k}" style="width:70px"><span class="mut small">秒（3〜7）</span></div>
-   <div class="row"><span class="mut small">前待機</span><input type="number" step="0.1" min="0" max="2" value="${s.waits[k].pre}" data-wait="${i}:${k}:pre" style="width:70px">
-   <span class="mut small">後待機</span><input type="number" step="0.1" min="0" max="2" value="${s.waits[k].post}" data-wait="${i}:${k}:post" style="width:70px"><span class="mut small">秒（0〜2）</span></div></div>`;
+   <div class="row"><span class="mut small">モーション</span><input type="number" step="0.1" min="0" max="10" value="${s.baseTimes[k]}" data-btnum="${i}:${k}" style="width:70px"><span class="mut small">秒（0〜10）</span></div>
+   <div class="row"><span class="mut small">前待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].pre}" data-wait="${i}:${k}:pre" style="width:70px">
+   <span class="mut small">後待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].post}" data-wait="${i}:${k}:post" style="width:70px"><span class="mut small">秒（0〜5）</span></div></div>`;
  const lvSel=(path,label,min,max)=>`<div><label>${label}</label><select data-lv="${i}:${path}">${Array.from({length:max-min+1},(_,k)=>min+k).map(v=>`<option value="${v}" ${getPath(s,path)===v?"selected":""}>${v}</option>`).join("")}</select></div>`;
  const equipCard=[0,1].map(idx=>{
    if(idx>=itemSlotCount(s))return `<div class="small mut" style="margin-top:4px">魔道具2枠目: 未開放（覚醒「魔道具」段階で開放。開放時の初期装備はそのキャラのSS+${s.desc.item2.title?"「"+esc(s.desc.item2.title)+"」":"（なし）"}）</div>`;
@@ -1352,7 +1352,7 @@ function slotCard(s,i){
    <div><label>種族</label><input value="${esc(s.race)}" data-f="${i}:race"></div>
    <div><label>グループ/固有属性（制服等）</label><input value="${esc(s.group)}" data-f="${i}:group"></div>
   </div>
-  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（3〜7秒）と前待機・後待機（各0〜2秒）を設定できます。入力した値はこのキャラ専用に保存され、編成から外しても消えません。</div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
+  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（0〜10秒）と前待機・後待機（各0〜5秒）を設定できます。入力した値はこのキャラ専用に保存され、編成から外しても消えません。</div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
   <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}
 </div>
   <h3>育成（メイン画面のキャラ名横とも連動）</h3><div class="fgrid">
@@ -1394,9 +1394,9 @@ function bindSlotCard(s,i){
  q(`[data-move="${i}:-1"]`).onclick=()=>{if(i>0){[S.party[i-1],S.party[i]]=[S.party[i],S.party[i-1]];if(S.focus===i)S.focus=i-1;else if(S.focus===i-1)S.focus=i;recompute();renderParty()}};
  q(`[data-move="${i}:1"]`).onclick=()=>{if(i<4){[S.party[i+1],S.party[i]]=[S.party[i],S.party[i+1]];if(S.focus===i)S.focus=i+1;else if(S.focus===i+1)S.focus=i;recompute();renderParty()}};
  $$(`[data-btnum^="${i}:"]`).forEach(inp=>inp.oninput=()=>{const k=inp.dataset.btnum.split(":")[1];
-   s.baseTimes[k]=clamp(parseFloat(inp.value)||3,3,7);saveCharTimings(s);recompute()});
+   s.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10);saveCharTimings(s);recompute()});
  $$(`[data-wait^="${i}:"]`).forEach(inp=>inp.oninput=()=>{const[,k,ph]=inp.dataset.wait.split(":");
-   normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,2);saveCharTimings(s);recompute()});
+   normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5);saveCharTimings(s);recompute()});
  $$(`[data-lv^="${i}:"]`).forEach(sel=>sel.onchange=()=>{const path=sel.dataset.lv.split(":").slice(1).join(":");
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
    extractEffects(s);recompute();renderParty()});
