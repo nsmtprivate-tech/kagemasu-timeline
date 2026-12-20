@@ -1305,7 +1305,7 @@ function slotCard(s,i){
    <div><label>グループ/固有属性（制服等）</label><input value="${esc(s.group)}" data-f="${i}:group"></div>
   </div>
   <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（3〜7秒）と前待機・後待機（各0〜2秒）を設定できます。入力した値はこのキャラ専用に保存され、編成から外しても消えません。</div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
-  <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}${timeSel("custom","カスタム行動")}
+  <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}
 </div>
   <h3>育成（メイン画面のキャラ名横とも連動）</h3><div class="fgrid">
    ${lvSel("arousal","魔力覚醒（0〜5・開放順: "+esc(arousalOrder(s).map(k=>({s1:"特技1",s2:"特技2",ult:"奥義",item:"魔道具",trait:"特殊",normal:"通常攻撃"}[k])).join("→")||"未取得")+"）",0,5)}${lvSel("skillLv.skill","特技 Lv（特技1/2共通）",1,10)}${lvSel("skillLv.trait","特殊能力 Lv",1,10)}${lvSel("skillLv.ult","奥義 Lv",1,10)}
