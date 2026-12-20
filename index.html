@@ -77,6 +77,12 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block.teal{background:linear-gradient(165deg,#07423f,#052e33);border-color:#0e5a54}
 .block.purple{background:linear-gradient(165deg,#2c1458,#1e0f42);border-color:#3d2078}
 .block.normal{background:linear-gradient(165deg,#22223a,#17172a);border-color:#2e2e4c}
+.waitbox{position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;cursor:pointer;z-index:2;color:#e8f6f3}
+.waitbox.teal{background:rgba(20,120,110,.38);border-color:#2dd4bf}
+.waitbox.purple{background:rgba(110,70,200,.38);border-color:#a78bfa}
+.waitbox.normal{background:rgba(90,90,130,.38);border-color:#94a3b8}
+.waitbox.back{background:rgba(90,90,130,.38);border-color:#94a3b8}
+.waitbox.cancelled{opacity:.55;text-decoration:line-through}
 .block.back{background:linear-gradient(165deg,#1e3a5f,#12263f)}
 .block.cancelled{opacity:.8;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.28),rgba(244,63,94,.28) 6px,transparent 6px,transparent 12px)}
 .block.sel{outline:2px solid #fff;outline-offset:-1px;z-index:5}
@@ -704,22 +710,26 @@ function simulateSlot(slot){
  let t=0;let guard=0; /* 全キャラ残り60秒（経過0秒）から同時に開始。待機オフセットなし */
  const firstKey=(()=>{const f=(slot.initial||[]).find(a=>a.type!=="normal"&&a.type!=="back");return f?f.type+":"+(f.name||""):null})();
  while(t<S.duration&&guard++<300){
-  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const mt=a.name===slot.skillNames.s1?"s1":a.name===slot.skillNames.s2?"s2":a.name==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
+  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const an=String(a.name).replace(/\+$/,"");const mt=an===slot.skillNames.s1?"s1":an===slot.skillNames.s2?"s2":an==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
   if(ov.deleted){idx++;continue}
   let start=t; if(ov.pinnedStart!=null)start=Math.max(ov.pinnedStart,0);
   const calc=actualDuration(slot,a.type,start,ov.baseTime);
   let dur=ov.durationOverride!=null?ov.durationOverride:calc.dur;
   const actionStart=start; start=start+(calc.preWait||0);
-  let end=start+dur,cancelledBy=null;
-  const cev=cancels.find(c=>c.time>start+1e-9&&c.time<end-1e-9);
-  if(cev){end=cev.time;cancelledBy=cev}
+  let end=start+dur,cancelledBy=null,cancelPhase=null;
+  const cevPre=cancels.find(c=>c.time>actionStart+1e-9&&c.time<start-1e-9);
+  if(cevPre){cancelledBy=cevPre;cancelPhase="pre";end=start=cevPre.time}
+  else{const cev=cancels.find(c=>c.time>start+1e-9&&c.time<end-1e-9);
+  if(cev){end=cev.time;cancelledBy=cev;cancelPhase="motion"}}
   const phaseStart=idx===0||(slot.initial&&idx===slot.initial.length)||(slot.loop&&slot.initial&&idx>slot.initial.length&&(idx-slot.initial.length)%slot.loop.length===0);
   const cls=a.type==="normal"?"normal":a.type==="back"?"back":((a.type+":"+(a.name||""))===firstKey?"teal":"purple");
-  const w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:waitDuration(slot,end,a.type,"post");
+  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:waitDuration(slot,end,a.type,"post");
+  let waitCancelledBy=null;const cevPost=!cancelledBy&&cancels.find(c=>c.time>end+1e-9&&c.time<end+w.wait-1e-9);
+  if(cevPost){waitCancelledBy=cevPost;cancelPhase="post";w={...w,wait:cevPost.time-end}}
   blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||actionName(slot,a),phase,start,end,dur:end-start,
     base:calc.base,waitBase:calc.waitBase,preWait:calc.preWait||0,actionStart,wait:w.wait,cycle:(calc.preWait||0)+(end-start)+w.wait,
     rate:calc.rate,rawRate:calc.rawRate,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
-    sources:calc.sources,speedParts:calc.speedParts||[],cancelledBy,color:ov.color||"",
+    sources:calc.sources,speedParts:calc.speedParts||[],cancelledBy,waitCancelledBy,cancelPhase,color:ov.color||"",
     manual:!!(ov.pinnedStart!=null||ov.durationOverride!=null||ov.name||ov.baseTime!=null)});
   t=end+w.wait;idx++; /* ブロック間の空白=待機時間。キャンセル時は直後から次行動 */
   if(end>=S.duration)break;
@@ -794,7 +804,8 @@ function judgeWeak(evs){
 }
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
-function recompute(){SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
+function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(parseFloat(inp.value)||3,3,7)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,2)}})}catch(e){}}
+function recompute(){syncTimingInputs();SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
    複数効果のときは略称（死のヴェール→ヴェール、コン・フォーコ→コン）＋数値で並べる。
@@ -814,6 +825,10 @@ function speedLabel(b){
  if(b.rawRate>100)return `速度+100%上限（合計${r1(b.rawRate)}%${breakdown?"："+breakdown:""}）`;
  return `速度+${r1(b.rate)}%${breakdown?"（"+breakdown+"）":""}`;
 }
+function waitBoxHTML(b,slot,phase,style){const dur=phase==="pre"?b.preWait:b.wait;if(!dur||dur<=0.001)return"";
+ const typeLabel={s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ"}[b.type]||b.name;
+ const cancelled=(phase==="pre"&&b.cancelPhase==="pre")||(phase==="post"&&b.cancelPhase==="post");
+ return `<div class="waitbox ${b.cls||b.type} ${cancelled?"cancelled":""}" data-block="${b.key}" style="${style}" title="${esc(b.name)} ${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?"（キャンセル）":""}">${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?" ✕キャンセル":""}</div>`}
 function blockHTML(b,slot,style){
  const sel=S.selected&&S.selected.kind==="block"&&S.selected.key===b.key;
  const plus=(b.type!=="normal"||slot.normalPlus)?"+":"";
@@ -884,7 +899,7 @@ function renderTL(){
    h+=`<div class="col" style="left:${left};width:${width}">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
-   sim.blocks.forEach(b=>{h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(20,b.dur*px-2)}px`)});
+   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`top:${b.actionStart*px+1}px;height:${Math.max(14,b.preWait*px-2)}px`);h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(20,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`top:${b.end*px+1}px;height:${Math.max(14,b.wait*px-2)}px`)});
    S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>{
      h+=`<div class="ultMark" data-ult="${u.id}" style="top:${u.time*px}px"><span><b>奥義</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
    S.scs.forEach(sc=>{const oi=(sc.participants||[]).indexOf(slot.uid);
@@ -906,7 +921,7 @@ function renderTL(){
   vis.forEach(({s:slot,i})=>{h+=`<div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname"><span data-charhead="${i}" title="タップでキャラ変更（全キャラから選択）" style="cursor:pointer">${esc(slot.displayName)}</span><div class="sub mut">${esc(slot.attribute)}/${esc(slot.role)}</div>${growRowHTML(slot,i)}${equipRowsHTML(slot,i)}</div><div class="htrack" style="height:${Math.max(64,px*4)}px">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="left:6px;top:8px;width:280px;height:44px">行動順 未取得・未確認</div>`;
-   sim.blocks.forEach(b=>{h+=blockHTML(b,slot,`left:${b.start*px}px;width:${Math.max(34,b.dur*px-2)}px`)});
+   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`left:${b.actionStart*px}px;width:${Math.max(30,b.preWait*px-2)}px;top:2px;height:30px`);h+=blockHTML(b,slot,`left:${b.start*px}px;width:${Math.max(34,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`left:${b.end*px}px;width:${Math.max(30,b.wait*px-2)}px;top:2px;height:30px`)});
    S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>{h+=`<div class="ultMark" data-ult="${u.id}" style="left:${u.time*px}px"><span><b>奥義</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
    S.scs.forEach(sc=>{const part=(sc.participants||[]).includes(slot.uid);
      h+=`<div data-sc="${sc.id}" style="position:absolute;top:0;bottom:0;left:${sc.time*px}px;border-left:2px solid var(--yellow);opacity:${part?1:.35};cursor:pointer;z-index:6"><span style="background:#713f12;color:var(--yellow);font-size:10px;border-radius:3px;padding:0 4px">SC${sc.combo}${part?"":"(不参加)"}</span></div>`});
