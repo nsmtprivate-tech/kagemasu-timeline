@@ -531,7 +531,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261223-15"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261223-16"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -1041,9 +1041,9 @@ function bindTLEvents(){
        cols.forEach((c,i)=>{const r=c.getBoundingClientRect&&c.getBoundingClientRect();if(r&&e2.clientX>=r.left&&e2.clientX<r.right)ni=i});
        if(S.view!=="v")$$("#tlInner .htrack").forEach((c,i)=>{const r=c.getBoundingClientRect&&c.getBoundingClientRect();if(r&&e2.clientY>=r.top&&e2.clientY<r.bottom&&act[i])ni=i});
        if(act[ni]&&obj.slotUid!==act[ni].uid){obj.slotUid=act[ni].uid;obj.name=act[ni].skillNames.ult;changed=true}}
-     if(changed)recompute()};
-   const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
-   const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;renderScBar()};
+     if(changed)el.style.transform=S.view==="v"?`translateY(${(obj.time-t0)*S.zoom}px)`:`translateX(${(obj.time-t0)*S.zoom}px)`};
+   const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.style.transform="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
+   const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;recompute()};
    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
