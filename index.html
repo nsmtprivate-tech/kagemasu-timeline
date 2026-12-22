@@ -356,7 +356,7 @@ function applyDefaultTimings(slot){
  slot.baseTimes={};slot.waits={};keys.forEach(k=>{const a=(d.actions&&d.actions[k])||d;slot.baseTimes[k]=a.motion;slot.waits[k]={pre:a.pre,post:a.post}});
  slot.waitBase=slot.waits.s1.pre+slot.waits.s1.post;slot.buffOffsets={...d.buffOffsets};slot.weakOffsets={...(d.weakOffsets||{})};return slot;
 }
-function resetTimingsToDefault(slot){applyDefaultTimings(slot);saveCharTimings(slot);return slot}
+function resetTimingsToDefault(slot){applyDefaultTimings(slot);slot.manualTimings=false;saveCharTimings(slot);return slot}
 function slotFromChar(ch,displayName){
  const s={uid:uid("slot"),charId:ch.id||ch.name,displayName:displayName||ch.display||ch.name,charName:ch.name,
   attribute:ch.attribute||"（記載なし）",role:ch.role||"（記載なし）",race:ch.race||"",group:(ch.group||[]).join(","),
@@ -453,12 +453,11 @@ function normalizeTimes(slot){
 const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};
 function loadCharTimings(){try{CHAR_TIMINGS=JSON.parse(localStorage.getItem(LS_TIMINGS)||"{}")}catch(e){CHAR_TIMINGS={}}}
 function saveCharTimings(slot){if(!slot||slot.empty||!slot.charName)return;normalizeTimes(slot);
- CHAR_TIMINGS[slot.charName]={baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),buffOffsets:JSON.parse(JSON.stringify(slot.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1]};
+ CHAR_TIMINGS[slot.charName]={manualTimings:!!slot.manualTimings,baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),buffOffsets:JSON.parse(JSON.stringify(slot.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1]};
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");}
 function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot;
- const t=CHAR_TIMINGS[slot.charName];if(t){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));
-  slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.buffOffsets=JSON.parse(JSON.stringify(t.buffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets));
+ const t=CHAR_TIMINGS[slot.charName];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.buffOffsets=JSON.parse(JSON.stringify(t.buffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
   if(t.arousal!=null)slot.arousal=clamp(parseInt(t.arousal)||0,0,5);
   if(t.skillLv)slot.skillLv=JSON.parse(JSON.stringify(t.skillLv));
   normalizeLevels(slot);normalizeEquip(slot);
@@ -838,7 +837,7 @@ function judgeWeak(evs){
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
 function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-buffoffset]").forEach(inp=>{const[i,k]=inp.dataset.buffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}});$$("[data-weakoffset]").forEach(inp=>{const[i,k]=inp.dataset.weakoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);if(inp.value==="")delete sl.weakOffsets[k];else sl.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
-function recompute(){syncTimingInputs();SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
+function recompute(){SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
    複数効果のときは略称（死のヴェール→ヴェール、コン・フォーコ→コン）＋数値で並べる。
@@ -1420,13 +1419,13 @@ function bindSlotCard(s,i){
  q(`[data-move="${i}:-1"]`).onclick=()=>{if(i>0){[S.party[i-1],S.party[i]]=[S.party[i],S.party[i-1]];if(S.focus===i)S.focus=i-1;else if(S.focus===i-1)S.focus=i;recompute();renderParty()}};
  q(`[data-move="${i}:1"]`).onclick=()=>{if(i<4){[S.party[i+1],S.party[i]]=[S.party[i],S.party[i+1]];if(S.focus===i)S.focus=i+1;else if(S.focus===i+1)S.focus=i;recompute();renderParty()}};
  $$(`[data-btnum^="${i}:"]`).forEach(inp=>inp.oninput=()=>{const k=inp.dataset.btnum.split(":")[1];
-   s.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10);saveCharTimings(s);recompute()});
+   s.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  $$(`[data-wait^="${i}:"]`).forEach(inp=>inp.oninput=()=>{const[,k,ph]=inp.dataset.wait.split(":");
-   normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5);saveCharTimings(s);recompute()});
+   normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5);s.manualTimings=true;saveCharTimings(s);recompute()});
  $$("[data-buffoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.buffoffset.split(":")[1];
-   normalizeTimes(s);s.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);saveCharTimings(s);recompute()});
+   normalizeTimes(s);s.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  $$("[data-weakoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.weakoffset.split(":")[1];
-   normalizeTimes(s);if(inp.value==="")delete s.weakOffsets[k];else s.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);saveCharTimings(s);recompute()});
+   normalizeTimes(s);if(inp.value==="")delete s.weakOffsets[k];else s.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  const rb=q(`[data-resettimings="${i}"]`);if(rb)rb.onclick=()=>{resetTimingsToDefault(s);recompute();renderParty();toast(s.displayName+"の行動時間を初期値に戻しました")};
  $$(`[data-lv^="${i}:"]`).forEach(sel=>sel.onchange=()=>{const path=sel.dataset.lv.split(":").slice(1).join(":");
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
@@ -1776,7 +1775,7 @@ function renderDb(){
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
 function serialize(){return JSON.parse(JSON.stringify({...S,selected:null,_savedAt:Date.now()}))}
-function deserialize(obj){S=Object.assign(defaultState(),obj);if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;normalizeTimes(sl);if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
+function deserialize(obj){S=Object.assign(defaultState(),obj);if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
 function idbSet(v,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{r.result.transaction("kv","readwrite").objectStore("kv").put(v,key||"autosave")}catch(e){}}}catch(e){}}
 function idbGet(cb,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{const q=r.result.transaction("kv").objectStore("kv").get(key||"autosave");q.onsuccess=()=>cb(q.result||null);q.onerror=()=>cb(null)}catch(e){cb(null)}};r.onerror=()=>cb(null)}catch(e){cb(null)}}
 function autosave(){try{const v=JSON.stringify(serialize());localStorage.setItem(LS_AUTO,v);idbSet(v)}catch(e){}}
@@ -1793,7 +1792,7 @@ function downloadEmbeddedHTML(){
 function applySavedState(obj){if(!obj||!obj.party||obj.party.length!==5)return false;
  S=Object.assign(defaultState(),obj);while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);
  if(S.formula==="linear")S.formula="hypo";
- S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;normalizeTimes(sl);
+ S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);
   if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);
    if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}
   extractEffects(sl);applyCharTimings(sl)});sanitizePartyRefs();window.__loadedAutosave=true;applyFold();return true}
@@ -2416,10 +2415,11 @@ async function runTests(){
   S.tlOnly=keepTlOnly;applyFold();
   ok("自動保存データに編成・レベル・装備・表示設定が含まれる",(()=>{const v=serialize();return v.party.length===5&&"arousal" in v.party[0]&&"skillLv" in v.party[0]&&"equip" in v.party[0]&&"tlOnly" in v})());
   ok("キャラ別モーション・前後待機を保存して再適用できる",(()=>{const sl=S.party.find(x=>!x.empty);if(!sl)return false;
-   const keep=JSON.parse(JSON.stringify({b:sl.baseTimes,w:sl.waits}));sl.baseTimes.s1=4;sl.waits.s1={pre:1,post:0};saveCharTimings(sl);
+   const keep=JSON.parse(JSON.stringify({b:sl.baseTimes,w:sl.waits,m:sl.manualTimings}));sl.baseTimes.s1=4;sl.waits.s1={pre:1,post:0};sl.manualTimings=true;saveCharTimings(sl);
    const sl2=JSON.parse(JSON.stringify(sl));sl2.baseTimes.s1=3;sl2.waits.s1={pre:1,post:1};applyCharTimings(sl2);
    const good=sl2.baseTimes.s1===4&&sl2.waits.s1.pre===1&&sl2.waits.s1.post===0;
-   sl.baseTimes=keep.b;sl.waits=keep.w;saveCharTimings(sl);return good})());
+   sl.baseTimes=keep.b;sl.waits=keep.w;sl.manualTimings=keep.m;saveCharTimings(sl);return good})());
+  ok("手動変更していない保存値は初期値で上書きされる",(()=>{const sl=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");CHAR_TIMINGS[sl.charName]={manualTimings:false,baseTimes:{s1:4,s2:4,normal:4,back:4,custom:4},waits:{s1:{pre:0.5,post:0.5}}};applyCharTimings(sl);return sl.baseTimes.s1===3.5&&sl.baseTimes.s2===2.5&&sl.baseTimes.normal===5})());
   S.speedBuffs=[];
   const lilySolo=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");
   setArousal(lilySolo,5);lilySolo.equip.forEach(e=>{if(e)e.level=5});extractEffects(lilySolo);
