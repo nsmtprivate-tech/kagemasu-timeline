@@ -170,7 +170,9 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--acc2)}pre{white-space:pr
 .pass{color:#86efac}.fail{color:#fda4af}
 video{max-width:100%;border-radius:10px;background:#000}
 .hiddenCtl{display:none!important}
-body.tlOnly .modeRow,body.tlOnly .ctrlRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
+body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
+body.tlOnly .ctrlRow>*{display:none!important}
+body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 .block .spd{font-weight:700}
 @media(max-width:700px){
  .titlebar{font-size:15px;height:42px}.modeRow{padding:8px 8px 4px}.modeRow button{padding:7px 12px;font-size:13px}
@@ -330,12 +332,31 @@ const SPEED_PRESETS=[
  {name:"[魔人化第五席]イプシロン 寛闊の髪飾り",conditionType:"charm",conditionText:"自身が魅了を付与",targetType:"all",targetValue:"",rate:10,duration:15,retrigger:0,note:""},
  {name:"[ミステリアス美人保健医]アウロラ 輝鎌エァスタ",conditionType:"wave",conditionText:"WAVE開始時",targetType:"group",targetValue:"制服",rate:40,duration:60,retrigger:0,note:"制服属性の味方全体（グループ欄に「制服」を含むキャラが対象）。"},
  {name:"[常に任を忘れず]ゼータ イータ特性携帯フライヤー",conditionType:"wave",conditionText:"WAVE開始時",targetType:"self",targetValue:"",rate:30,duration:null,retrigger:0,note:"永続、最低値10%。自身のみ。"},
- {name:"シャドウ 陰のスライムバール",conditionType:"wave",conditionText:"WAVE開始時",targetType:"self",targetValue:"",rate:50,duration:60,retrigger:0,note:"周期=3+2×(1-率)。+50%で4秒。"},
+ {name:"シャドウ 陰のスライムバール",conditionType:"wave",conditionText:"WAVE開始時",targetType:"self",targetValue:"",rate:50,duration:60,retrigger:0,note:"周期=モーション+待機×(1-率)。"},
 ];
 const COND_LABEL={fixed:"常時/固定",wave:"WAVE開始",critical:"クリティカル発生",hit:"命中",attackCount:"攻撃回数",poison:"毒の数",ult:"奥義発動",skill:"特技発動",charm:"魅了付与",time:"時間経過",manual:"手動時間指定"};
 const TARGET_LABEL={self:"自分のみ",all:"味方全体",others:"自分以外の味方",attr:"特定属性",race:"特定種族",attrRace:"属性＋種族",role:"特定ロール",group:"固有属性/グループ",slots:"指定キャラ"};
 /* ============ 状態 ============ */
 let DB=EMBEDDED_DB.slice(); let dbInfo={source:"embedded",count:DB.length,msg:"埋め込みフォールバック"};
+/* 行動時間の初期値。HTML内に固定保持し、手動変更・保存データでは上書きされない。
+   「初期値に戻す」でいつでもこの値へ戻せる。保存済み手動設定がある場合は通常そちらを優先する。
+   イプシロン＆ベータ: モーション3.2秒・待機合計1.8秒（前待機0秒・後待機1.8秒）、
+   コン・フオーコのバフ発生はモーション開始時、弱点付与はモーション開始後2秒（バフ発動の2秒後）。
+   リリ[魔人化聖女]: 救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒（前待機はいずれも0秒）。
+   その他: モーション3秒・待機合計2秒（前後1秒ずつ）。 */
+const DEFAULT_TIMING={motion:3,pre:1,post:1,buffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
+const CHAR_DEFAULT_TIMINGS=Object.freeze({
+ "イプシロン＆ベータ[阿吽の好敵手]":Object.freeze({motion:3.2,pre:0,post:1.8,buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
+ "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.5,pre:0,post:1.4}),s2:Object.freeze({motion:2.5,pre:0,post:2.2}),normal:Object.freeze({motion:5,pre:0,post:0}),back:Object.freeze({motion:5,pre:0,post:0}),custom:Object.freeze({motion:5,pre:0,post:0})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+});
+function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
+function applyDefaultTimings(slot){
+ const d=defaultTimingsFor(slot);
+ const keys=["s1","s2","normal","back","custom"];
+ slot.baseTimes={};slot.waits={};keys.forEach(k=>{const a=(d.actions&&d.actions[k])||d;slot.baseTimes[k]=a.motion;slot.waits[k]={pre:a.pre,post:a.post}});
+ slot.waitBase=slot.waits.s1.pre+slot.waits.s1.post;slot.buffOffsets={...d.buffOffsets};slot.weakOffsets={...(d.weakOffsets||{})};return slot;
+}
+function resetTimingsToDefault(slot){applyDefaultTimings(slot);saveCharTimings(slot);return slot}
 function slotFromChar(ch,displayName){
  const s={uid:uid("slot"),charId:ch.id||ch.name,displayName:displayName||ch.display||ch.name,charName:ch.name,
   attribute:ch.attribute||"（記載なし）",role:ch.role||"（記載なし）",race:ch.race||"",group:(ch.group||[]).join(","),
@@ -354,7 +375,7 @@ function slotFromChar(ch,displayName){
   headerNote:ch.headerNote||"",normalPlus:!!ch.normalPlus,exampleNote:"",weakDefs:JSON.parse(JSON.stringify(ch.weakDefs||[])),manualFields:{}};
  if(isMajinka(s)&&ch.item2&&ch.item2.title)
    s.equip[1]={title:ch.item2.title,text:ch.item2.normal||"",owner:ch.name,kind:"SS+",level:1,custom:false};
- extractEffects(s);applyCharTimings(s);return s;
+ applyDefaultTimings(s);extractEffects(s);applyCharTimings(s);return s;
 }
 /* 空き枠（編成1〜5人対応）: 枠自体は5枠保持し、empty:true の枠は
    タイムライン列・バフ対象・弱点・奥義・SC参加者のいずれにも含めない。 */
@@ -401,10 +422,12 @@ function normalizeLevels(slot){
                ult:clamp(parseInt(sk.ult)||1,1,10)};
  return slot.skillLv;
 }
-/* 現在のモデル: 全行動 前待機1秒+モーション3秒(baseTimes)+後待機1秒（基本待機waitBase=2秒を前後に半分ずつ）。特技・通常攻撃とも前後待機は(1-合計上昇率)で短縮（単純加算・適用上限100%、+100%で待機0秒・周期3秒）。動画で検証済みとは言えない。
-   旧保存データ（waitBaseなし）は旧基本行動時間-2をモーション、待機2秒へ移行する。
-   前モデル（モーション4秒・待機1秒）のデフォルト値のままの保存データは新デフォルトへ移行し、
-   手動で変えた値は尊重する。 */
+/* 現在のモデル（台湾理論式の形）: 1行動=モーション(baseTimes)+待機（前待機+後待機）×(1-合計上昇率)。
+   行動速度は待機だけを短縮し、+100%で待機0。待機時間は行動開始時点で付いているバフで決まり、
+   行動途中で発動したバフはその行動の前後待機には効かず次の行動から効く。
+   同じバフの重なりは加算し、適用上限は+100%。バフは発動から持続時間を数えて切れる。
+   イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、
+   動画で検証済みとは言えない。旧保存データの移行では手動で変えた値を尊重する。 */
 function normalizeTimes(slot){
  const bt=slot.baseTimes||{};
  const keys=["s1","s2","normal","back","custom"];
@@ -412,15 +435,15 @@ function normalizeTimes(slot){
    slot.baseTimes={};keys.forEach(k=>{
      const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:clamp(v-2,0,10)});
    slot.waitBase=2;
- }else if((parseFloat(slot.waitBase)===1&&keys.every(k=>parseFloat(bt[k])===4))||(parseFloat(slot.waitBase)===3&&bt.s1===2&&bt.s2===2&&bt.normal===3)){
-   slot.baseTimes={s1:3,s2:3,normal:3,back:3,custom:3};slot.waitBase=2;
- }else{
+ }else{ /* 手動設定・キャラ別初期値を尊重し、旧デフォルト判定で上書きしない */
    slot.baseTimes={};keys.forEach(k=>{
      const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:clamp(v,0,10)});
    slot.waitBase=Math.max(0,parseFloat(slot.waitBase)||0);
  }
  if(!slot.buffOffsets)slot.buffOffsets={};
  keys.forEach(k=>{slot.buffOffsets[k]=clamp(parseFloat(slot.buffOffsets[k])||0,0,10)});
+ if(!slot.weakOffsets)slot.weakOffsets={};
+ keys.forEach(k=>{const v=parseFloat(slot.weakOffsets[k]);if(isNaN(v))delete slot.weakOffsets[k];else slot.weakOffsets[k]=clamp(v,0,10)});
  if(!slot.waits)slot.waits={};
  keys.forEach(k=>{const w=slot.waits[k]||{};
    slot.waits[k]={pre:clamp(isNaN(parseFloat(w.pre))?(slot.waitBase||2)/2:parseFloat(w.pre),0,5),
@@ -430,12 +453,18 @@ function normalizeTimes(slot){
 const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};
 function loadCharTimings(){try{CHAR_TIMINGS=JSON.parse(localStorage.getItem(LS_TIMINGS)||"{}")}catch(e){CHAR_TIMINGS={}}}
 function saveCharTimings(slot){if(!slot||slot.empty||!slot.charName)return;normalizeTimes(slot);
- CHAR_TIMINGS[slot.charName]={baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),buffOffsets:JSON.parse(JSON.stringify(slot.buffOffsets||{}))};
+ CHAR_TIMINGS[slot.charName]={baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),buffOffsets:JSON.parse(JSON.stringify(slot.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1]};
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");}
 function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot;
  const t=CHAR_TIMINGS[slot.charName];if(t){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));
-  slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.buffOffsets=JSON.parse(JSON.stringify(t.buffOffsets||{}))}normalizeTimes(slot);return slot}
+  slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.buffOffsets=JSON.parse(JSON.stringify(t.buffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets));
+  if(t.arousal!=null)slot.arousal=clamp(parseInt(t.arousal)||0,0,5);
+  if(t.skillLv)slot.skillLv=JSON.parse(JSON.stringify(t.skillLv));
+  normalizeLevels(slot);normalizeEquip(slot);
+  if(t.itemLevels)t.itemLevels.forEach((lv,idx)=>{if(slot.equip&&slot.equip[idx])slot.equip[idx].level=clamp(parseInt(lv)||1,1,5)});
+  normalizeEquip(slot);
+  if(typeof extractEffects==="function")extractEffects(slot)}normalizeTimes(slot);return slot}
 function ownEquip(slot,which,level){
  const o=which===2?slot.desc.item2:slot.desc.item1;
  if(!o||!o.title)return null;
@@ -501,11 +530,11 @@ function defaultState(){
               slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ③"),
               slotFromChar(byName("リリ"),"リリ"),
               slotFromChar(byName("イプシロン＆ベータ"),"イプシロン＆ベータ")];
- /* 例示編成も基本周期5秒（モーション3秒＋基本待機2秒）。
-    周期＝モーション＋基本待機×（1−合計上昇率）で計算し、
+ /* 例示編成の初期値はキャラ別登録（イプシロン＆ベータ3.2+1.8、リリ救い3.5+1.4／禁令2.5+2.2／通常5+0、その他3+2）。
+    周期＝モーション＋待機×（1−合計上昇率）で計算し、
     説明文から自動抽出した固定/WAVE開始バフは有効。待機オフセットは無く全員残り60秒から開始。
     動画に合わせるのは体裁と初回/ループの区切り表示のみで、数値は数式に従う。 */
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません）: 前待機1秒＋モーション3秒＋後待機1秒。特技・通常攻撃とも前後待機は(1−合計上昇率)で短縮（単純加算・適用上限100%）。ブロックの長さはモーション、ブロック間の空白が待機です。バフはモーション開始から継続時間を数え、切れたら消えます。重なった行動速度アップは上昇率を加算します。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
  return {version:2,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
@@ -677,27 +706,20 @@ function speedAt(slot,t,excludeOwnTriggerAt){ /* 単純加算・上限100% */
    if(stacks){const r=buffRateAt(b)*stacks;sum+=r;src.push(b.name+" +"+r+"%");parts.push({name:b.name,rate:r})}}
  return{raw:sum,applied:Math.min(sum,100),sources:src,parts};
 }
-function waitDuration(slot,waitStart,type,phase){
+function waitDuration(slot,waitStart,type,phase,fixedRate){
  normalizeTimes(slot);const wb=(slot.waits[type]||slot.waits.custom||{pre:1,post:1})[phase==="post"?"post":"pre"];
- if(S.formula==="manual"||wb<=0)return{wait:wb,waitRate:0,waitRawRate:0};
- if(S.speedMode==="integrate"){ /* 待機中の速度変化を積分で反映（仮定） */
-   let prog=0,t=waitStart;const step=0.01;let guard=0;
-   while(prog<1&&guard++<20000){const v=Math.min(speedAt(slot,t,waitStart).applied,100)/100;
-     const target=wb*(1-v);
-     if(target<=0)return{wait:t-waitStart,waitRate:Math.min(speedAt(slot,t,waitStart).applied,100),waitRawRate:speedAt(slot,t,waitStart).raw};
-     prog+=step/target;t+=step}
-   const sp=speedAt(slot,waitStart);
-   return{wait:t-waitStart,waitRate:sp.applied,waitRawRate:sp.raw};}
- const sp=speedAt(slot,waitStart,waitStart); /* 特技・奥義バフは同時刻に始まる待機には効かず次の行動から */
+ const sp=fixedRate||speedAt(slot,waitStart);
+ if(S.formula==="manual")return{wait:wb,waitRate:0,waitRawRate:0};
+ if(wb<=0)return{wait:0,waitRate:sp.applied,waitRawRate:sp.raw};
  return{wait:wb*(1-Math.min(sp.applied,100)/100),waitRate:sp.applied,waitRawRate:sp.raw};
 }
 function actualDuration(slot,type,startT,baseOverride){
  normalizeTimes(slot);
  const base=baseOverride!=null?baseOverride:(slot.baseTimes[type]??3); /* モーション時間（速度で縮まない） */
- const sp=speedAt(slot,startT);
- const pre=waitDuration(slot,startT,type,"pre");
- const w=waitDuration(slot,startT+pre.wait+base,type,"post");
- return{dur:base,base,waitBase:slot.waitBase,preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
+ const sp=speedAt(slot,startT,startT); /* 行動開始時点のバフで前後待機を決める。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
+ const pre=waitDuration(slot,startT,type,"pre",sp);
+ const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp);
+ return{dur:base,base,waitBase:(slot.waits[type]?.pre||0)+(slot.waits[type]?.post||0),preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
    rate:sp.applied,rawRate:sp.raw,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
    sources:sp.sources,speedParts:sp.parts};
 }
@@ -733,7 +755,7 @@ function simulateSlot(slot){
   if(cev){end=cev.time;cancelledBy=cev;cancelPhase="motion"}}
   const phaseStart=idx===0||(slot.initial&&idx===slot.initial.length)||(slot.loop&&slot.initial&&idx>slot.initial.length&&(idx-slot.initial.length)%slot.loop.length===0);
   const cls=a.type==="normal"?"normal":a.type==="back"?"back":((a.type+":"+(a.name||""))===firstKey?"teal":"purple");
-  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:waitDuration(slot,end,a.type,"post");
+  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機も行動開始時点の速度で確定済み */
   let waitCancelledBy=null;const cevPost=!cancelledBy&&cancels.find(c=>c.time>end+1e-9&&c.time<end+w.wait-1e-9);
   if(cevPost){waitCancelledBy=cevPost;cancelPhase="post";w={...w,wait:cevPost.time-end}}
   blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||actionName(slot,a),phase,start,end,dur:end-start,
@@ -747,7 +769,7 @@ function simulateSlot(slot){
  return{blocks,unknownOrder:false};
 }
 function deriveAutoTriggers(sim){
- /* 特技バフ=該当特技ブロックの終了時刻（キャンセルされた行動は除く）、
+ /* 特技バフ=該当特技のモーション開始時刻+バフ発生オフセット（キャンセルされた行動は除く）、
     奥義バフ=登録済み奥義イベント時刻。手動 triggerTimes があるバフは対象外。 */
  const map={};
  activeParty().forEach(slot=>{(slot.autoBuffs||[]).forEach(b=>{
@@ -789,7 +811,8 @@ function collectWeakEvents(sim){
    else if(trig==="conditional"){if(d.time!=null)evs.push(mkWeak(slot,d,d.time,slot.uid+":cond:"+di))}
    else if(d.sourceType==="item"){evs.push(mkWeak(slot,d,d.time!=null?d.time:0,slot.uid+":item:"+di))}
    else blocks.filter(b=>b.type===(trig==="s1"||trig==="s2"?trig:d.sourceType)&&!b.cancelledBy).forEach(b=>{
-     evs.push(mkWeak(slot,d,S.weakTiming==="start"?b.start:b.end,b.key+":weak:"+di))});
+     const weakOff=(slot.weakOffsets||{})[b.type];
+     evs.push(mkWeak(slot,d,weakOff!=null?b.start+weakOff:(S.weakTiming==="start"?b.start:b.end),b.key+":weak:"+di))});
   });});
  S.scs.forEach(sc=>{if(sc.weakEnabled){const cw=activeParty().filter(x=>sc.participants.includes(x.uid)).map(x=>x.comboWeak).find(Boolean);
    evs.push({id:"sc:"+sc.id,slotUid:null,source:"ストライクコンボ "+sc.combo+"コン",label:"SC弱点付与"+(cw&&sc.weakDuration==null?"（コンボ説明文から抽出）":""),time:sc.time,
@@ -814,7 +837,7 @@ function judgeWeak(evs){
 }
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
-function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-buffoffset]").forEach(inp=>{const[i,k]=inp.dataset.buffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
+function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-buffoffset]").forEach(inp=>{const[i,k]=inp.dataset.buffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}});$$("[data-weakoffset]").forEach(inp=>{const[i,k]=inp.dataset.weakoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);if(inp.value==="")delete sl.weakOffsets[k];else sl.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
 function recompute(){syncTimingInputs();SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
@@ -969,7 +992,7 @@ function renderTL(){
 function renderSummary(){
  const valid=WEAK.filter(e=>e.status==="valid"),inv=WEAK.filter(e=>e.status==="invalid"),unk=WEAK.filter(e=>e.status==="unknown");
  const total=valid.reduce((a,e)=>a+(e.end-e.time),0);
- const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　前待機1+モーション3+後待機1（特技・通常とも待機短縮）（上限100%）`;
+ const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　1行動=モーション+待機×(1−合計上昇率)（行動開始時点判定・上限100%）`;
 }
 /* クリック・ドラッグ */
 function bindTLEvents(){
@@ -985,11 +1008,11 @@ function bindTLEvents(){
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
-   extractEffects(s);recompute();
+   saveCharTimings(s);extractEffects(s);recompute();
    const pt=$("#tab-party");if(pt&&pt.classList&&pt.classList.contains("active"))renderParty()});
  $$("#tlInner [data-equip]").forEach(b=>b.onclick=()=>{const[i,idx]=b.dataset.equip.split(":").map(Number);openItemPicker(i,idx)});
  $$("#tlInner [data-equiplv]").forEach(sel=>sel.onchange=()=>{const[i,idx]=sel.dataset.equiplv.split(":").map(Number);
-   const s=S.party[i];if(s&&s.equip&&s.equip[idx]){s.equip[idx].level=parseInt(sel.value);extractEffects(s);recompute();
+   const s=S.party[i];if(s&&s.equip&&s.equip[idx]){s.equip[idx].level=parseInt(sel.value);saveCharTimings(s);extractEffects(s);recompute();
    const pt=$("#tab-party");if(pt&&pt.classList&&pt.classList.contains("active"))renderParty()}});
  $$("#tlInner [data-weak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();select({kind:"weak",id:el.dataset.weak})});
  $$("#tlInner [data-ult]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();select({kind:"ult",id:el.dataset.ult})});
@@ -1040,7 +1063,7 @@ ${srcBadge(b.manual?"manual":"auto")}${b.cancelledBy?`<span class="badge invalid
 <div class="dSub">${esc(slot.displayName)} ／ ${fmt(cd(b.start))} − ${fmt(cd(b.end))}秒（持続 ${fmt(b.dur)}秒）</div>
 ${descText?`<div class="dEffect">効果: ${esc(descText)}</div>`:`<div class="dEffect mut">効果文なし（カスタム行動等）</div>`}
 ${hitLines(b,slot,descText).map(l=>`<div class="hit">${l}</div>`).join("")}
-<div class="small mut" style="margin-top:6px">モーション${fmt(b.base)}秒＋待機${fmt(b.wait||0)}秒（基本待機${fmt(b.waitBase??2)}秒・待機区間の速度 +${r1(b.waitRate??b.rate)}%${(b.waitRawRate??b.rawRate)>100?"（合計"+r1(b.waitRawRate??b.rawRate)+"%→上限100%）":""}）＝周期${fmt(b.cycle??b.dur)}秒／行動開始時の速度 +${r1(b.rate)}%／発生元: ${esc(b.sources.join("、")||"なし")}<br>前待機1秒＋モーション3秒＋後待機1秒で、特技・通常攻撃とも待機は(1−合計上昇率)で短縮します。${slot.exampleNote?"<br>"+esc(slot.exampleNote):""}</div>
+<div class="small mut" style="margin-top:6px">モーション${fmt(b.base)}秒＋待機${fmt(b.wait||0)}秒（基本待機${fmt(b.waitBase??2)}秒・行動開始時点の速度 +${r1(b.waitRate??b.rate)}%${(b.waitRawRate??b.rawRate)>100?"（合計"+r1(b.waitRawRate??b.rawRate)+"%→上限100%）":""}）＝周期${fmt(b.cycle??b.dur)}秒／行動開始時の速度 +${r1(b.rate)}%／発生元: ${esc(b.sources.join("、")||"なし")}<br>待機は行動開始時点で付いているバフにより(1−合計上昇率)で短縮します。行動途中で発動したバフは次の行動から効き、行動途中で切れるバフはその行動には効き続けます。${slot.exampleNote?"<br>"+esc(slot.exampleNote):""}</div>
 <div class="placeRow"><span>奥義「${esc(slot.skillNames.ult)}+」を</span>
 <button class="placeBtn" id="dPlaceUlt">この終了時に置く</button>
 ${ultCount?`<span class="small">現在${ultCount}回配置中 — 置くと追加されます</span>`:""}
@@ -1334,7 +1357,7 @@ function slotCard(s,i){
    <div class="row"><span class="mut small">モーション</span><input type="number" step="0.1" min="0" max="10" value="${s.baseTimes[k]}" data-btnum="${i}:${k}" style="width:70px"><span class="mut small">秒（0〜10）</span></div>
    <div class="row"><span class="mut small">前待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].pre}" data-wait="${i}:${k}:pre" style="width:70px">
    <span class="mut small">後待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].post}" data-wait="${i}:${k}:post" style="width:70px"><span class="mut small">秒（0〜5）</span></div>
-   <div class="row"><span class="mut small">バフ発生</span><input type="number" step="0.1" min="0" max="10" value="${s.buffOffsets[k]||0}" data-buffoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒</span></div></div>`;
+   <div class="row"><span class="mut small">バフ発生</span><input type="number" step="0.1" min="0" max="10" value="${s.buffOffsets[k]||0}" data-buffoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒</span></div>${(s.weakDefs||[]).some(d=>(d.trigger||d.sourceType)===k)?`<div class="row"><span class="mut small">弱点付与</span><input type="number" step="0.1" min="0" max="10" value="${s.weakOffsets&&s.weakOffsets[k]!=null?s.weakOffsets[k]:""}" placeholder="未設定" data-weakoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒（空欄=現在の弱点タイミング設定）</span></div>`:""}</div>`;
  const lvSel=(path,label,min,max)=>`<div><label>${label}</label><select data-lv="${i}:${path}">${Array.from({length:max-min+1},(_,k)=>min+k).map(v=>`<option value="${v}" ${getPath(s,path)===v?"selected":""}>${v}</option>`).join("")}</select></div>`;
  const equipCard=[0,1].map(idx=>{
    if(idx>=itemSlotCount(s))return `<div class="small mut" style="margin-top:4px">魔道具2枠目: 未開放（覚醒「魔道具」段階で開放。開放時の初期装備はそのキャラのSS+${s.desc.item2.title?"「"+esc(s.desc.item2.title)+"」":"（なし）"}）</div>`;
@@ -1355,7 +1378,7 @@ function slotCard(s,i){
    <div><label>種族</label><input value="${esc(s.race)}" data-f="${i}:race"></div>
    <div><label>グループ/固有属性（制服等）</label><input value="${esc(s.group)}" data-f="${i}:group"></div>
   </div>
-  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（0〜10秒）、前待機・後待機（各0〜5秒）、バフ発生（モーション開始後0〜10秒）を設定できます。入力した値はこのキャラ専用に保存され、編成から外しても消えません。</div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
+  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（0〜10秒）、前待機・後待機（各0〜5秒）、バフ発生（モーション開始後0〜10秒）を設定できます。弱点を付与する特技には「弱点付与（モーション開始後0〜10秒）」も表示され、バフ発生とは別に設定できます（空欄の場合は現在の弱点タイミング設定を使用）。入力した値はこのキャラ専用に保存され、編成から外しても消えません。誤って変更した場合は「初期値に戻す」で、このキャラのモーション・前後待機・バフ発生・弱点付与タイミングをHTMLに登録された初期値へ戻せます（編成・覚醒・レベル・魔道具は変わりません）。</div><div class="row" style="margin:4px 0"><button class="small" data-resettimings="${i}">行動時間を初期値に戻す</button><span class="mut small">初期値: モーション${defaultTimingsFor(s).motion}秒・前待機${defaultTimingsFor(s).pre}秒・後待機${defaultTimingsFor(s).post}秒</span></div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
   <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}
 </div>
   <h3>育成（メイン画面のキャラ名横とも連動）</h3><div class="fgrid">
@@ -1402,12 +1425,15 @@ function bindSlotCard(s,i){
    normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5);saveCharTimings(s);recompute()});
  $$("[data-buffoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.buffoffset.split(":")[1];
    normalizeTimes(s);s.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);saveCharTimings(s);recompute()});
+ $$("[data-weakoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.weakoffset.split(":")[1];
+   normalizeTimes(s);if(inp.value==="")delete s.weakOffsets[k];else s.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);saveCharTimings(s);recompute()});
+ const rb=q(`[data-resettimings="${i}"]`);if(rb)rb.onclick=()=>{resetTimingsToDefault(s);recompute();renderParty();toast(s.displayName+"の行動時間を初期値に戻しました")};
  $$(`[data-lv^="${i}:"]`).forEach(sel=>sel.onchange=()=>{const path=sel.dataset.lv.split(":").slice(1).join(":");
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
-   extractEffects(s);recompute();renderParty()});
+   saveCharTimings(s);extractEffects(s);recompute();renderParty()});
  $$(`[data-equipparty^="${i}:"]`).forEach(b=>b.onclick=()=>openItemPicker(i,parseInt(b.dataset.equipparty.split(":")[1])));
  $$(`[data-equiplvparty^="${i}:"]`).forEach(sel=>sel.onchange=()=>{const idx=parseInt(sel.dataset.equiplvparty.split(":")[1]);
-   if(s.equip&&s.equip[idx]){s.equip[idx].level=parseInt(sel.value);extractEffects(s);recompute();renderParty()}});
+   if(s.equip&&s.equip[idx]){s.equip[idx].level=parseInt(sel.value);saveCharTimings(s);extractEffects(s);recompute();renderParty()}});
  $$(`[data-f^="${i}:"]`).forEach(inp=>inp.onchange=()=>{s[inp.dataset.f.split(":")[1]]=inp.value;s.manualFields[inp.dataset.f]="manual";recompute()});
  $$(`[data-fnum^="${i}:"]`).forEach(inp=>inp.onchange=()=>{s[inp.dataset.fnum.split(":")[1]]=Math.max(0,parseFloat(inp.value)||0);recompute()});
  q(`[data-orderapply="${i}"]`).onclick=()=>{s.initial=parseOrderText(s,q(`[data-order="${i}:initial"]`).value);
@@ -1449,20 +1475,19 @@ function renderSpeed(){
  const el=$("#tab-speed");const auto=[];activeParty().forEach(s=>(s.autoBuffs||[]).forEach(b=>auto.push(b)));
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">行動速度の計算</h2>
   <div class="row"><label style="margin:0">計算式</label><select id="formula">
-   <option value="hypo" ${S.formula==="hypo"?"selected":""}>前待機1+モーション3+後待機1（特技・通常とも待機短縮）</option>
+   <option value="hypo" ${S.formula==="hypo"?"selected":""}>モーション+待機×(1−合計上昇率)（行動開始時点判定）</option>
    <option value="manual" ${S.formula==="manual"?"selected":""}>手動（速度を待機に反映しない）</option></select>
-  <label style="margin:0">待機中の速度変化</label><select id="speedMode">
-   <option value="start" ${S.speedMode==="start"?"selected":""}>待機開始時の速度を適用</option>
-   <option value="integrate" ${S.speedMode==="integrate"?"selected":""}>待機中も変化を反映（積分・仮定）</option></select></div>
-  <p class="mut small">全行動 前待機1.00秒＋モーション3.00秒＋後待機1.00秒。特技・通常攻撃とも前後待機は(1−合計上昇率)で短縮。単純加算・適用上限100%。例: +0%→周期5.00秒／+50%→周期4.00秒／+100%→周期3.00秒。バフはモーション開始から継続時間を数え、切れたら消えます。重なった行動速度アップは上昇率を加算します。</p>
-  <h3>実測比較</h3><div class="row">モーション<input type="number" id="cmpBase" value="3" step="0.1">秒 基本待機<input type="number" id="cmpWait" value="2" step="0.1">秒 速度+<input type="number" id="cmpRate" value="30" step="1">%
-   実測周期<input type="number" id="cmpReal" value="4.70" step="0.01">秒 <button class="small" id="cmpBtn">比較</button> <span id="cmpOut"></span></div>
+  <label style="margin:0">待機の判定</label><select id="speedMode">
+   <option value="start" selected>行動開始時点で付いているバフで決める</option></select></div>
+  <p class="mut small">1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。</p>
+  <h3>実測比較</h3><div class="row">モーション<input type="number" id="cmpBase" value="3.2" step="0.1">秒 基本待機<input type="number" id="cmpWait" value="1.8" step="0.1">秒 速度+<input type="number" id="cmpRate" value="90" step="1">%
+   実測周期<input type="number" id="cmpReal" value="3.38" step="0.01">秒 <button class="small" id="cmpBtn">比較</button> <span id="cmpOut"></span></div>
   <h3>現在の適用速度（経過0秒時点）</h3><div class="row">${activeParty().map(s=>{const sp=speedAt(s,0);return `<span class="badge">${esc(s.displayName)}: +${r1(sp.applied)}%${sp.raw>100?"（合計"+r1(sp.raw)+"%）":""}</span>`}).join("")}</div></div>
   <div class="card"><h2 style="margin-top:0">行動速度バフ一覧（自動抽出＋手動・条件付き）</h2>
   <div class="tblwrap"><table><tr><th>発生元</th><th>発動条件</th><th>効果対象（自動判定）</th><th>上昇量</th><th>効果/再発動</th><th>発動時刻</th><th>区分</th><th>操作</th></tr>
   ${auto.map(b=>buffRow(b,false)).join("")}${S.speedBuffs.map(b=>buffRow(b,true)).join("")||""}
   ${!auto.length&&!S.speedBuffs.length?'<tr><td colspan="8" class="mut">バフなし。下のプリセット／手動追加から登録できます。</td></tr>':""}</table></div>
-  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、戦闘開始時点では適用されません（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。クリティカル・魅了・毒・攻撃回数等の条件付き効果は発動時刻を手動入力するまで未発動として扱います（バフ編集の発動時刻リストで手動指定も可能で、その場合は自動連動より優先）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
+  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+バフ発生オフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動開始時点で付いていないバフ（同時刻発動を含む）はその行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。クリティカル・魅了・毒・攻撃回数等の条件付き効果は発動時刻を手動入力するまで未発動として扱います（バフ編集の発動時刻リストで手動指定も可能で、その場合は自動連動より優先）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
   <div class="card"><h2 style="margin-top:0">バフ追加（プリセット／時間帯指定の手動補正）</h2>
   <div class="row">${SPEED_PRESETS.map((p,i)=>`<button class="small" data-preset="${i}">${esc(p.name)}</button>`).join("")}</div>
   <div class="fgrid" style="margin-top:8px">
@@ -1666,7 +1691,7 @@ const st=$("#dbStatus");if(st)st.textContent=dbInfo.msg;
 /* 初期例示編成を実データから組み直す（体裁・区切りは動画、数値は待機時間モデル） */
 function rebuildExampleParty(){
 const find=n=>DB.find(c=>c.name===n)||EMBEDDED_DB.find(c=>c.name===n);
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません）: 前待機1秒＋モーション3秒＋後待機1秒。特技・通常攻撃とも前後待機は(1−合計上昇率)で短縮（単純加算・適用上限100%）。ブロックの長さはモーション、ブロック間の空白が待機です。バフはモーション開始から継続時間を数え、切れたら消えます。重なった行動速度アップは上昇率を加算します。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
 const mk=(ch,disp)=>{const sl=slotFromChar(ch,disp);sl.exampleNote=NOTE;return sl};
 const shCh=find("シャドウ[陰に潜み、陰を狩る者]"),liCh=find("リリ[魔人化聖女]"),epCh=find("イプシロン＆ベータ[阿吽の好敵手]");
 if(!shCh||!liCh||!epCh)return;
@@ -2182,22 +2207,36 @@ async function runTests(){
    ok("シャドウ 動画表示とAltema順序の並びが一致",stream([A("s2"),A("s1")],[A("normal"),A("s2"),A("s1"),A("normal")],10)===stream(shA.initial,shA.loop,10),
       stream(shA.initial,shA.loop,10));
   }catch(e){ok("Altema行動順155件統合",false,e.message)}
-  /* 初期例示: 前待機含め全員残り60秒開始／前待機1+モーション3+後待機1 */
+  /* 初期例示: 前待機含め全員残り60秒開始。初期値はシャドウ3+2、リリ救い3.5+1.4／禁令2.5+2.2／通常5+0、イプシロン＆ベータ3.2+1.8 */
   S=defaultState();rebuildExampleParty();
   const sims=S.party.map(sl=>simulateSlot(sl));
-  ok("初期例示 前待機含め全員残り60秒から同時開始",sims.every(x=>x.blocks.length&&x.blocks[0].actionStart===0&&Math.abs(x.blocks[0].start-0.7)<0.001),
+  ok("初期例示 前待機含め全員残り60秒から同時開始（WAVE開始時ヴェール+30%が初回待機にも効く）",sims.every(x=>x.blocks.length&&x.blocks[0].actionStart===0)&&Math.abs(sims[0].blocks[0].start-0.7)<0.001&&Math.abs(sims[3].blocks[0].start-0)<0.001&&Math.abs(sims[4].blocks[0].start-0)<0.001,
      sims.map(x=>fmt(cd(x.blocks[0].start))).join(","));
-  ok("初期例示 全行動モーション3秒＋前後待機1秒ずつ",
-     S.party.every(sl=>sl.baseTimes.s1===3&&sl.baseTimes.s2===3&&sl.baseTimes.normal===3&&sl.waitBase===2),
+  ok("初期例示 初期値登録（シャドウ3+2／リリ救い3.5+1.4／禁令2.5+2.2／通常5+0／イプシロン＆ベータ3.2+1.8・弱点はモーション開始+2秒）",
+     S.party.slice(0,3).every(sl=>sl.baseTimes.s1===3&&sl.waitBase===2)&&
+     S.party[3].baseTimes.s1===3.5&&S.party[3].waits.s1.pre===0&&S.party[3].waits.s1.post===1.4&&S.party[3].baseTimes.s2===2.5&&S.party[3].waits.s2.post===2.2&&S.party[3].baseTimes.normal===5&&S.party[3].waits.normal.post===0&&
+     S.party[4].baseTimes.s1===3.2&&S.party[4].waits.s1.pre===0&&S.party[4].waits.s1.post===1.8&&S.party[4].buffOffsets.s1===0&&S.party[4].weakOffsets.s1===2,
      S.party.map(sl=>[sl.baseTimes.s1,sl.baseTimes.s2,sl.baseTimes.normal].join("/")+"+待機"+sl.waitBase).join(" "));
+  const weakEv0=collectWeakEvents(simulateAll()).find(e=>e.slotUid===S.party[4].uid);
+  S.party[4].weakOffsets.s1=1.5;
+  const weakEv1=collectWeakEvents(simulateAll()).find(e=>e.slotUid===S.party[4].uid);
+  S.party[4].weakOffsets.s1=2;
+  ok("弱点付与タイミング特技別設定（モーション開始後○秒）が弱点レーンに反映",
+     !!weakEv0&&Math.abs(weakEv0.time-2)<0.001&&!!weakEv1&&Math.abs(weakEv1.time-1.5)<0.001,
+     "初期"+(weakEv0?fmt(weakEv0.time):"なし")+"秒→変更後"+(weakEv1?fmt(weakEv1.time):"なし")+"秒");
+  const resetSlot=S.party[4];resetSlot.baseTimes.s1=9;resetSlot.waits.s1={pre:3,post:3};resetSlot.buffOffsets.s1=5;resetSlot.weakOffsets.s1=7;
+  resetTimingsToDefault(resetSlot);
+  ok("行動時間リセットで初期値に戻る（イプシロン＆ベータ3.2+1.8・弱点+2秒）",
+     resetSlot.baseTimes.s1===3.2&&resetSlot.waits.s1.pre===0&&resetSlot.waits.s1.post===1.8&&resetSlot.buffOffsets.s1===0&&resetSlot.weakOffsets.s1===2,
+     resetSlot.baseTimes.s1+"+"+(resetSlot.waits.s1.pre+resetSlot.waits.s1.post)+" 弱点+"+resetSlot.weakOffsets.s1);
   ok("初期例示 自動抽出バフが有効（無効化していない）",S.party.every(sl=>(sl.autoBuffs||[]).every(b=>b.enabled!==false))&&S.party.some(sl=>(sl.autoBuffs||[]).length),
      S.party.map(sl=>(sl.autoBuffs||[]).filter(b=>b.enabled!==false).length).join(","));
-  const formulaOk=sims.every(x=>x.blocks.slice(0,6).every(b=>Math.abs(b.wait-(1*(1-Math.min(b.waitRate,100)/100)))<0.001&&Math.abs(b.cycle-(b.preWait+b.base+b.wait))<0.001));
-  ok("初期例示 全行動 周期＝前待機+3+後待機（待機は1×(1−適用率)、上限100%）",formulaOk,
-     sims.map(x=>x.blocks[0].name+":周期"+fmt(x.blocks[0].cycle)+"秒/待機区間+"+r1(x.blocks[0].waitRate)+"%").join(", "));
+  const formulaOk=S.party.every((sl,i)=>sims[i].blocks.slice(0,6).every(b=>Math.abs(b.wait-((sl.waits[b.type]?.post??1)*(1-Math.min(b.waitRate,100)/100)))<0.001&&Math.abs(b.cycle-(b.preWait+b.base+b.wait))<0.001&&b.waitRate===b.rate));
+  ok("初期例示 全行動 周期＝モーション+待機×(1−行動開始時点の適用率)（上限100%）",formulaOk,
+     sims.map(x=>x.blocks[0].name+":周期"+fmt(x.blocks[0].cycle)+"秒/行動開始時+"+r1(x.blocks[0].waitRate)+"%").join(", "));
   /* 特技/奥義由来バフは開始時点で適用されず、発動後に自動連動する。
      初期例示（覚醒0・各Lv1）: リリ[魔人化聖女]は最初から魔道具2枠で死のヴェール（SS+）装備のため
-     WAVE開始時から味方全体+30%／リリ奥義+25（未発動）／イプシロン＆ベータ特技1+20（特技終了後） */
+     WAVE開始時から味方全体+30%／リリ奥義+25（未発動）／イプシロン＆ベータ特技1+20（モーション開始時、弱点付与の2秒前） */
   const simAll=simulateAll();
   const lily=S.party[3],eps=S.party[4];
   const ultBuff=lily.autoBuffs.find(b=>b.sourceKind==="ult");
@@ -2208,22 +2247,23 @@ async function runTests(){
      !!ultBuff&&ultBuff.rate===25&&ultBuff.conditionType==="ult"&&ultBuff.autoTrigger==="ultEvent"&&
      buffIntervals(ultBuff).length===0&&!speedAt(lily,0).sources.some(x=>x.includes("癒死の儀式")),
      ultBuff?ultBuff.name+" +"+ultBuff.rate+"% / 開始時 合計+"+r1(speedAt(lily,0).raw)+"%":"奥義バフなし");
-  ok("イプシロン＆ベータ特技1+20%は開始時点で未適用（モーション開始に自動連動）",
+  ok("イプシロン＆ベータ特技1+20%は初回行動に未適用（モーション開始時＝弱点付与の2秒前に発動し次の行動から）",
      !!epsBuff&&epsBuff.rate===20&&epsBuff.conditionType==="skill"&&epsBuff.autoTrigger==="skillEnd"&&
-     !speedAt(eps,0).sources.some(x=>x.includes("コン"))&&
-     Math.abs((buffTriggerTimes(epsBuff).times[0]??-1)-simAll[eps.uid].blocks[0].start)<0.001,
+     simAll[eps.uid].blocks[0].rate===30&&simAll[eps.uid].blocks[1].rate===50&&
+     Math.abs((buffTriggerTimes(epsBuff).times[0]??-1)-simAll[eps.uid].blocks[0].start)<0.001&&
+     Math.abs((simAll[eps.uid].blocks[0].start+2)-(buffTriggerTimes(epsBuff).times[0]+2))<0.001,
      epsBuff?epsBuff.name+" +"+epsBuff.rate+"% / 連動 経過"+fmt(buffTriggerTimes(epsBuff).times[0])+"秒":"特技1バフなし");
   ok("覚醒0でも魔人化リリは魔道具2枠で死のヴェール装備・他は1枠（陰のスライムバールは未装備）",
      !!veilBuff&&veilBuff.rate===30&&!shItemBuff&&itemSlotCount(lily)===2&&lily.equip[1]?.title==="死のヴェール"&&
      S.party.filter(sl=>sl!==lily).every(sl=>itemSlotCount(sl)===1&&sl.equip[1]===null),
      S.party.map(sl=>sl.displayName+":"+equipLabel(sl.equip[0])+"／枠"+itemSlotCount(sl)).join(", "));
-  const startRates=S.party.map(sl=>speedAt(sl,0));
-  ok("初期例示 開始時点の適用率 全員+30%（死のヴェール）",
-     startRates.every(x=>Math.abs(x.raw-30)<0.001&&Math.abs(x.applied-30)<0.001),
-     S.party.map((sl,i)=>sl.displayName+" +"+r1(startRates[i].raw)+"%").join(", "));
-  /* 待機区間（モーション終了後）にはコン・フォーコ+20%も発動済みのため待機区間速度は+50% */
-  ok("初期例示 コン・フォーコ最初 前待機0.70＋モーション3＋後待機0.50＝周期4.20秒",
-     (()=>{const b=simAll[eps.uid].blocks[0];return Math.abs(b.dur-3)<0.001&&Math.abs(b.preWait-0.7)<0.001&&Math.abs(b.wait-0.5)<0.001&&Math.abs(b.cycle-4.2)<0.001&&Math.abs(b.waitRate-50)<0.001})(),
+  const startRates=S.party.map(sl=>simAll[sl.uid].blocks[0].rate);
+  ok("初期例示 初回行動の適用率 全員+30%（WAVE開始時ヴェールのみ。同時刻発動コンは次の行動から）",
+     startRates.every(x=>Math.abs(x-30)<0.001),
+     S.party.map((sl,i)=>sl.displayName+" +"+r1(startRates[i])+"%").join(", "));
+  /* 初回コン・フオーコ途中で発動する+20%はその行動の前後待機には効かず、ヴェール+30%のみ */
+  ok("初期例示 コン・フオーコ最初 前待機0＋モーション3.2＋後待機1.26＝周期4.46秒（初手バフは次の行動から）",
+     (()=>{const b=simAll[eps.uid].blocks[0];return Math.abs(b.dur-3.2)<0.001&&Math.abs(b.preWait-0)<0.001&&Math.abs(b.wait-1.26)<0.001&&Math.abs(b.cycle-4.46)<0.001&&Math.abs(b.waitRate-30)<0.001})(),
      S.party.map(sl=>sl.displayName+" 周期"+fmt(simAll[sl.uid].blocks[0].cycle)+"秒").join(", "));
   const epsTrig=buffTriggerTimes(epsBuff).times[0];
   ok("特技1バフ連動後 全員50%（ヴェール30+コン20）",
@@ -2262,12 +2302,12 @@ async function runTests(){
   const veilBlockAt=lv=>{lily.equip[0].level=lv;extractEffects(lily);const sim=simulateAll();
      const b=sim[lily.uid].blocks[0];return{dur:b.dur,cycle:b.cycle,wait:b.wait,label:speedLabel(b)}};
   const vb1=veilBlockAt(1),vb3=veilBlockAt(3),vb5=veilBlockAt(5);
-  /* 待機区間速度はヴェール+コン・フォーコ20%のため周期は4.5→4.4→4.3秒 */
-  ok("魔道具Lv変更がタイムラインに反映（周期4.20→4.00→3.80秒・後待機0.50→0.40→0.30秒・速度表示）",
-     Math.abs(vb1.cycle-4.2)<0.001&&Math.abs(vb3.cycle-4)<0.001&&Math.abs(vb5.cycle-3.8)<0.001&&
-     Math.abs(vb1.wait-0.5)<0.001&&Math.abs(vb5.wait-0.3)<0.001&&vb1.dur===3&&vb5.dur===3&&
+  /* リリ初回は行動開始時点のヴェールのみで決まるため周期4.48→4.34→4.2秒 */
+  ok("魔道具Lv変更がタイムラインに反映（周期4.48→4.34→4.2秒・後待機0.98→0.84→0.7秒・速度表示）",
+     Math.abs(vb1.cycle-4.48)<0.001&&Math.abs(vb3.cycle-4.34)<0.001&&Math.abs(vb5.cycle-4.2)<0.001&&
+     Math.abs(vb1.wait-0.98)<0.001&&Math.abs(vb5.wait-0.7)<0.001&&Math.abs(vb1.dur-3.5)<0.001&&Math.abs(vb5.dur-3.5)<0.001&&
      vb1.label.includes("速度+30%")&&vb3.label.includes("速度+40%")&&vb5.label.includes("速度+50%"),
-     "周期"+fmt(vb1.cycle)+"秒 "+vb1.label+" → 周期"+fmt(vb3.cycle)+"秒 "+vb3.label+" → 周期"+fmt(vb5.cycle)+"秒 "+vb5.label);
+     "周期"+fmt(vb1.cycle)+"秒 待機"+fmt(vb1.wait)+" モーション"+vb1.dur+" "+vb1.label+" → 周期"+fmt(vb3.cycle)+"秒 "+vb3.label+" → 周期"+fmt(vb5.cycle)+"秒 待機"+fmt(vb5.wait)+" モーション"+vb5.dur+" "+vb5.label);
   const lvSelHTML=equipRowsHTML(lily,3);
   ok("魔道具Lv選択肢は1〜5のみ（Lv6なし）",
      lvSelHTML.includes('value="5"')&&!lvSelHTML.includes('value="6"')&&!lvSelHTML.includes("Lv10"));
@@ -2359,6 +2399,17 @@ async function runTests(){
   ok("同じバフの重なりは上昇率を加算し、継続時間が切れた分から消える",
      speedAt(wm,5).applied===40&&speedAt(wm,15).applied===80&&speedAt(wm,25).applied===40&&speedAt(wm,31).applied===0,
      "経過5秒+"+speedAt(wm,5).applied+"% 15秒+"+speedAt(wm,15).applied+"% 25秒+"+speedAt(wm,25).applied+"% 31秒+"+speedAt(wm,31).applied+"%");
+  S.speedBuffs=[{id:"waveT",name:"WAVE永続",sourceSlot:wm.uid,conditionType:"wave",targetType:"self",rate:50,start:0,duration:null,triggerTimes:[],enabled:true}];
+  const waveFirst=actualDuration(wm,"s1",0);
+  S.speedBuffs=[{id:"midT",name:"同時刻発動",sourceSlot:wm.uid,conditionType:"skill",targetType:"self",rate:40,start:0,duration:20,triggerTimes:[5],autoTrigger:"skillEnd",enabled:true}];
+  const sameTime=actualDuration(wm,"s1",5),nextAction=actualDuration(wm,"s1",5.01);
+  S.speedBuffs=[{id:"expT",name:"切れ際",sourceSlot:wm.uid,conditionType:"manual",targetType:"self",rate:40,start:0,duration:2,triggerTimes:[0],enabled:true}];
+  const beforeExpiry=actualDuration(wm,"s1",1),afterExpiry=actualDuration(wm,"s1",2);
+  ok("初手・同時刻・切れ際: WAVE永続は初回から／同時刻発動は次の行動から／途中で切れるバフはその行動に効き続け次から外れる",
+     Math.abs(waveFirst.rate-50)<0.001&&Math.abs(waveFirst.cycle-4)<0.001&&
+     sameTime.rate===0&&Math.abs(nextAction.rate-40)<0.001&&
+     Math.abs(beforeExpiry.rate-40)<0.001&&afterExpiry.rate===0,
+     "初回+"+waveFirst.rate+"% 同時刻+"+sameTime.rate+"% 次+"+nextAction.rate+"% 切れる前+"+beforeExpiry.rate+"% 切れた後+"+afterExpiry.rate+"%");
   ok("速度表示はブロック内に明記される",blockHTML({key:"sp1",type:"normal",cls:"normal",name:"通常攻撃",phase:"初回",phaseStart:true,start:5.2,end:8.2,dur:3,wait:0.6,rate:40,rawRate:40,speedParts:[{name:"特技1 コン・フオーコ",rate:40}],sources:["特技1 コン・フオーコ +40%"]},wm,"").includes("速度+40%（コン・フオーコ）"));
   const keepTlOnly=S.tlOnly;S.tlOnly=true;applyFold();
   ok("折りたたみでタイムラインだけ表示・状態を保存対象に含める",$("#foldBtn").textContent==="表示を戻す"&&serialize().tlOnly===true);
@@ -2376,10 +2427,10 @@ async function runTests(){
   S.party=[lilySolo,emptySlot(),emptySlot(),emptySlot(),emptySlot()];S.ultimates=[];S.scs=[];
   const lilySim=simulateAll()[lilySolo.uid];
   ok("設定入りHTML保存の埋め込み先と復元関数がある",typeof downloadEmbeddedHTML==="function"&&typeof applySavedState==="function"&&serialize()._savedAt>0);
-  ok("リリ単体 完凸・魔道具Lv5（+50%）通常攻撃モーション3秒・後待機0.5秒・周期4秒・60秒15行動",
-     Math.abs(speedAt(lilySolo,0).applied-50)<0.001&&lilySim.blocks.length===15&&
-     Math.abs(lilySim.blocks[2].dur-3)<0.001&&Math.abs(lilySim.blocks[2].wait-0.5)<0.001&&
-     Math.abs(lilySim.blocks[4].start-16.5)<0.001&&Math.abs(lilySim.blocks[1].start-4.5)<0.001,
+  ok("リリ単体 完凸・魔道具Lv5（+50%）救い4.2秒・禁令3.6秒・通常5秒・4行動18.2秒・60秒14行動",
+     Math.abs(speedAt(lilySolo,0).applied-50)<0.001&&lilySim.blocks.length===14&&
+     Math.abs(lilySim.blocks[2].dur-5)<0.001&&Math.abs(lilySim.blocks[2].wait-0)<0.001&&
+     Math.abs(lilySim.blocks[4].actionStart-17.8)<0.001&&Math.abs(lilySim.blocks[1].actionStart-4.2)<0.001&&Math.abs(lilySim.blocks[2].actionStart-7.8)<0.001,
      lilySim.blocks.length+"行動 開始 "+lilySim.blocks.slice(0,5).map(b=>fmt(b.start)).join(","));
   const legacyTimes={baseTimes:{s1:5,s2:6,normal:4,back:5,custom:5}};
   normalizeTimes(legacyTimes);
@@ -2390,8 +2441,8 @@ async function runTests(){
   normalizeTimes(prevDefault);
   const manualTimes={baseTimes:{s1:4,s2:4,normal:4,back:4,custom:5},waitBase:1};
   normalizeTimes(manualTimes);
-  ok("前モデルデフォルト（モーション4+待機1）は新デフォルトへ移行・手動変更値は尊重",
-     prevDefault.baseTimes.s1===3&&prevDefault.baseTimes.normal===3&&prevDefault.waitBase===2&&
+  ok("保存済みモーション・待機値は旧デフォルト判定で上書きせず手動設定を尊重",
+     prevDefault.baseTimes.s1===4&&prevDefault.baseTimes.normal===4&&prevDefault.waitBase===1&&
      manualTimes.baseTimes.custom===5&&manualTimes.baseTimes.s1===4&&manualTimes.waitBase===1,
      JSON.stringify(prevDefault)+" / "+JSON.stringify(manualTimes));
   S=defaultState();rebuildExampleParty();
@@ -2417,7 +2468,7 @@ function renderTest(){
   <li><b>キャラクターDB</b>: sg-kage（https://sg-kage.github.io/kage_character/）のall_characters_ja.bin（211キャラ分、属性・ロール・特技1/2・奥義・通常攻撃・魔道具1/2・特性・コンボ）をHTML内に埋め込み、起動時に復号して全員選択可能です（fetch不要）。未確認なのはAltema由来の行動順56件のみです。将来の更新は「キャラDB一覧」のローカルファイル取込（.bin/JSON）かsg-kage再取得（https://sg-kage.github.io/kage_character/characters/all_characters_ja.bin）で可能です。再取得に失敗した場合は埋め込みDBで動作し、その旨を表示します。行動順はこのDBに無く、arousalは魔力覚醒情報として扱います。</li>
   <li><b>行動順</b>: Altema「スキルの発動順」を211キャラ中155件収集し、HTML内に統合済みです。キャラ選択時に初回/ループが自動反映されます。残り56件は確認できなかったため未取得で、未確認表示＋Altema貼り付け解析/手動編集です（推測補完しません）。初期例示編成は動画観察の区切り表示で、行動の並びはAltema順序と一致します。</li>
   <li><b>Altema</b>: 個別ページ「スキルの発動順」はCORSで直接取得できない場合があります。その場合は取得試行の失敗を表示し、テキスト/HTML貼り付け解析＋手動編集＋未確認表示で代替します。全キャラの行動順を推測で補完しません。</li>
-  <li><b>行動速度式</b>: 全行動 前待機1秒＋モーション3秒＋後待機1秒。特技・通常攻撃とも前後待機は(1−合計上昇率)で短縮（単純加算・適用上限100%）。バフはモーション開始から継続時間を数え、切れたら消えます。重なった行動速度アップは上昇率を加算します。公式仕様として確認できたものではありません。モーション/基本待機の設定変更・実測比較・手動固定で検証できます。</li>
+  <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
   <li><b>動画解析</b>: 自動画像認識は未実装です。フレーム送り＋再生速度換算＋アノテーション登録の支援機能です。</li>
   <li><b>手動編集の保持</b>: 手動固定したブロック・弱点・行動順は再計算やデータ更新で上書きしません。連動する後続時刻・弱点判定は再計算します。</li>
   <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。クリティカル等の条件付きは発動時刻の手動入力待ちです。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
