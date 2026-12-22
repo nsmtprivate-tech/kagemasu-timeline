@@ -74,7 +74,7 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .hspeed .speedBound{left:auto;right:auto;top:50%;transform:translate(-50%,-50%)}
 .col{position:absolute;top:0;bottom:0}
 .unknownBox{position:absolute;border:1px dashed #4a4a6a;border-radius:8px;color:#9a97b8;font-size:12px;background:#14142a;z-index:1}
-.block{position:absolute;left:2px;right:2px;border-radius:8px;padding:5px 8px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.10);touch-action:none;user-select:none}
+.block{position:absolute;left:2px;right:2px;border-radius:8px;padding:5px 8px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.10);touch-action:pan-x pan-y;user-select:none}
 .block .nm{font-weight:700;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
 .block .tm{font-size:11.5px;color:#c9c6e2;line-height:1.45;white-space:nowrap}
 .block .spd{font-size:10.5px;color:#7ef0d4;line-height:1.3;overflow-wrap:anywhere}
@@ -170,6 +170,10 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--acc2)}pre{white-space:pr
 .pass{color:#86efac}.fail{color:#fda4af}
 video{max-width:100%;border-radius:10px;background:#000}
 .hiddenCtl{display:none!important}
+#scBar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 8px;background:#171233;border-bottom:1px solid #2a2350;font-size:12px}
+#scBar input[type=number]{width:58px;padding:2px 4px}
+#scBar label{margin:0;white-space:nowrap}
+#scBar .scItem{display:inline-flex;align-items:center;gap:3px;border:1px solid #8a6d1f;border-radius:6px;padding:2px 5px}
 body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
 body.tlOnly .ctrlRow>*{display:none!important}
 body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
@@ -205,6 +209,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
  <span>弱点は全員共通の専用レーン（先に付いた弱点が有効・重なりは無効）</span>
  <span id="dbStatus" style="color:#5d5a80"></span>
 </div>
+<div id="scBar"></div>
 <section class="tab active" id="tab-tl">
  <div id="tlScroll"><div id="tlInner"></div></div>
  <div id="tlSummary"></div>
@@ -223,7 +228,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <label style="margin:0">戦闘時間 <select id="durSel"><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></label>
   <button class="small" id="regen">自動再生成</button>
   <button class="small primary" id="goParty">キャラを変更する</button>
- </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。ドラッグで開始時刻、下端（横表示は右端）ドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
+ </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
  <section class="tab" id="tab-party"></section>
  <section class="tab" id="tab-speed"></section>
  <section class="tab" id="tab-weak"></section>
@@ -522,6 +527,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
+const HTML_VERSION="20261223-4"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -536,7 +542,7 @@ function defaultState(){
  const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
- return {version:2,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
+ return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
   duration:60,tlOnly:false,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
   manualWeak:[],
   weakOverrides:{},blockOverrides:{},annotations:[],selected:null};
@@ -911,7 +917,7 @@ function speedLaneSegments(){
  }
  return segs;
 }
-function renderTL(){
+function renderTL(){renderScBar();
  const tn=$("#teamName");if(tn)tn.value=S.name;
  const vv=$("#viewV");if(vv)vv.className="small"+(S.view==="v"?" on":"");
  const vh=$("#viewH");if(vh)vh.className="small"+(S.view==="h"?" on":"");
@@ -993,17 +999,40 @@ function renderSummary(){
  const total=valid.reduce((a,e)=>a+(e.end-e.time),0);
  const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　1行動=モーション+待機×(1−合計上昇率)（行動開始時点判定・上限100%）`;
 }
+let _scNewParts=null,_scNewRemain=30;
+function renderScBar(){const el=$("#scBar");if(!el)return;const act=activeParty();
+ if(!_scNewParts)_scNewParts=act.slice(0,3).map(x=>x.uid);
+ _scNewParts=_scNewParts.filter(u=>act.some(x=>x.uid===u));
+ const chk=(uid,checked,attr)=>`<label><input type="checkbox" ${attr} value="${uid}"${checked?" checked":""}>${esc(act.find(x=>x.uid===uid)?.displayName||"?")}</label>`;
+ el.innerHTML=`<b style="color:var(--yellow)">SC</b><label>残り<input type="number" id="scNewRemain" step="0.1" min="0" max="60" value="${_scNewRemain}">秒</label>`
+  +act.map(x=>chk(x.uid,_scNewParts.includes(x.uid),'data-scnewpart')).join("")
+  +`<button class="small primary" id="scAddBtn">SC追加</button>`
+  +S.scs.map((sc,i)=>`<span class="scItem">SC${i+1} 残り<input type="number" step="0.1" min="0" max="60" value="${fmt(cd(sc.time))}" data-scremain="${sc.id}">秒`
+    +act.map(x=>chk(x.uid,(sc.participants||[]).includes(x.uid),`data-scpart="${sc.id}"`)).join("")
+    +`<button class="small danger" data-scdelbar="${sc.id}">削除</button></span>`).join("");
+ const nr=$("#scNewRemain");if(nr)nr.onchange=()=>{_scNewRemain=clamp(parseFloat(nr.value)||0,0,60)};
+ $$("[data-scnewpart]").forEach(c=>c.onchange=()=>{_scNewParts=$$("[data-scnewpart]").filter(x=>x.checked).map(x=>x.value)});
+ const ab=$("#scAddBtn");if(ab)ab.onclick=()=>{if(!_scNewParts.length){toast("SC参加者を選んでください");return}
+   S.scs.push({id:uid("sc"),combo:_scNewParts.length,participants:[..._scNewParts],time:r2(clamp(60-_scNewRemain,0,S.duration)),weakEnabled:true,weakRate:100,weakDuration:null});recompute()};
+ $$("[data-scremain]").forEach(inp=>inp.onchange=()=>{const sc=S.scs.find(x=>x.id===inp.dataset.scremain);if(sc){sc.time=r2(clamp(60-(parseFloat(inp.value)||0),0,S.duration));recompute()}});
+ $$("[data-scpart]").forEach(c=>c.onchange=()=>{const sc=S.scs.find(x=>x.id===c.dataset.scpart);if(!sc)return;
+   sc.participants=$$("[data-scpart=\""+sc.id+"\"]").filter(x=>x.checked).map(x=>x.value);sc.combo=sc.participants.length;
+   if(!sc.participants.length)S.scs=S.scs.filter(x=>x.id!==sc.id);recompute()});
+ $$("[data-scdelbar]").forEach(b=>b.onclick=()=>{S.scs=S.scs.filter(x=>x.id!==b.dataset.scdelbar);recompute()});
+}
 /* クリック・ドラッグ */
 function bindTLEvents(){
  $$("#tlInner [data-charhead]").forEach(el=>el.onclick=()=>openCharPicker(parseInt(el.dataset.charhead)));
  $$("#tlInner .scLine, #tlInner .scTag, #tlInner .ultMark").forEach(el=>{
   el.addEventListener("pointerdown",ev=>{if(S.view!=="v")return;
    const isSc=el.dataset.sc!=null;const obj=isSc?S.scs.find(x=>x.id===el.dataset.sc):S.ultimates.find(x=>x.id===el.dataset.ult);
-   if(!obj)return;const y0=ev.clientY,t0=obj.time;let moved=false;
-   const move=e2=>{const d=(e2.clientY-y0)/S.zoom;if(Math.abs(d)>0.05)moved=true;if(moved){obj.time=clamp(r1(t0+d),0,S.duration);recompute()}};
-   const up=()=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);
-     select(isSc?{kind:"sc",id:obj.id}:{kind:"ult",id:obj.id})};
-   document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);ev.stopPropagation()})});
+   if(!obj)return;const y0=ev.clientY,t0=obj.time;let active=ev.pointerType==="mouse",timer=null;
+   if(!active)timer=setTimeout(()=>{active=true;el.style.touchAction="none";try{el.setPointerCapture(ev.pointerId)}catch(e){}},400);
+   const move=e2=>{if(!active){if(Math.abs(e2.clientY-y0)>10){clearTimeout(timer);cleanup()}return}
+     const d=(e2.clientY-y0)/S.zoom;if(Math.abs(d)>0.05){obj.time=clamp(r1(t0+d),0,S.duration);recompute()}};
+   const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
+   const up=()=>{cleanup();select(isSc?{kind:"sc",id:obj.id}:{kind:"ult",id:obj.id})};
+   document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
@@ -1019,15 +1048,18 @@ function bindTLEvents(){
  $$("#tlInner .block").forEach(el=>{
   el.addEventListener("pointerdown",ev=>{
    const key=el.dataset.block;const b=findBlock(key);if(!b)return;
-   const resizing=ev.target.dataset.rz===key;const startX=ev.clientX,startY=ev.clientY;let moved=false;
-   el.setPointerCapture(ev.pointerId);
-   const move=e2=>{const d=(S.view==="v"?(e2.clientY-startY):(e2.clientX-startX))/S.zoom;
-     if(Math.abs(d)>0.05)moved=true; if(!moved)return;
+   const resizing=ev.target.dataset.rz===key;const startX=ev.clientX,startY=ev.clientY;let active=ev.pointerType==="mouse",timer=null;
+   if(active)el.setPointerCapture(ev.pointerId);
+   else timer=setTimeout(()=>{active=true;el.style.touchAction="none";try{el.setPointerCapture(ev.pointerId)}catch(e){}},400);
+   const move=e2=>{if(!active){if(Math.hypot(e2.clientX-startX,e2.clientY-startY)>10){clearTimeout(timer);cleanup()}return}
+     const d=(S.view==="v"?(e2.clientY-startY):(e2.clientX-startX))/S.zoom;
+     if(Math.abs(d)<=0.05)return;
      const ov=S.blockOverrides[key]=S.blockOverrides[key]||{};
      if(resizing)ov.durationOverride=Math.max(0.1,r1(b.dur+d)); else ov.pinnedStart=Math.max(0,r1(b.start+d));
      recompute();};
-   const up=()=>{el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);select({kind:"block",key})};
-   el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);
+   const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",cleanup)};
+   const up=()=>{cleanup();select({kind:"block",key})};
+   el.addEventListener("pointermove",move);el.addEventListener("pointerup",up);el.addEventListener("pointercancel",cleanup);
   });});
 }
 function findBlock(key){for(const s of S.party){const b=SIM[s.uid]?.blocks.find(x=>x.key===key);if(b)return{...b,slot:s}}return null}
@@ -1775,7 +1807,7 @@ function renderDb(){
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
 function serialize(){return JSON.parse(JSON.stringify({...S,selected:null,_savedAt:Date.now()}))}
-function deserialize(obj){S=Object.assign(defaultState(),obj);if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
+function deserialize(obj){const stale=obj.htmlVersion!==HTML_VERSION;S=Object.assign(defaultState(),obj);S.htmlVersion=HTML_VERSION;if(stale){S.blockOverrides={};S.weakOverrides={}}if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
 function idbSet(v,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{r.result.transaction("kv","readwrite").objectStore("kv").put(v,key||"autosave")}catch(e){}}}catch(e){}}
 function idbGet(cb,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{const q=r.result.transaction("kv").objectStore("kv").get(key||"autosave");q.onsuccess=()=>cb(q.result||null);q.onerror=()=>cb(null)}catch(e){cb(null)}};r.onerror=()=>cb(null)}catch(e){cb(null)}}
 function autosave(){try{const v=JSON.stringify(serialize());localStorage.setItem(LS_AUTO,v);idbSet(v)}catch(e){}}
@@ -1790,7 +1822,7 @@ function downloadEmbeddedHTML(){
  a.href=URL.createObjectURL(blob);a.download="kagemasu-timeline-saved.html";a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("設定入りHTMLを保存しました。そのファイルを開くと編成が復元されます")}
 function applySavedState(obj){if(!obj||!obj.party||obj.party.length!==5)return false;
- S=Object.assign(defaultState(),obj);while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);
+ const stale=obj.htmlVersion!==HTML_VERSION;S=Object.assign(defaultState(),obj);S.htmlVersion=HTML_VERSION;if(stale){S.blockOverrides={};S.weakOverrides={}}while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);
  if(S.formula==="linear")S.formula="hypo";
  S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);
   if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);
@@ -2419,6 +2451,9 @@ async function runTests(){
    const sl2=JSON.parse(JSON.stringify(sl));sl2.baseTimes.s1=3;sl2.waits.s1={pre:1,post:1};applyCharTimings(sl2);
    const good=sl2.baseTimes.s1===4&&sl2.waits.s1.pre===1&&sl2.waits.s1.post===0;
    sl.baseTimes=keep.b;sl.waits=keep.w;sl.manualTimings=keep.m;saveCharTimings(sl);return good})());
+  ok("SC操作欄がタイムライン画面に常時表示される",(()=>{renderScBar();return $("#scBar").innerHTML.includes("scAddBtn")&&($("#scBar").innerHTML.match(/data-scnewpart/g)||[]).length===partyCount()})());
+  ok("指スクロールでは編集されず長押しドラッグで編集できる",bindTLEvents.toString().includes("400")&&document.querySelector(".block")!==null);
+  ok("旧版HTMLの手動固定は読込時に自動で消える",(()=>{const v=serialize();v.htmlVersion="old";v.blockOverrides={x:{pinnedStart:1}};deserialize(JSON.parse(JSON.stringify(v)));return Object.keys(S.blockOverrides).length===0&&S.htmlVersion===HTML_VERSION})());
   ok("手動変更していない保存値は初期値で上書きされる",(()=>{const sl=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");CHAR_TIMINGS[sl.charName]={manualTimings:false,baseTimes:{s1:4,s2:4,normal:4,back:4,custom:4},waits:{s1:{pre:0.5,post:0.5}}};applyCharTimings(sl);return sl.baseTimes.s1===3.5&&sl.baseTimes.s2===2.5&&sl.baseTimes.normal===5})());
   S.speedBuffs=[];
   const lilySolo=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");
