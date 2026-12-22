@@ -531,7 +531,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261223-14"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261223-15"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -2553,7 +2553,7 @@ function init(){
  if(!window.__loadedAutosave)idbGet(v=>{if(v&&!window.__loadedAutosave){try{if(applySavedState(JSON.parse(v)))recompute()}catch(e){}}});
  window.addEventListener("pagehide",autosave);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autosave()});
  const eb2=$("#embedSaveBtn");if(eb2)eb2.onclick=downloadEmbeddedHTML;
- const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{autosave();const r=await fetch(location.href.split("?")[0]+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);const html=await r.text();document.open();document.write(html);document.close()}catch(e){toast("最新版を取得できませんでした: "+e.message)}};
+ const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{autosave();const r=await fetch(location.href.split("?")[0]+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);await r.text();location.replace(location.href.split("?")[0]+"?v="+Date.now())}catch(e){toast("最新版を取得できませんでした: "+e.message)}};
  const flb=$("#fullBtn");if(flb)flb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
  const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};applyFold();
  $("#teamName").onchange=e=>{S.name=e.target.value;autosave()};
