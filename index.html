@@ -98,8 +98,8 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .ultMark{position:absolute;left:2px;right:2px;height:0;border-top:2px solid #fb4d6d;z-index:8;cursor:pointer}
 .ultMark span{position:absolute;left:50%;transform:translate(-50%,-50%);background:#1a0f24;color:#fff;font-size:11px;border-radius:4px;padding:1px 7px;white-space:nowrap}
 .ultMark span b{background:#e11d48;border-radius:3px;padding:0 5px;margin-right:5px;font-size:10.5px}
-.scLine{position:absolute;left:0;right:0;height:0;border-top:2px solid var(--yellow);z-index:7;cursor:pointer}
-.scTag{position:absolute;transform:translateY(-50%);background:rgba(26,20,8,.92);border:1px solid #8a6d1a;color:#f5e6b8;font-size:10.5px;border-radius:5px;padding:2px 6px;white-space:nowrap;z-index:9;cursor:pointer;max-width:96%;overflow:hidden;text-overflow:ellipsis}
+.scLine{position:absolute;left:0;right:0;height:18px;margin-top:-9px;background:linear-gradient(to bottom,transparent 8px,var(--yellow) 8px,var(--yellow) 10px,transparent 10px);z-index:7;cursor:grab;touch-action:pan-x pan-y}
+.scTag{touch-action:pan-x pan-y;position:absolute;transform:translateY(-50%);background:rgba(26,20,8,.92);border:1px solid #8a6d1a;color:#f5e6b8;font-size:10.5px;border-radius:5px;padding:2px 6px;white-space:nowrap;z-index:9;cursor:pointer;max-width:96%;overflow:hidden;text-overflow:ellipsis}
 .scTag b{background:#f59e0b;color:#1a1206;border-radius:3px;padding:0 4px;margin-right:4px}
 .scTime{position:absolute;transform:translateY(-130%);color:var(--yellow);font-size:10px;z-index:9}
 /* horizontal */
@@ -527,7 +527,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261223-4"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261223-7"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -962,9 +962,9 @@ function renderTL(){renderScBar();
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
    sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`top:${b.actionStart*px+1}px;height:${Math.max(14,b.preWait*px-2)}px`);h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(20,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`top:${b.end*px+1}px;height:${Math.max(14,b.wait*px-2)}px`)});
    S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>{
-     h+=`<div class="ultMark" data-ult="${u.id}" style="top:${u.time*px}px"><span><b>奥義</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
+     h+=`<div class="ultMark" data-ult="${u.id}" style="top:${u.time*px}px"><span><b>奥義${S.ultimates.indexOf(u)+1}（${esc(slot.displayName)}）</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
    S.scs.forEach(sc=>{const oi=(sc.participants||[]).indexOf(slot.uid);
-     if(oi>=0)h+=`<div class="scTag" data-sc="${sc.id}" style="top:${sc.time*px}px;left:4px"><b>SC</b>ストライ… ${oi+1}番手</div>`});
+     if(oi>=0)h+=`<div class="scTag" data-sc="${sc.id}" style="top:${sc.time*px}px;left:4px"><b>SC</b>ストライクコンボ${S.scs.indexOf(sc)+1} ${oi+1}番手</div>`});
    if(S.showBuff)allBuffs().filter(b=>targetMatches(b,slot)).forEach(b=>buffIntervals(b).forEach(iv=>{
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
    h+=`</div>`;});
@@ -999,26 +999,26 @@ function renderSummary(){
  const total=valid.reduce((a,e)=>a+(e.end-e.time),0);
  const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　1行動=モーション+待機×(1−合計上昇率)（行動開始時点判定・上限100%）`;
 }
-let _scNewParts=null,_scNewRemain=30;
+let _lineSel=null;
+function lineOptions(){const o=[];S.scs.forEach((sc,i)=>o.push({v:"sc:"+sc.id,label:`ストライクコンボ${i+1} 残り${fmt(cd(sc.time))}秒`}));
+ S.ultimates.forEach((u,i)=>{const sl=S.party.find(x=>x.uid===u.slotUid);o.push({v:"ult:"+u.id,label:`奥義${i+1}（${sl?sl.displayName:"?"}）残り${fmt(cd(u.time))}秒`})});return o}
 function renderScBar(){const el=$("#scBar");if(!el)return;const act=activeParty();
- if(!_scNewParts)_scNewParts=act.slice(0,3).map(x=>x.uid);
- _scNewParts=_scNewParts.filter(u=>act.some(x=>x.uid===u));
- const chk=(uid,checked,attr)=>`<label><input type="checkbox" ${attr} value="${uid}"${checked?" checked":""}>${esc(act.find(x=>x.uid===uid)?.displayName||"?")}</label>`;
- el.innerHTML=`<b style="color:var(--yellow)">SC</b><label>残り<input type="number" id="scNewRemain" step="0.1" min="0" max="60" value="${_scNewRemain}">秒</label>`
-  +act.map(x=>chk(x.uid,_scNewParts.includes(x.uid),'data-scnewpart')).join("")
-  +`<button class="small primary" id="scAddBtn">SC追加</button>`
-  +S.scs.map((sc,i)=>`<span class="scItem">SC${i+1} 残り<input type="number" step="0.1" min="0" max="60" value="${fmt(cd(sc.time))}" data-scremain="${sc.id}">秒`
-    +act.map(x=>chk(x.uid,(sc.participants||[]).includes(x.uid),`data-scpart="${sc.id}"`)).join("")
-    +`<button class="small danger" data-scdelbar="${sc.id}">削除</button></span>`).join("");
- const nr=$("#scNewRemain");if(nr)nr.onchange=()=>{_scNewRemain=clamp(parseFloat(nr.value)||0,0,60)};
- $$("[data-scnewpart]").forEach(c=>c.onchange=()=>{_scNewParts=$$("[data-scnewpart]").filter(x=>x.checked).map(x=>x.value)});
- const ab=$("#scAddBtn");if(ab)ab.onclick=()=>{if(!_scNewParts.length){toast("SC参加者を選んでください");return}
-   S.scs.push({id:uid("sc"),combo:_scNewParts.length,participants:[..._scNewParts],time:r2(clamp(60-_scNewRemain,0,S.duration)),weakEnabled:true,weakRate:100,weakDuration:null});recompute()};
- $$("[data-scremain]").forEach(inp=>inp.onchange=()=>{const sc=S.scs.find(x=>x.id===inp.dataset.scremain);if(sc){sc.time=r2(clamp(60-(parseFloat(inp.value)||0),0,S.duration));recompute()}});
- $$("[data-scpart]").forEach(c=>c.onchange=()=>{const sc=S.scs.find(x=>x.id===c.dataset.scpart);if(!sc)return;
-   sc.participants=$$("[data-scpart=\""+sc.id+"\"]").filter(x=>x.checked).map(x=>x.value);sc.combo=sc.participants.length;
-   if(!sc.participants.length)S.scs=S.scs.filter(x=>x.id!==sc.id);recompute()});
- $$("[data-scdelbar]").forEach(b=>b.onclick=()=>{S.scs=S.scs.filter(x=>x.id!==b.dataset.scdelbar);recompute()});
+ const opts=lineOptions();if(!opts.some(o=>o.v===_lineSel))_lineSel=opts[0]?.v||null;
+ const selObj=_lineSel?(_lineSel.startsWith("sc:")?S.scs.find(x=>x.id===_lineSel.slice(3)):S.ultimates.find(x=>x.id===_lineSel.slice(4))):null;
+ el.innerHTML=`<button class="small primary" id="scAddBtn">SC追加</button>`
+  +act.map(x=>`<button class="small" data-ultadd="${x.uid}">奥義追加（${esc(x.displayName)}）</button>`).join("")
+  +(opts.length?`<select id="lineSel">${opts.map(o=>`<option value="${o.v}"${o.v===_lineSel?" selected":""}>${esc(o.label)}</option>`).join("")}</select>
+    <label>残り<input type="number" id="lineRemain" step="0.1" min="0" max="60" value="${selObj?fmt(cd(selObj.time)):""}">秒</label>
+    <button class="small danger" id="lineDel">削除</button>`:"")
+  +(selObj&&_lineSel.startsWith("sc:")?act.map(x=>`<label><input type="checkbox" data-linepart value="${x.uid}"${(selObj.participants||[]).includes(x.uid)?" checked":""}>${esc(x.displayName)}</label>`).join(""):"")
+  +(selObj&&_lineSel.startsWith("ult:")?`<select id="lineUltChar">${act.map(x=>`<option value="${x.uid}"${x.uid===selObj.slotUid?" selected":""}>${esc(x.displayName)}</option>`).join("")}</select>`:"");
+ const ab=$("#scAddBtn");if(ab)ab.onclick=()=>{const parts=act.slice(0,3).map(x=>x.uid);const sc={id:uid("sc"),combo:parts.length,participants:parts,time:30,weakEnabled:true,weakRate:100,weakDuration:null};S.scs.push(sc);_lineSel="sc:"+sc.id;recompute()};
+ $$("[data-ultadd]").forEach(b=>b.onclick=()=>{const sl=act.find(x=>x.uid===b.dataset.ultadd);if(!sl)return;const u={id:uid("ult"),slotUid:sl.uid,time:30,name:sl.skillNames.ult};S.ultimates.push(u);_lineSel="ult:"+u.id;recompute()});
+ const ls=$("#lineSel");if(ls)ls.onchange=()=>{_lineSel=ls.value;renderScBar()};
+ const lr=$("#lineRemain");if(lr)lr.onchange=()=>{if(selObj){selObj.time=r2(clamp(60-(parseFloat(lr.value)||0),0,S.duration));recompute()}};
+ const ld=$("#lineDel");if(ld)ld.onclick=()=>{if(!_lineSel)return;if(_lineSel.startsWith("sc:"))S.scs=S.scs.filter(x=>x.id!==_lineSel.slice(3));else S.ultimates=S.ultimates.filter(x=>x.id!==_lineSel.slice(4));_lineSel=null;recompute()};
+ $$("[data-linepart]").forEach(c=>c.onchange=()=>{if(!selObj)return;selObj.participants=$$("[data-linepart]").filter(x=>x.checked).map(x=>x.value);selObj.combo=selObj.participants.length;if(!selObj.participants.length){S.scs=S.scs.filter(x=>x.id!==selObj.id);_lineSel=null}recompute()});
+ const lc=$("#lineUltChar");if(lc)lc.onchange=()=>{if(selObj){selObj.slotUid=lc.value;const sl=act.find(x=>x.uid===lc.value);if(sl)selObj.name=sl.skillNames.ult;recompute()}};
 }
 /* クリック・ドラッグ */
 function bindTLEvents(){
@@ -1028,10 +1028,16 @@ function bindTLEvents(){
    const isSc=el.dataset.sc!=null;const obj=isSc?S.scs.find(x=>x.id===el.dataset.sc):S.ultimates.find(x=>x.id===el.dataset.ult);
    if(!obj)return;const y0=ev.clientY,t0=obj.time;let active=ev.pointerType==="mouse",timer=null;
    if(!active)timer=setTimeout(()=>{active=true;el.style.touchAction="none";try{el.setPointerCapture(ev.pointerId)}catch(e){}},400);
-   const move=e2=>{if(!active){if(Math.abs(e2.clientY-y0)>10){clearTimeout(timer);cleanup()}return}
-     const d=(e2.clientY-y0)/S.zoom;if(Math.abs(d)>0.05){obj.time=clamp(r1(t0+d),0,S.duration);recompute()}};
+   const x0=ev.clientX,owner0=obj.slotUid;
+   const move=e2=>{if(!active){if(Math.hypot(e2.clientX-x0,e2.clientY-y0)>10){clearTimeout(timer);cleanup()}return}
+     const d=(e2.clientY-y0)/S.zoom;let changed=false;
+     if(Math.abs(d)>0.05){obj.time=clamp(r1(t0+d),0,S.duration);changed=true}
+     if(!isSc&&owner0){const act=activeParty();const inner=$("#tlInner");const w=inner&&inner.clientWidth?inner.clientWidth/Math.max(1,act.length):120;
+       const shift=Math.round((e2.clientX-x0)/Math.max(60,w));const oi=act.findIndex(x=>x.uid===owner0);
+       const ni=clamp(oi+shift,0,act.length-1);if(act[ni]&&obj.slotUid!==act[ni].uid){obj.slotUid=act[ni].uid;obj.name=act[ni].skillNames.ult;changed=true}}
+     if(changed)recompute()};
    const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
-   const up=()=>{cleanup();select(isSc?{kind:"sc",id:obj.id}:{kind:"ult",id:obj.id})};
+   const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;select(isSc?{kind:"sc",id:obj.id}:{kind:"ult",id:obj.id});renderScBar()};
    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
@@ -2451,7 +2457,7 @@ async function runTests(){
    const sl2=JSON.parse(JSON.stringify(sl));sl2.baseTimes.s1=3;sl2.waits.s1={pre:1,post:1};applyCharTimings(sl2);
    const good=sl2.baseTimes.s1===4&&sl2.waits.s1.pre===1&&sl2.waits.s1.post===0;
    sl.baseTimes=keep.b;sl.waits=keep.w;sl.manualTimings=keep.m;saveCharTimings(sl);return good})());
-  ok("SC操作欄がタイムライン画面に常時表示される",(()=>{renderScBar();return $("#scBar").innerHTML.includes("scAddBtn")&&($("#scBar").innerHTML.match(/data-scnewpart/g)||[]).length===partyCount()})());
+  ok("SC操作欄がタイムライン画面に常時表示される",(()=>{renderScBar();return $("#scBar").innerHTML.includes("scAddBtn")&&($("#scBar").innerHTML.match(/data-ultadd/g)||[]).length===partyCount()})());
   ok("指スクロールでは編集されず長押しドラッグで編集できる",bindTLEvents.toString().includes("400")&&document.querySelector(".block")!==null);
   ok("旧版HTMLの手動固定は読込時に自動で消える",(()=>{const v=serialize();v.htmlVersion="old";v.blockOverrides={x:{pinnedStart:1}};deserialize(JSON.parse(JSON.stringify(v)));return Object.keys(S.blockOverrides).length===0&&S.htmlVersion===HTML_VERSION})());
   ok("手動変更していない保存値は初期値で上書きされる",(()=>{const sl=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");CHAR_TIMINGS[sl.charName]={manualTimings:false,baseTimes:{s1:4,s2:4,normal:4,back:4,custom:4},waits:{s1:{pre:0.5,post:0.5}}};applyCharTimings(sl);return sl.baseTimes.s1===3.5&&sl.baseTimes.s2===2.5&&sl.baseTimes.normal===5})());
@@ -2541,7 +2547,7 @@ function init(){
  if(!window.__loadedAutosave)idbGet(v=>{if(v&&!window.__loadedAutosave){try{if(applySavedState(JSON.parse(v)))recompute()}catch(e){}}});
  window.addEventListener("pagehide",autosave);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")autosave()});
  const eb2=$("#embedSaveBtn");if(eb2)eb2.onclick=downloadEmbeddedHTML;
- const fsb=$("#fsBtn");if(fsb)fsb.onclick=()=>{location.replace(location.href.split("?")[0]+"?v="+Date.now())};
+ const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{autosave();const r=await fetch(location.href.split("?")[0]+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);const html=await r.text();document.open();document.write(html);document.close()}catch(e){toast("最新版を取得できませんでした: "+e.message)}};
  const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};applyFold();
  $("#teamName").onchange=e=>{S.name=e.target.value;autosave()};
  $("#viewV").onclick=()=>{S.view="v";recompute()};$("#viewH").onclick=()=>{S.view="h";recompute()};
