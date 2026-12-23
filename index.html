@@ -180,7 +180,7 @@ video{max-width:100%;border-radius:10px;background:#000}
 #scBar label{margin:0;white-space:nowrap}
 @media(max-width:600px){#scBar{flex-wrap:wrap}#scBar label[data-partwrap]{order:99}}
 #scBar .scItem{display:inline-flex;align-items:center;gap:3px;border:1px solid #8a6d1f;border-radius:6px;padding:2px 5px}
-body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
+body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
 body.tlOnly .ctrlRow>*{display:none!important}
 body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 .block .spd{font-weight:700}
@@ -551,7 +551,7 @@ function defaultState(){
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
  return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
-  duration:60,tlOnly:false,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
+  duration:60,tlOnly:true,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
   manualWeak:[],
   weakOverrides:{},blockOverrides:{},annotations:[],selected:null};
 }
@@ -1827,7 +1827,7 @@ function deserialize(obj){const stale=obj.htmlVersion!==HTML_VERSION;S=Object.as
 function idbSet(v,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{r.result.transaction("kv","readwrite").objectStore("kv").put(v,key||"autosave")}catch(e){}}}catch(e){}}
 function idbGet(cb,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{const q=r.result.transaction("kv").objectStore("kv").get(key||"autosave");q.onsuccess=()=>cb(q.result||null);q.onerror=()=>cb(null)}catch(e){cb(null)}};r.onerror=()=>cb(null)}catch(e){cb(null)}}
 function autosave(){try{const v=JSON.stringify(serialize());localStorage.setItem(LS_AUTO,v);idbSet(v)}catch(e){}}
-function applyFold(){document.body.classList.toggle("tlOnly",!!S.tlOnly);const b=$("#foldBtn");if(b)b.innerHTML=S.tlOnly?'<span class="full">表示を戻す</span><span class="short">戻す</span>':'<span class="full">折りたたみ</span><span class="short">折畳</span>'}
+function applyFold(){document.body.classList.toggle("tlOnly",!!S.tlOnly);const b=$("#foldBtn");if(b)b.innerHTML='<span class="full">折りたたみ</span><span class="short">折畳</span>'}
 function downloadEmbeddedHTML(){
  S.party.forEach(saveCharTimings);autosave();
  const escJson=o=>JSON.stringify(o).replace(/</g,"\\u003c");
@@ -2471,7 +2471,7 @@ async function runTests(){
      "初回+"+waveFirst.rate+"% 同時刻+"+sameTime.rate+"% 次+"+nextAction.rate+"% 切れる前+"+beforeExpiry.rate+"% 切れた後+"+afterExpiry.rate+"%");
   ok("速度表示はブロック内に明記される",blockHTML({key:"sp1",type:"normal",cls:"normal",name:"通常攻撃",phase:"初回",phaseStart:true,start:5.2,end:8.2,dur:3,wait:0.6,rate:40,rawRate:40,speedParts:[{name:"特技1 コン・フオーコ",rate:40}],sources:["特技1 コン・フオーコ +40%"]},wm,"").includes("速度+40%（コン・フオーコ）"));
   const keepTlOnly=S.tlOnly;S.tlOnly=true;applyFold();
-  ok("折りたたみでタイムラインだけ表示・状態を保存対象に含める",$("#foldBtn").innerHTML.includes("表示を戻す")&&serialize().tlOnly===true);
+  ok("折りたたみでタイムラインだけ表示・状態を保存対象に含める",$("#foldBtn").innerHTML.includes("折りたたみ")&&serialize().tlOnly===true);
   S.tlOnly=keepTlOnly;applyFold();
   ok("自動保存データに編成・レベル・装備・表示設定が含まれる",(()=>{const v=serialize();return v.party.length===5&&"arousal" in v.party[0]&&"skillLv" in v.party[0]&&"equip" in v.party[0]&&"tlOnly" in v})());
   ok("キャラ別モーション・前後待機を保存して再適用できる",(()=>{const sl=S.party.find(x=>!x.empty);if(!sl)return false;
@@ -2571,7 +2571,7 @@ function init(){
  const eb2=$("#embedSaveBtn");if(eb2)eb2.onclick=downloadEmbeddedHTML;
  const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{autosave();const r=await fetch(location.href.split("?")[0]+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);await r.text();location.replace(location.href.split("?")[0]+"?v="+Date.now())}catch(e){toast("最新版を取得できませんでした: "+e.message)}};
  const flb=$("#fullBtn");if(flb)flb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
- const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};applyFold();
+ const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};S.tlOnly=true;applyFold();
  $("#teamName").onchange=e=>{S.name=e.target.value;autosave()};
  $("#viewV").onclick=()=>{S.view="v";recompute()};$("#viewH").onclick=()=>{S.view="h";recompute()};
  $("#timeMode").onclick=()=>{S.timeMode=S.timeMode==="cd"?"elapsed":"cd";recompute()};
