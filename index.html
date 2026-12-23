@@ -437,8 +437,9 @@ function applyCharOverrides(list){
    else setDeep(ch,path,v);
    ch.manualFields.push(overrideLabel(path))}
   if(ov.fields.initialText!=null||ov.fields.loopText!=null){
-   if(ov.fields.initialText!=null)ch.initial=orderTokensToActions(ch,ov.fields.initialText);
-   if(ov.fields.loopText!=null)ch.loop=orderTokensToActions(ch,ov.fields.loopText);
+   const toks=v=>String(v||"").split(/→|->|,/).map(x=>x.trim()).filter(Boolean);
+   if(ov.fields.initialText!=null)ch.initial=orderTokensToActions(ch,toks(ov.fields.initialText));
+   if(ov.fields.loopText!=null)ch.loop=orderTokensToActions(ch,toks(ov.fields.loopText));
    ch.orderSource="manual";
    if(ov.fields.initialText!=null)ch.manualFields.push("初回行動順");
    if(ov.fields.loopText!=null)ch.manualFields.push("ループ行動順")}
@@ -663,7 +664,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261224-03"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261224-04"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
