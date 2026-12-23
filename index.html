@@ -971,9 +971,10 @@ function renderTL(){renderScBar();
    if(S.showBuff)allBuffs().filter(b=>targetMatches(b,slot)).forEach(b=>buffIntervals(b).forEach(iv=>{
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
    h+=`</div>`;});
+  const _labDy={};{let _ly=-1e9;[...S.scs.map(x=>({k:'sc:'+x.id,t:x.time})),...S.ultimates.map(x=>({k:'ult:'+x.id,t:x.time}))].sort((a,b)=>a.t-b.t).forEach(o=>{const y=o.t*px,yy=Math.max(y,_ly+20);_labDy[o.k]=yy-y;_ly=yy})}
   S.scs.forEach(sc=>{h+=`<div class="scLine${_lineSel==="sc:"+sc.id?" selLine":""}" data-sc="${sc.id}" style="top:${sc.time*px}px"></div>
-    <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;right:2px;width:90px;font-size:10px;padding:14px 2px;box-sizing:border-box;text-align:center;background:rgba(10,10,20,.85);border-radius:4px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
-  S.ultimates.forEach(u=>{h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px"><span style="left:auto;right:2px;top:50%;transform:translateY(-50%);width:90px;box-sizing:border-box;text-align:center;font-size:10px;font-weight:700;color:#38bdf8;border:none;padding:14px 2px;border-radius:4px">奥義${S.ultimates.indexOf(u)+1} 残り${fmt(cd(u.time))}秒</span></div>`});
+    <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;transform:translateY(calc(-50% + ${_labDy["sc:"+sc.id]||0}px));right:2px;width:90px;font-size:10px;padding:14px 2px;box-sizing:border-box;text-align:center;background:rgba(10,10,20,.85);border-radius:4px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
+  S.ultimates.forEach(u=>{h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px"><span style="left:auto;right:2px;top:50%;transform:translateY(calc(-50% + ${_labDy["ult:"+u.id]||0}px));width:90px;box-sizing:border-box;text-align:center;font-size:10px;font-weight:700;color:#38bdf8;border:none;padding:14px 2px;border-radius:4px">奥義${S.ultimates.indexOf(u)+1} 残り${fmt(cd(u.time))}秒</span></div>`});
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
