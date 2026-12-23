@@ -90,9 +90,9 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .waitbox.purple{background:rgba(110,70,200,.38);border-color:#a78bfa}
 .waitbox.normal{background:rgba(90,90,130,.38);border-color:#94a3b8}
 .waitbox.back{background:rgba(90,90,130,.38);border-color:#94a3b8}
-.waitbox.cancelled{opacity:.55;text-decoration:line-through}
+.waitbox.cancelled{opacity:.85;text-decoration:line-through;background:rgba(244,63,94,.30)!important;border-color:rgba(251,113,133,.9)}
 .block.back{background:linear-gradient(165deg,#1e3a5f,#12263f)}
-.block.cancelled{opacity:.8;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.28),rgba(244,63,94,.28) 6px,transparent 6px,transparent 12px)}
+.block.cancelled{opacity:.9;background:rgba(190,60,80,.55)!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
 .block.sel{outline:2px solid #fff;outline-offset:-1px;z-index:5}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
 .ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#fb4d6d 17px,#fb4d6d 19px,transparent 19px);z-index:8;cursor:pointer}
@@ -879,7 +879,7 @@ function blockHTML(b,slot,style){
  const hasWeak=(slot.weakDefs||[]).some(d=>d.sourceType===b.type);
  const diaCls=b.cls==="teal"?(hasWeak?"orange":"") : b.cls==="purple"?"red" : (hasWeak?"orange":"none");
  const spd=speedLabel(b);
- return `<div class="block ${b.cls||b.type} ${b.cancelledBy?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
+ return `<div class="block ${b.cls||b.type} ${b.cancelPhase?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
   <div class="nm">${esc(b.name)}${plus}${b.cancelledBy?" ✕":""}</div>
   <div class="tm">${timeLabel(b.start)} - ${fmt(b.dur)}秒+待機${fmt(b.wait||0)}秒${b.phaseStart?`<span class="phase ${b.phase==="初回"?"first":""}">${b.phase}</span>`:""}${b.manual?'<span class="phase">手動</span>':""}</div>
   <div class="spd">${spd?esc(spd):"速度+0%（バフなし）"}</div>
