@@ -241,6 +241,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
  <section class="tab" id="tab-events"></section>
  <section class="tab" id="tab-db"></section>
  <section class="tab" id="tab-video"></section>
+ <section class="tab" id="tab-fav"></section>
  <section class="tab" id="tab-save"></section>
  <section class="tab" id="tab-test"></section>
 </div></div>
@@ -974,7 +975,7 @@ function renderTL(){renderScBar();
   const _labDy={};{let _ly=-1e9;[...S.scs.map(x=>({k:'sc:'+x.id,t:x.time})),...S.ultimates.map(x=>({k:'ult:'+x.id,t:x.time}))].sort((a,b)=>a.t-b.t).forEach(o=>{const y=o.t*px,yy=Math.max(y,_ly+20);_labDy[o.k]=yy-y;_ly=yy})}
   S.scs.forEach(sc=>{h+=`<div class="scLine${_lineSel==="sc:"+sc.id?" selLine":""}" data-sc="${sc.id}" style="top:${sc.time*px}px"></div>
     <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;transform:translateY(calc(-50% + ${_labDy["sc:"+sc.id]||0}px));right:2px;width:90px;font-size:10px;padding:14px 2px;box-sizing:border-box;text-align:center;background:rgba(10,10,20,.85);border-radius:4px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
-  S.ultimates.forEach(u=>{h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px"><span style="left:auto;right:2px;top:50%;transform:translateY(calc(-50% + ${_labDy["ult:"+u.id]||0}px));width:90px;box-sizing:border-box;text-align:center;font-size:10px;font-weight:700;color:#38bdf8;border:none;padding:14px 2px;border-radius:4px">奥義${S.ultimates.indexOf(u)+1} 残り${fmt(cd(u.time))}秒</span></div>`});
+  S.ultimates.forEach(u=>{const _vi=vis.findIndex(x=>x.s.uid===u.slotUid);const _seg=_vi<0?"":`<div style="position:absolute;top:17px;height:3px;left:calc(${weakW+speedW+axisW}px + (100% - ${weakW+speedW+axisW+rightW}px) * ${_vi}/${vis.length});width:calc((100% - ${weakW+speedW+axisW+rightW}px)/${vis.length});background:#38bdf8"></div>`;h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px;background:repeating-linear-gradient(to right,rgba(56,189,248,.35) 0 4px,transparent 4px 9px) center/100% 1px no-repeat">${_seg}<span style="left:auto;right:2px;top:50%;transform:translateY(calc(-50% + ${_labDy["ult:"+u.id]||0}px));width:90px;box-sizing:border-box;text-align:center;font-size:10px;font-weight:700;color:#38bdf8;border:none;padding:14px 2px;border-radius:4px">奥義${S.ultimates.indexOf(u)+1} 残り${fmt(cd(u.time))}秒</span></div>`});
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
@@ -1843,6 +1844,18 @@ function applySavedState(obj){if(!obj||!obj.party||obj.party.length!==5)return f
    if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}
   extractEffects(sl);applyCharTimings(sl)});sanitizePartyRefs();window.__loadedAutosave=true;applyFold();return true}
 function loadSaves(){try{return JSON.parse(localStorage.getItem(LS_SAVES)||"{}")}catch(e){return{}}}
+const LS_FAV="kagemasuTL.favs.v1";
+function loadFavs(){try{return JSON.parse(localStorage.getItem(LS_FAV)||"{}")}catch(e){return{}}}
+function renderFav(){const favs=loadFavs();const el=$("#tab-fav");if(!el)return;
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">お気に入り編成管理</h2>
+ <div class="row"><input id="favName" value="${esc(S.name)}" style="flex:1;min-width:180px">
+ <button class="small primary" id="doFav">今の編成をお気に入り登録</button></div>
+ <div class="mut small">編成・覚醒・レベル・魔道具・SC/奥義の線まで含めて保存します。HTMLを更新しても残ります。</div>
+ <table style="margin-top:8px"><tr><th>お気に入り名</th><th>編成</th><th>登録</th><th>操作</th></tr>
+ ${Object.entries(favs).map(([id,v])=>`<tr><td>${esc(v.name)}</td><td>${esc((v.state.party||[]).filter(x=>!x.empty).map(x=>x.displayName||x.charName).join(" / "))}</td><td>${esc(v.updated)}</td><td><button class="small" data-favload="${id}">呼び出す</button><button class="small danger" data-favdel="${id}">削除</button></td></tr>`).join("")||'<tr><td colspan="4" class="mut">お気に入りなし</td></tr>'}</table></div>`;
+ $("#doFav").onclick=()=>{const nm=$("#favName").value.trim()||S.name;S.name=nm;const fv=loadFavs();fv[uid("fav")]={name:nm,updated:new Date().toLocaleString("ja-JP"),state:serialize()};localStorage.setItem(LS_FAV,JSON.stringify(fv));renderFav();toast("お気に入りに登録しました")};
+ $$("[data-favload]").forEach(b=>b.onclick=()=>{deserialize(JSON.parse(JSON.stringify(loadFavs()[b.dataset.favload].state)));switchTab("tl");toast("お気に入り編成を呼び出しました")});
+ $$("[data-favdel]").forEach(b=>b.onclick=()=>{const fv=loadFavs();delete fv[b.dataset.favdel];localStorage.setItem(LS_FAV,JSON.stringify(fv));renderFav()});}
 function renderSave(){
  const saves=loadSaves();const el=$("#tab-save");
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">保存・読み込み（複数編成）</h2>
@@ -2533,7 +2546,7 @@ function renderTest(){
      R.map(r=>`<tr><td class="${r.pass?"pass":"fail"}">${r.pass?"合格":"不合格"}</td><td>${esc(r.name)}</td><td class="small">${esc(r.detail)}</td></tr>`).join("")+"</table>"};
 }
 /* ============ 初期化 ============ */
-const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["video","動画解析"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
+const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
 function switchTab(id){
  const drawer=$("#drawer");
  if(id==="tl"){if(drawer)drawer.classList.remove("open");
@@ -2541,7 +2554,7 @@ function switchTab(id){
  if(drawer)drawer.classList.add("open");
  $$("section.tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+id||x.id==="tab-tl"));
  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));
- ({party:renderParty,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,video:renderVideo,save:renderSave,test:renderTest}[id]||(()=>{}))();}
+ ({party:renderParty,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,video:renderVideo,fav:renderFav,save:renderSave,test:renderTest}[id]||(()=>{}))();}
 function renderAll(){recompute();const drawer=$("#drawer");if(drawer&&drawer.classList.contains("open")){const a=$$("section.tab.active").find(x=>x.id!=="tab-tl");if(a)switchTab(a.id.replace("tab-",""))}}
 function init(){
  $("#tabs").innerHTML=TABS.map(([id,label])=>`<button data-tab="${id}">${label}</button>`).join("");
