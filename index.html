@@ -81,7 +81,7 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block .phase{display:inline-block;font-size:10px;border-radius:3px;padding:0 5px;margin-left:6px;background:#2c2c44;color:#b9b6d4;vertical-align:1px}
 .block .phase.first{background:#0b5a52;color:#7ef0d4}
 .block .dia{position:absolute;right:9px;top:50%;width:10px;height:10px;transform:translateY(-50%) rotate(45deg);background:var(--cyan)}
-.block .dia.red{background:#fb4d6d}.block .dia.orange{background:#f59e0b}.block .dia.none{display:none}
+.block .dia.red{background:#38bdf8}.block .dia.orange{background:#f59e0b}.block .dia.none{display:none}
 .block.teal{background:linear-gradient(165deg,#07423f,#052e33);border-color:#0e5a54}
 .block.purple{background:linear-gradient(165deg,#2c1458,#1e0f42);border-color:#3d2078}
 .block.normal{background:linear-gradient(165deg,#22223a,#17172a);border-color:#2e2e4c}
@@ -95,9 +95,9 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block.cancelled{opacity:.9;background:rgba(190,60,80,.55)!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
 .block.sel{outline:2px solid #fff;outline-offset:-1px;z-index:5}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
-.ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#fb4d6d 17px,#fb4d6d 19px,transparent 19px);z-index:8;cursor:pointer}
-.ultMark span{pointer-events:auto;touch-action:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#3b0a1e;color:#fff;font-size:13px;border:2px solid #fb4d6d;border-radius:8px;padding:11px 14px;white-space:nowrap;cursor:grab}
-.ultMark span b{background:#e11d48;border-radius:3px;padding:0 5px;margin-right:5px;font-size:10.5px}
+.ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#38bdf8 17px,#38bdf8 19px,transparent 19px);z-index:8;cursor:pointer}
+.ultMark span{pointer-events:auto;touch-action:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,10,20,.85);color:#fff;font-size:13px;border:2px solid #38bdf8;border-radius:8px;padding:11px 14px;white-space:nowrap;cursor:grab}
+.ultMark span b{background:#0284c7;border-radius:3px;padding:0 5px;margin-right:5px;font-size:10.5px}
 .scLine.selLine{filter:brightness(1.8)}.ultMark.selLine{filter:brightness(1.8)}
 .scLine{pointer-events:auto;touch-action:none;position:absolute;left:0;right:0;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,var(--yellow) 17px,var(--yellow) 19px,transparent 19px);z-index:7;cursor:grab}
 .scTag{touch-action:none;position:absolute;transform:translateY(-50%);background:transparent;border:none;color:var(--yellow);font-size:11px;font-weight:700;text-shadow:0 0 3px #000,0 0 3px #000;padding:14px 6px;white-space:nowrap;z-index:12;cursor:grab}.scTag.sel{text-decoration:underline;text-underline-offset:3px}.ultMark.selLine span{outline:3px solid #fff;outline-offset:1px}.scTime{pointer-events:none}.hscHandle{touch-action:none;display:inline-block;background:transparent;border:none;color:var(--yellow);font-size:11px;font-weight:700;text-shadow:0 0 3px #000;padding:14px 6px;cursor:grab}
@@ -122,7 +122,7 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 #detail .dEffect{color:#d8d5ee;font-size:13.5px;margin-top:7px;line-height:1.55}
 #detail .hit{color:#c9c6e2;font-size:13.5px;margin-top:6px}
 #detail .hit .dia{display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:var(--cyan);margin:0 7px 0 2px}
-#detail .hit .dia.red{background:#fb4d6d}
+#detail .hit .dia.red{background:#38bdf8}
 #detail .placeRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px;color:#a5a2c2;font-size:13.5px}
 #detail .placeBtn{background:transparent;border:1.5px solid #7f1d3d;color:#fda4af;border-radius:8px;padding:8px 16px;font-weight:700}
 #detail .placeBtn.yellow{border-color:#a8841a;color:var(--yellow)}
@@ -967,13 +967,13 @@ function renderTL(){renderScBar();
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
    sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`top:${b.actionStart*px+1}px;height:${Math.max(14,b.preWait*px-2)}px`);h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(20,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`top:${b.end*px+1}px;height:${Math.max(14,b.wait*px-2)}px`)});
-   S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>{
-     h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px"><span><b>奥義${S.ultimates.indexOf(u)+1}（${esc(slot.displayName)}）</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
+
    if(S.showBuff)allBuffs().filter(b=>targetMatches(b,slot)).forEach(b=>buffIntervals(b).forEach(iv=>{
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
    h+=`</div>`;});
   S.scs.forEach(sc=>{h+=`<div class="scLine${_lineSel==="sc:"+sc.id?" selLine":""}" data-sc="${sc.id}" style="top:${sc.time*px}px"></div>
     <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;right:2px;width:90px;font-size:10px;padding:14px 2px;box-sizing:border-box;text-align:center;background:rgba(10,10,20,.85);border-radius:4px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
+  S.ultimates.forEach(u=>{h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="top:${u.time*px}px"><span style="left:auto;right:2px;top:50%;transform:translateY(-50%);width:90px;box-sizing:border-box;text-align:center;font-size:10px;font-weight:700;color:#38bdf8;border:none;padding:14px 2px;border-radius:4px">奥義${S.ultimates.indexOf(u)+1} 残り${fmt(cd(u.time))}秒</span></div>`});
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
@@ -1041,7 +1041,7 @@ function bindTLEvents(){
        cols.forEach((c,i)=>{const r=c.getBoundingClientRect&&c.getBoundingClientRect();if(r&&e2.clientX>=r.left&&e2.clientX<r.right)ni=i});
        if(S.view!=="v")$$("#tlInner .htrack").forEach((c,i)=>{const r=c.getBoundingClientRect&&c.getBoundingClientRect();if(r&&e2.clientY>=r.top&&e2.clientY<r.bottom&&act[i])ni=i});
        if(act[ni]&&obj.slotUid!==act[ni].uid){obj.slotUid=act[ni].uid;obj.name=act[ni].skillNames.ult;changed=true}}
-     if(changed){const base=el.classList.contains("scTag")?"translateY(-50%) ":(el.tagName==="SPAN"&&el.closest(".ultMark"))?"translate(-50%,-50%) ":"";el.style.transform=base+(S.view==="v"?`translateY(${(obj.time-t0)*S.zoom}px)`:`translateX(${(obj.time-t0)*S.zoom}px)`)}}
+     if(changed){const base=el.classList.contains("scTag")?"translateY(-50%) ":(el.tagName==="SPAN"&&el.closest(".ultMark"))?"translateY(-50%) ":"";el.style.transform=base+(S.view==="v"?`translateY(${(obj.time-t0)*S.zoom}px)`:`translateX(${(obj.time-t0)*S.zoom}px)`)}}
    const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.style.transform="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
    const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;recompute()};
    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
@@ -1158,7 +1158,7 @@ $("#wReset").onclick=()=>{delete S.weakOverrides[e.id];recompute();renderDetail(
 $("#wDelete").onclick=()=>{if(S.manualWeak.some(w=>w.id===e.id))S.manualWeak=S.manualWeak.filter(w=>w.id!==e.id);else S.weakOverrides[e.id]={deleted:true};S.selected=null;recompute();renderDetail()};
 return}
 if(sel.kind==="ult"){const u=S.ultimates.find(x=>x.id===sel.id);if(!u){d.innerHTML="";return}const slot=S.party.find(s=>s.uid===u.slotUid);
-d.innerHTML=`<div class="dTitle"><span class="scBadge" style="background:#e11d48;color:#fff">奥義</span> ${esc(u.name||slot?.skillNames.ult||"")}+
+d.innerHTML=`<div class="dTitle"><span class="scBadge" style="background:#0284c7;color:#fff">奥義</span> ${esc(u.name||slot?.skillNames.ult||"")}+
 <span style="flex:1"></span><button class="placeBtn" id="uDelete">この奥義を外す</button><button class="small" onclick="closeDetail()">×</button></div>
 <div class="dSub">${esc(slot?slot.displayName:"")} ／ ${fmt(cd(u.time))}秒に発動／時間経過なし</div>
 <div class="dEffect">発動者本人だけ進行中の行動をこの時点で中断し、次の行動に移ります。他のキャラは不変です。マーカーをドラッグして調整できます。</div>
