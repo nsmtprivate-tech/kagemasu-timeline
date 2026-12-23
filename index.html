@@ -668,7 +668,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261224-05"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261224-06"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -1574,8 +1574,7 @@ function renderParty(){
 }
 function slotCard(s,i){
  if(s.empty)return `<div class="card"><div class="row"><b>${i+1}. なし（空き枠）</b>
-  <span class="badge">空き枠</span>
-  <button class="small primary" data-ovtoggle="${i}">手入力で編集</button><span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
+  <span class="badge">空き枠</span><span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
   <div class="small mut">この枠は空き枠です。タイムラインに列は表示されず、行動速度バフ・弱点・奥義・ストライクコンボの対象や参加者にも含まれません。現在${partyCount()}人編成です。</div>
   <div class="row" style="margin-top:6px"><button class="primary" data-openpicker="${i}" style="flex:1;min-height:44px">キャラを選ぶ（全${DB.length}キャラからタップで選択）</button></div></div>`;
  normalizeEquip(s);normalizeLevels(s);
@@ -1597,7 +1596,7 @@ function slotCard(s,i){
  }).join("");
  return `<div class="card"><div class="row"><b>${i+1}. <input value="${esc(s.displayName)}" data-disp="${i}" style="width:170px;font-weight:700"></b>
   <span class="badge ${s.charSource==="manual"||(s.manualFields&&s.manualFields.length)?"manual":"auto"}">キャラ情報: ${esc(evidenceText({source:s.charSource,manualFields:s.manualFields,manualReplaced:s.manualReplaced}))}</span><span class="badge ${s.orderManual||s.orderSource==="manual"?"manual":s.orderSource==="unknown"?"unknown":"auto"}">行動順: ${s.orderManual&&s.orderSource!=="manual"?"手入力":esc(orderSourceLabel(s.orderSource))}</span>${s.evidenceNote?`<span class="badge manual">出典補足: ${esc(s.evidenceNote)}</span>`:""}
-  <span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
+  <button class="small primary" data-ovtoggle="${i}">手入力で編集</button><span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
   ${overrideEditForm(s,i)}
   <div class="small mut">${esc(s.charName)} ／ 属性 ${esc(s.attribute)} ／ ロール ${esc(s.role)}${s.race?" ／ 種族 "+esc(s.race):""}</div>
   <div class="row" style="margin-top:6px"><button class="primary" data-openpicker="${i}" style="flex:1;min-height:44px">キャラを変更（全${DB.length}キャラからタップで選択）</button></div>
@@ -2745,7 +2744,7 @@ async function runTests(){
 
   ok("手入力で編集ボタンと新しいキャラ追加ボタンが表示され、ファイル取込ボタンが無い",(()=>{
    renderParty();const h=$("#tab-party").innerHTML;
-   return h.includes("手入力で編集")&&h.includes("新しいキャラを追加")&&!h.includes("dbImport")&&
+   return (h.match(/data-ovtoggle/g)||[]).length>=partyCount()&&h.includes("新しいキャラを追加")&&!h.includes("dbImport")&&
     !renderDb.toString().includes("ローカルファイル取込")})());
   ok("画面から追加したキャラは保存対象になりエビデンス手入力追加になる",(()=>{
    const keep=USER_CHARS;USER_CHARS=[{name:"追加[検証]",attribute:"青",evidenceNote:"検証"}];
