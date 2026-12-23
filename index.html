@@ -85,7 +85,7 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block.teal{background:linear-gradient(165deg,#07423f,#052e33);border-color:#0e5a54}
 .block.purple{background:linear-gradient(165deg,#2c1458,#1e0f42);border-color:#3d2078}
 .block.normal{background:linear-gradient(165deg,#22223a,#17172a);border-color:#2e2e4c}
-.waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;cursor:pointer;z-index:2;color:#e8f6f3}
+.waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;color:#e8f6f3}
 .waitbox.teal{background:rgba(20,120,110,.38);border-color:#2dd4bf}
 .waitbox.purple{background:rgba(110,70,200,.38);border-color:#a78bfa}
 .waitbox.normal{background:rgba(90,90,130,.38);border-color:#94a3b8}
@@ -538,7 +538,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261224-01"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261224-02"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -877,14 +877,15 @@ function speedLabel(b){
 function waitBoxHTML(b,slot,phase,style){const dur=phase==="pre"?b.preWait:b.wait;if(!dur||dur<=0.001)return"";
  const typeLabel={s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ"}[b.type]||b.name;
  const cancelled=(phase==="pre"&&b.cancelPhase==="pre")||(phase==="post"&&b.cancelPhase==="post");
- return `<div class="waitbox ${b.cls||b.type} ${cancelled?"cancelled":""}" data-block="${b.key}" style="${style}" title="${esc(b.name)} ${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?"（キャンセル）":""}">${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?" ✕キャンセル":""}</div>`}
+ return `<div class="waitbox ${b.cls||b.type} ${cancelled?"cancelled":""}" data-block="${b.key}" style="${style}" title="${esc(b.name)} ${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?"（キャンセル）":""}">${typeLabel} ${phase==="pre"?"前待機":"後待機"}${dur>=0.6?" "+fmt(dur)+"秒":""}${cancelled?" ✕キャンセル":""}</div>`}
 function blockHTML(b,slot,style){
+ if(b.cancelPhase==="pre")return"";
  const sel=S.selected&&S.selected.kind==="block"&&S.selected.key===b.key;
  const plus=(b.type!=="normal"||slot.normalPlus)?"+":"";
  const hasWeak=(slot.weakDefs||[]).some(d=>d.sourceType===b.type);
  const diaCls=b.cls==="teal"?(hasWeak?"orange":"") : b.cls==="purple"?"red" : (hasWeak?"orange":"none");
  const spd=speedLabel(b);
- return `<div class="block ${b.cls||b.type} ${b.cancelPhase?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
+ return `<div class="block ${b.cls||b.type} ${b.cancelPhase==="motion"?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
   <div class="nm">${esc(b.name)}${plus}${b.cancelledBy?" ✕":""}</div>
   <div class="tm">${timeLabel(b.start)} - ${fmt(b.dur)}秒+待機${fmt(b.wait||0)}秒${b.phaseStart?`<span class="phase ${b.phase==="初回"?"first":""}">${b.phase}</span>`:""}${b.manual?'<span class="phase">手動</span>':""}</div>
   <div class="spd">${spd?esc(spd):"速度+0%（バフなし）"}</div>
@@ -971,7 +972,7 @@ function renderTL(){renderScBar();
    h+=`<div class="col" style="left:${left};width:${width}">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
-   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`top:${b.actionStart*px+1}px;height:${Math.max(14,b.preWait*px-2)}px`);h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(20,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`top:${b.end*px+1}px;height:${Math.max(14,b.wait*px-2)}px`)});
+   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`top:${b.actionStart*px+1}px;height:${Math.max(2,b.preWait*px-2)}px`);h+=blockHTML(b,slot,`top:${b.start*px+1}px;height:${Math.max(2,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`top:${b.end*px+1}px;height:${Math.max(2,b.wait*px-2)}px`)});
 
    if(S.showBuff)allBuffs().filter(b=>targetMatches(b,slot)).forEach(b=>buffIntervals(b).forEach(iv=>{
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
@@ -994,7 +995,7 @@ function renderTL(){renderScBar();
   vis.forEach(({s:slot,i})=>{h+=`<div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname"><span data-charhead="${i}" title="タップでキャラ変更（全キャラから選択）" style="cursor:pointer">${esc(slot.displayName)}</span><div class="sub mut">${esc(slot.attribute)}/${esc(slot.role)}</div>${growRowHTML(slot,i)}${equipRowsHTML(slot,i)}</div><div class="htrack" style="height:${Math.max(64,px*4)}px">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="left:6px;top:8px;width:280px;height:44px">行動順 未取得・未確認</div>`;
-   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`left:${b.actionStart*px}px;width:${Math.max(30,b.preWait*px-2)}px;top:2px;height:30px`);h+=blockHTML(b,slot,`left:${b.start*px}px;width:${Math.max(34,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`left:${b.end*px}px;width:${Math.max(30,b.wait*px-2)}px;top:2px;height:30px`)});
+   sim.blocks.forEach(b=>{h+=waitBoxHTML(b,slot,"pre",`left:${b.actionStart*px}px;width:${Math.max(2,b.preWait*px-2)}px;top:2px;height:30px`);h+=blockHTML(b,slot,`left:${b.start*px}px;width:${Math.max(2,b.dur*px-2)}px`);h+=waitBoxHTML(b,slot,"post",`left:${b.end*px}px;width:${Math.max(2,b.wait*px-2)}px;top:2px;height:30px`)});
    S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>{h+=`<div class="ultMark${_lineSel==="ult:"+u.id?" selLine":""}" data-ult="${u.id}" style="left:${u.time*px}px"><span><b>奥義</b>${esc(u.name||slot.skillNames.ult)}</span></div>`});
    S.scs.forEach(sc=>{const part=(sc.participants||[]).includes(slot.uid);
      h+=`<div data-sc="${sc.id}" style="position:absolute;top:0;bottom:0;left:${sc.time*px}px;border-left:2px solid var(--yellow);opacity:${part?1:.35};cursor:pointer;z-index:6"><span class="hscHandle" data-sc="${sc.id}">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</span></div>`});
@@ -2485,6 +2486,7 @@ async function runTests(){
    const good=sl2.baseTimes.s1===4&&sl2.waits.s1.pre===1&&sl2.waits.s1.post===0;
    sl.baseTimes=keep.b;sl.waits=keep.w;sl.manualTimings=keep.m;saveCharTimings(sl);return good})());
   ok("SC操作欄がタイムライン画面に常時表示される",(()=>{renderScBar();return $("#scBar").innerHTML.includes("scAddBtn")&&($("#scBar").innerHTML.match(/data-ultadd/g)||[]).length===partyCount()})());
+  ok("キャンセル区間だけ赤く表示（前待機はモーション枠なし・後待機はモーション通常色・モーション途中は薄赤）",(()=>{const sl={weakDefs:[],normalPlus:false};const mk=cp=>({key:"cx",type:"s1",cls:"teal",name:"特技1",start:0,dur:1,wait:0,rate:0,rawRate:0,speedParts:[],sources:[],cancelPhase:cp,cancelledBy:cp?{label:"奥義1"}:null,phase:"初回"});return blockHTML(mk("pre"),sl,"")===""&&!blockHTML(mk("post"),sl,"").includes("cancelled")&&blockHTML(mk("motion"),sl,"").includes("cancelled")})());
   ok("行動リセットがSC操作欄に常時表示され手動移動だけ消す",(()=>{renderScBar();const has=$("#scBar").innerHTML.includes("resetActionsBar");const keepSc=S.scs,keepUlt=S.ultimates;S.scs=[{id:"t1"}];S.ultimates=[{id:"t2"}];S.blockOverrides={x:{pinnedStart:1}};const rb=$("#resetActionsBar");if(rb&&rb.onclick)rb.onclick();const good=has&&Object.keys(S.blockOverrides).length===0&&S.scs.length===1&&S.ultimates.length===1;S.scs=keepSc;S.ultimates=keepUlt;return good})());
   ok("指スクロールでは編集されず長押しドラッグで編集できる",bindTLEvents.toString().includes("400")&&document.querySelector(".block")!==null);
   ok("旧版HTMLの手動固定は読込時に自動で消える",(()=>{const v=serialize();v.htmlVersion="old";v.blockOverrides={x:{pinnedStart:1}};deserialize(JSON.parse(JSON.stringify(v)));return Object.keys(S.blockOverrides).length===0&&S.htmlVersion===HTML_VERSION})());
