@@ -947,7 +947,7 @@ function renderTL(){renderScBar();
  const fs=$("#focusSel");if(fs){fs.innerHTML='<option value="">'+partyCount()+'人チーム</option>'+S.party.map((x,i)=>x.empty?"":`<option value="${i}">1人表示: ${esc(x.displayName)}</option>`).join("");fs.value=S.focus==null?"":String(S.focus)}
  const ds=$("#durSel");if(ds)ds.value=String(S.duration);
  if(S.view==="v"){
-  const weakW=22,speedW=38,axisW=32;inner.style.minWidth="0";inner.style.width="100%";
+  const weakW=22,speedW=38,axisW=32,rightW=78;inner.style.minWidth="0";inner.style.width="100%";
   let h=`<div class="tlHead" style="grid-template-columns:${weakW}px ${speedW}px ${axisW}px repeat(${vis.length},1fr)"><div></div><div></div><div></div>`;
   vis.forEach(({s,i})=>{h+=`<div><div class="cnameRow"><div class="cname" data-charhead="${i}" title="タップでキャラ変更（全キャラから選択）">${esc(s.displayName)}${s.headerNote?`<span class="note">${esc(s.headerNote)}</span>`:""}</div>${growRowHTML(s,i)}</div>${equipRowsHTML(s,i)}</div>`});
   h+=`</div><div class="tlBody" style="height:${D*px}px">`;
@@ -962,7 +962,7 @@ function renderTL(){renderScBar();
   for(let t=0;t<=D;t+=5)h+=`<div class="gridline" style="top:${t*px}px"></div><div class="tick" style="top:${t*px}px">${S.timeMode==="cd"?60-t:t}</div>`;
   h+=`</div>`;
   vis.forEach(({s:slot},vi)=>{
-   const left=`calc(${weakW+speedW+axisW}px + (100% - ${weakW+speedW+axisW}px) * ${vi}/${vis.length})`,width=`calc((100% - ${weakW+speedW+axisW}px)/${vis.length})`;
+   const left=`calc(${weakW+speedW+axisW}px + (100% - ${weakW+speedW+axisW+rightW}px) * ${vi}/${vis.length})`,width=`calc((100% - ${weakW+speedW+axisW+rightW}px)/${vis.length})`;
    h+=`<div class="col" style="left:${left};width:${width}">`;
    const sim=SIM[slot.uid];
    if(sim.unknownOrder)h+=`<div class="unknownBox" style="top:8px;height:90px;padding:8px">行動順 未取得・未確認<br>メニュー（…）の編成設定でAltema取得／手動設定</div>`;
@@ -973,7 +973,7 @@ function renderTL(){renderScBar();
      h+=`<div style="position:absolute;left:0;width:4px;top:${iv.start*px}px;height:${Math.max(2,(Math.min(iv.end,D)-iv.start)*px)}px;background:var(--green);opacity:.75;z-index:4" title="${esc(b.name)} +${buffRateAt(b)}%"></div>`}));
    h+=`</div>`;});
   S.scs.forEach(sc=>{h+=`<div class="scLine${_lineSel==="sc:"+sc.id?" selLine":""}" data-sc="${sc.id}" style="top:${sc.time*px}px"></div>
-    <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;left:${weakW+speedW+axisW+2}px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
+    <div class="scTag${_lineSel==="sc:"+sc.id?" sel":""}" data-sc="${sc.id}" style="top:${sc.time*px}px;right:2px;width:74px;text-align:center;background:rgba(10,10,20,.85);border-radius:4px">SC${S.scs.indexOf(sc)+1} 残り${fmt(cd(sc.time))}秒</div>`});
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
