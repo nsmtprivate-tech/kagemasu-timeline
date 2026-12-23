@@ -178,7 +178,8 @@ video{max-width:100%;border-radius:10px;background:#000}
 #scBar label{flex:0 0 auto}
 #scBar input[type=number]{width:36px;padding:2px 4px}
 #scBar label{margin:0;white-space:nowrap}
-@media(max-width:600px){#scBar{flex-wrap:wrap}#scBar label[data-partwrap]{order:99}}
+#scBar #resetActionsBar{margin-left:auto;flex:0 0 auto}
+@media(max-width:600px){#scBar{flex-wrap:wrap}#scBar label[data-partwrap]{order:99}#scBar #resetActionsBar{order:100}}
 #scBar .scItem{display:inline-flex;align-items:center;gap:3px;border:1px solid #8a6d1f;border-radius:6px;padding:2px 5px}
 body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
 body.tlOnly .ctrlRow>*{display:none!important}
@@ -355,12 +356,14 @@ let DB=EMBEDDED_DB.slice(); let dbInfo={source:"embedded",count:DB.length,msg:"�
    「初期値に戻す」でいつでもこの値へ戻せる。保存済み手動設定がある場合は通常そちらを優先する。
    イプシロン＆ベータ: モーション3.2秒・待機合計1.8秒（前待機0秒・後待機1.8秒）、
    コン・フオーコのバフ発生はモーション開始時、弱点付与はモーション開始後2秒（バフ発動の2秒後）。
-   リリ[魔人化聖女]: 救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒（前待機はいずれも0秒）。
+   リリ[魔人化聖女]: 救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒。
+   ゼータ[主特別メニュー]: 特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒。
    その他: モーション3秒・待機合計2秒（前後1秒ずつ）。 */
 const DEFAULT_TIMING={motion:3,pre:1,post:1,buffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
 const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "イプシロン＆ベータ[阿吽の好敵手]":Object.freeze({motion:3.2,pre:0,post:1.8,buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
- "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.5,pre:0,post:1.4}),s2:Object.freeze({motion:2.5,pre:0,post:2.2}),normal:Object.freeze({motion:5,pre:0,post:0}),back:Object.freeze({motion:5,pre:0,post:0}),custom:Object.freeze({motion:5,pre:0,post:0})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+ "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
+ "ゼータ[主特別メニュー]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
@@ -535,7 +538,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261223-19"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261224-01"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -547,7 +550,7 @@ function defaultState(){
     周期＝モーション＋待機×（1−合計上昇率）で計算し、
     説明文から自動抽出した固定/WAVE開始バフは有効。待機オフセットは無く全員残り60秒から開始。
     動画に合わせるのは体裁と初回/ループの区切り表示のみで、数値は数式に従う。 */
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
  return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
@@ -1018,13 +1021,15 @@ function renderScBar(){const el=$("#scBar");if(!el)return;const act=activeParty(
     <label>残り<input type="number" id="lineRemain" step="0.01" min="0" max="60" value="${selObj?fmt(cd(selObj.time)):""}">秒</label>
     <button class="small danger" id="lineDel">削除</button>`:"")
   +(selObj&&_lineSel.startsWith("sc:")?act.map(x=>`<label data-partwrap title="${esc(x.displayName)}"><input type="checkbox" data-linepart value="${x.uid}"${(selObj.participants||[]).includes(x.uid)?" checked":""}>${S.party.indexOf(x)+1}</label>`).join(""):"")
-  +(selObj&&_lineSel.startsWith("ult:")?`<select id="lineUltChar">${act.map(x=>`<option value="${x.uid}"${x.uid===selObj.slotUid?" selected":""}>${esc(x.displayName)}</option>`).join("")}</select>`:"");
+  +(selObj&&_lineSel.startsWith("ult:")?`<select id="lineUltChar">${act.map(x=>`<option value="${x.uid}"${x.uid===selObj.slotUid?" selected":""}>${esc(x.displayName)}</option>`).join("")}</select>`:"")
+  +`<button class="small" id="resetActionsBar" title="誤って動かした行動ボックスの手動移動を取り消し、元の設定に戻す（編成・設定・SC・奥義は保持）">行動リセット</button>`;
  const ab=$("#scAddBtn");if(ab)ab.onclick=()=>{const parts=act.slice(0,3).map(x=>x.uid);let _t=30;while(S.scs.some(x=>Math.abs(x.time-_t)<1)&&_t<58)_t+=2;const sc={id:uid("sc"),combo:parts.length,participants:parts,time:_t,weakEnabled:true,weakRate:100,weakDuration:null};S.scs.push(sc);_lineSel="sc:"+sc.id;recompute()};
  $$("[data-ultadd]").forEach(b=>b.onclick=()=>{const sl=act.find(x=>x.uid===b.dataset.ultadd);if(!sl)return;let _t=30;while(S.ultimates.some(x=>Math.abs(x.time-_t)<1)&&_t<58)_t+=2;const u={id:uid("ult"),slotUid:sl.uid,time:_t,name:sl.skillNames.ult};S.ultimates.push(u);_lineSel="ult:"+u.id;recompute()});
  const ls=$("#lineSel");if(ls)ls.onchange=()=>{_lineSel=ls.value;renderScBar()};
  const lr=$("#lineRemain");if(lr)lr.onchange=()=>{if(selObj){selObj.time=r2(clamp(60-(parseFloat(lr.value)||0),0,S.duration));recompute()}};
  const ld=$("#lineDel");if(ld)ld.onclick=()=>{if(!_lineSel)return;if(_lineSel.startsWith("sc:"))S.scs=S.scs.filter(x=>x.id!==_lineSel.slice(3));else S.ultimates=S.ultimates.filter(x=>x.id!==_lineSel.slice(4));_lineSel=null;recompute()};
  $$("[data-linepart]").forEach(c=>c.onchange=()=>{if(!selObj)return;selObj.participants=$$("[data-linepart]").filter(x=>x.checked).map(x=>x.value);selObj.combo=selObj.participants.length;if(!selObj.participants.length){S.scs=S.scs.filter(x=>x.id!==selObj.id);_lineSel=null}recompute()});
+ const rb=$("#resetActionsBar");if(rb)rb.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
  const lc=$("#lineUltChar");if(lc)lc.onchange=()=>{if(selObj){selObj.slotUid=lc.value;const sl=act.find(x=>x.uid===lc.value);if(sl)selObj.name=sl.skillNames.ult;recompute()}};
 }
 /* クリック・ドラッグ */
@@ -1526,7 +1531,7 @@ function renderSpeed(){
    <option value="manual" ${S.formula==="manual"?"selected":""}>手動（速度を待機に反映しない）</option></select>
   <label style="margin:0">待機の判定</label><select id="speedMode">
    <option value="start" selected>行動開始時点で付いているバフで決める</option></select></div>
-  <p class="mut small">1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。</p>
+  <p class="mut small">1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。</p>
   <h3>実測比較</h3><div class="row">モーション<input type="number" id="cmpBase" value="3.2" step="0.1">秒 基本待機<input type="number" id="cmpWait" value="1.8" step="0.1">秒 速度+<input type="number" id="cmpRate" value="90" step="1">%
    実測周期<input type="number" id="cmpReal" value="3.38" step="0.01">秒 <button class="small" id="cmpBtn">比較</button> <span id="cmpOut"></span></div>
   <h3>現在の適用速度（経過0秒時点）</h3><div class="row">${activeParty().map(s=>{const sp=speedAt(s,0);return `<span class="badge">${esc(s.displayName)}: +${r1(sp.applied)}%${sp.raw>100?"（合計"+r1(sp.raw)+"%）":""}</span>`}).join("")}</div></div>
@@ -1738,7 +1743,7 @@ const st=$("#dbStatus");if(st)st.textContent=dbInfo.msg;
 /* 初期例示編成を実データから組み直す（体裁・区切りは動画、数値は待機時間モデル） */
 function rebuildExampleParty(){
 const find=n=>DB.find(c=>c.name===n)||EMBEDDED_DB.find(c=>c.name===n);
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
 const mk=(ch,disp)=>{const sl=slotFromChar(ch,disp);sl.exampleNote=NOTE;return sl};
 const shCh=find("シャドウ[陰に潜み、陰を狩る者]"),liCh=find("リリ[魔人化聖女]"),epCh=find("イプシロン＆ベータ[阿吽の好敵手]");
 if(!shCh||!liCh||!epCh)return;
@@ -2266,14 +2271,14 @@ async function runTests(){
    ok("シャドウ 動画表示とAltema順序の並びが一致",stream([A("s2"),A("s1")],[A("normal"),A("s2"),A("s1"),A("normal")],10)===stream(shA.initial,shA.loop,10),
       stream(shA.initial,shA.loop,10));
   }catch(e){ok("Altema行動順155件統合",false,e.message)}
-  /* 初期例示: 前待機含め全員残り60秒開始。初期値はシャドウ3+2、リリ救い3.5+1.4／禁令2.5+2.2／通常5+0、イプシロン＆ベータ3.2+1.8 */
+  /* 初期例示: 前待機含め全員残り60秒開始。初期値はシャドウ3+2、リリ救い前0.2+3.3+後1.6／禁令前0.4+2.7+後2.0／通常5.1+0、イプシロン＆ベータ3.2+1.8 */
   S=defaultState();rebuildExampleParty();
   const sims=S.party.map(sl=>simulateSlot(sl));
-  ok("初期例示 前待機含め全員残り60秒から同時開始（WAVE開始時ヴェール+30%が初回待機にも効く）",sims.every(x=>x.blocks.length&&x.blocks[0].actionStart===0)&&Math.abs(sims[0].blocks[0].start-0.7)<0.001&&Math.abs(sims[3].blocks[0].start-0)<0.001&&Math.abs(sims[4].blocks[0].start-0)<0.001,
+  ok("初期例示 前待機含め全員残り60秒から同時開始（WAVE開始時ヴェール+30%が初回待機にも効く）",sims.every(x=>x.blocks.length&&x.blocks[0].actionStart===0)&&Math.abs(sims[0].blocks[0].start-0.7)<0.001&&Math.abs(sims[3].blocks[0].start-0.14)<0.001&&Math.abs(sims[4].blocks[0].start-0)<0.001,
      sims.map(x=>fmt(cd(x.blocks[0].start))).join(","));
-  ok("初期例示 初期値登録（シャドウ3+2／リリ救い3.5+1.4／禁令2.5+2.2／通常5+0／イプシロン＆ベータ3.2+1.8・弱点はモーション開始+2秒）",
+  ok("初期例示 初期値登録（シャドウ3+2／リリ救い前0.2+3.3+後1.6／禁令前0.4+2.7+後2.0／通常5.1+0／イプシロン＆ベータ3.2+1.8・弱点はモーション開始+2秒）",
      S.party.slice(0,3).every(sl=>sl.baseTimes.s1===3&&sl.waitBase===2)&&
-     S.party[3].baseTimes.s1===3.5&&S.party[3].waits.s1.pre===0&&S.party[3].waits.s1.post===1.4&&S.party[3].baseTimes.s2===2.5&&S.party[3].waits.s2.post===2.2&&S.party[3].baseTimes.normal===5&&S.party[3].waits.normal.post===0&&
+     S.party[3].baseTimes.s1===3.3&&S.party[3].waits.s1.pre===0.2&&S.party[3].waits.s1.post===1.6&&S.party[3].baseTimes.s2===2.7&&S.party[3].waits.s2.pre===0.4&&S.party[3].waits.s2.post===2&&S.party[3].baseTimes.normal===5.1&&S.party[3].waits.normal.post===0&&
      S.party[4].baseTimes.s1===3.2&&S.party[4].waits.s1.pre===0&&S.party[4].waits.s1.post===1.8&&S.party[4].buffOffsets.s1===0&&S.party[4].weakOffsets.s1===2,
      S.party.map(sl=>[sl.baseTimes.s1,sl.baseTimes.s2,sl.baseTimes.normal].join("/")+"+待機"+sl.waitBase).join(" "));
   const weakEv0=collectWeakEvents(simulateAll()).find(e=>e.slotUid===S.party[4].uid);
@@ -2361,10 +2366,10 @@ async function runTests(){
   const veilBlockAt=lv=>{lily.equip[0].level=lv;extractEffects(lily);const sim=simulateAll();
      const b=sim[lily.uid].blocks[0];return{dur:b.dur,cycle:b.cycle,wait:b.wait,label:speedLabel(b)}};
   const vb1=veilBlockAt(1),vb3=veilBlockAt(3),vb5=veilBlockAt(5);
-  /* リリ初回は行動開始時点のヴェールのみで決まるため周期4.48→4.34→4.2秒 */
-  ok("魔道具Lv変更がタイムラインに反映（周期4.48→4.34→4.2秒・後待機0.98→0.84→0.7秒・速度表示）",
-     Math.abs(vb1.cycle-4.48)<0.001&&Math.abs(vb3.cycle-4.34)<0.001&&Math.abs(vb5.cycle-4.2)<0.001&&
-     Math.abs(vb1.wait-0.98)<0.001&&Math.abs(vb5.wait-0.7)<0.001&&Math.abs(vb1.dur-3.5)<0.001&&Math.abs(vb5.dur-3.5)<0.001&&
+  /* リリ初回は行動開始時点のヴェールのみで決まるため周期4.56→4.38→4.2秒 */
+  ok("魔道具Lv変更がタイムラインに反映（周期4.56→4.38→4.2秒・後待機1.12→0.96→0.8秒・速度表示）",
+     Math.abs(vb1.cycle-4.56)<0.001&&Math.abs(vb3.cycle-4.38)<0.001&&Math.abs(vb5.cycle-4.2)<0.001&&
+     Math.abs(vb1.wait-1.12)<0.001&&Math.abs(vb5.wait-0.8)<0.001&&Math.abs(vb1.dur-3.3)<0.001&&Math.abs(vb5.dur-3.3)<0.001&&
      vb1.label.includes("速度+30%")&&vb3.label.includes("速度+40%")&&vb5.label.includes("速度+50%"),
      "周期"+fmt(vb1.cycle)+"秒 待機"+fmt(vb1.wait)+" モーション"+vb1.dur+" "+vb1.label+" → 周期"+fmt(vb3.cycle)+"秒 "+vb3.label+" → 周期"+fmt(vb5.cycle)+"秒 待機"+fmt(vb5.wait)+" モーション"+vb5.dur+" "+vb5.label);
   const lvSelHTML=equipRowsHTML(lily,3);
@@ -2480,9 +2485,10 @@ async function runTests(){
    const good=sl2.baseTimes.s1===4&&sl2.waits.s1.pre===1&&sl2.waits.s1.post===0;
    sl.baseTimes=keep.b;sl.waits=keep.w;sl.manualTimings=keep.m;saveCharTimings(sl);return good})());
   ok("SC操作欄がタイムライン画面に常時表示される",(()=>{renderScBar();return $("#scBar").innerHTML.includes("scAddBtn")&&($("#scBar").innerHTML.match(/data-ultadd/g)||[]).length===partyCount()})());
+  ok("行動リセットがSC操作欄に常時表示され手動移動だけ消す",(()=>{renderScBar();const has=$("#scBar").innerHTML.includes("resetActionsBar");const keepSc=S.scs,keepUlt=S.ultimates;S.scs=[{id:"t1"}];S.ultimates=[{id:"t2"}];S.blockOverrides={x:{pinnedStart:1}};const rb=$("#resetActionsBar");if(rb&&rb.onclick)rb.onclick();const good=has&&Object.keys(S.blockOverrides).length===0&&S.scs.length===1&&S.ultimates.length===1;S.scs=keepSc;S.ultimates=keepUlt;return good})());
   ok("指スクロールでは編集されず長押しドラッグで編集できる",bindTLEvents.toString().includes("400")&&document.querySelector(".block")!==null);
   ok("旧版HTMLの手動固定は読込時に自動で消える",(()=>{const v=serialize();v.htmlVersion="old";v.blockOverrides={x:{pinnedStart:1}};deserialize(JSON.parse(JSON.stringify(v)));return Object.keys(S.blockOverrides).length===0&&S.htmlVersion===HTML_VERSION})());
-  ok("手動変更していない保存値は初期値で上書きされる",(()=>{const sl=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");CHAR_TIMINGS[sl.charName]={manualTimings:false,baseTimes:{s1:4,s2:4,normal:4,back:4,custom:4},waits:{s1:{pre:0.5,post:0.5}}};applyCharTimings(sl);return sl.baseTimes.s1===3.5&&sl.baseTimes.s2===2.5&&sl.baseTimes.normal===5})());
+  ok("手動変更していない保存値は初期値で上書きされる",(()=>{const sl=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");CHAR_TIMINGS[sl.charName]={manualTimings:false,baseTimes:{s1:4,s2:4,normal:4,back:4,custom:4},waits:{s1:{pre:0.5,post:0.5}}};applyCharTimings(sl);return sl.baseTimes.s1===3.3&&sl.baseTimes.s2===2.7&&sl.baseTimes.normal===5.1})());
   S.speedBuffs=[];
   const lilySolo=slotFromChar(EMBEDDED_DB.find(c=>c.name==="リリ[魔人化聖女]"),"リリ");
   setArousal(lilySolo,5);lilySolo.equip.forEach(e=>{if(e)e.level=5});extractEffects(lilySolo);
@@ -2490,10 +2496,10 @@ async function runTests(){
   S.party=[lilySolo,emptySlot(),emptySlot(),emptySlot(),emptySlot()];S.ultimates=[];S.scs=[];
   const lilySim=simulateAll()[lilySolo.uid];
   ok("設定入りHTML保存の埋め込み先と復元関数がある",typeof downloadEmbeddedHTML==="function"&&typeof applySavedState==="function"&&serialize()._savedAt>0);
-  ok("リリ単体 完凸・魔道具Lv5（+50%）救い4.2秒・禁令3.6秒・通常5秒・4行動18.2秒・60秒14行動",
+  ok("リリ単体 完凸・魔道具Lv5（+50%）救いモーション開始0.1秒・禁令4.4秒・通常8.1秒・通常5.1秒・60秒14行動",
      Math.abs(speedAt(lilySolo,0).applied-50)<0.001&&lilySim.blocks.length===14&&
-     Math.abs(lilySim.blocks[2].dur-5)<0.001&&Math.abs(lilySim.blocks[2].wait-0)<0.001&&
-     Math.abs(lilySim.blocks[4].actionStart-17.8)<0.001&&Math.abs(lilySim.blocks[1].actionStart-4.2)<0.001&&Math.abs(lilySim.blocks[2].actionStart-7.8)<0.001,
+     Math.abs(lilySim.blocks[2].dur-5.1)<0.001&&Math.abs(lilySim.blocks[2].wait-0)<0.001&&
+     Math.abs(lilySim.blocks[0].start-0.1)<0.001&&Math.abs(lilySim.blocks[1].start-4.4)<0.001&&Math.abs(lilySim.blocks[2].start-8.1)<0.001&&Math.abs(lilySim.blocks[4].start-18.4)<0.001,
      lilySim.blocks.length+"行動 開始 "+lilySim.blocks.slice(0,5).map(b=>fmt(b.start)).join(","));
   const legacyTimes={baseTimes:{s1:5,s2:6,normal:4,back:5,custom:5}};
   normalizeTimes(legacyTimes);
@@ -2531,7 +2537,7 @@ function renderTest(){
   <li><b>キャラクターDB</b>: sg-kage（https://sg-kage.github.io/kage_character/）のall_characters_ja.bin（211キャラ分、属性・ロール・特技1/2・奥義・通常攻撃・魔道具1/2・特性・コンボ）をHTML内に埋め込み、起動時に復号して全員選択可能です（fetch不要）。未確認なのはAltema由来の行動順56件のみです。将来の更新は「キャラDB一覧」のローカルファイル取込（.bin/JSON）かsg-kage再取得（https://sg-kage.github.io/kage_character/characters/all_characters_ja.bin）で可能です。再取得に失敗した場合は埋め込みDBで動作し、その旨を表示します。行動順はこのDBに無く、arousalは魔力覚醒情報として扱います。</li>
   <li><b>行動順</b>: Altema「スキルの発動順」を211キャラ中155件収集し、HTML内に統合済みです。キャラ選択時に初回/ループが自動反映されます。残り56件は確認できなかったため未取得で、未確認表示＋Altema貼り付け解析/手動編集です（推測補完しません）。初期例示編成は動画観察の区切り表示で、行動の並びはAltema順序と一致します。</li>
   <li><b>Altema</b>: 個別ページ「スキルの発動順」はCORSで直接取得できない場合があります。その場合は取得試行の失敗を表示し、テキスト/HTML貼り付け解析＋手動編集＋未確認表示で代替します。全キャラの行動順を推測で補完しません。</li>
-  <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔モーション3.5秒・後待機1.4秒、聖女の禁令モーション2.5秒・後待機2.2秒、通常攻撃モーション5秒・待機0秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
+  <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
   <li><b>動画解析</b>: 自動画像認識は未実装です。フレーム送り＋再生速度換算＋アノテーション登録の支援機能です。</li>
   <li><b>手動編集の保持</b>: 手動固定したブロック・弱点・行動順は再計算やデータ更新で上書きしません。連動する後続時刻・弱点判定は再計算します。</li>
   <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。クリティカル等の条件付きは発動時刻の手動入力待ちです。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
@@ -2587,7 +2593,7 @@ function init(){
  const dsc=$("#drawerScrim");if(dsc)dsc.onclick=()=>switchTab("tl");
  const xb=$("#closeBtn");if(xb)xb.onclick=()=>{if($("#drawer").classList.contains("open"))switchTab("tl");else closeDetail()};
  const rs=$("#resetStart");if(rs)rs.onclick=()=>{const sc=$("#tlScroll");if(sc)sc.scrollTo({top:0,left:0,behavior:"smooth"});closeDetail()};
- const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.ultimates=[];S.scs=[];S.manualWeak=[];S.weakOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定は保持）")};
+ const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
  $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};
  $("#regen").onclick=()=>{recompute();toast("自動再生成しました（手動固定は保持）")};
  const gp=$("#goParty");if(gp)gp.onclick=()=>switchTab("party");
