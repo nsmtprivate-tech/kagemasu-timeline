@@ -242,6 +242,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
  <section class="tab" id="tab-weak"></section>
  <section class="tab" id="tab-events"></section>
  <section class="tab" id="tab-db"></section>
+ <section class="tab" id="tab-edit"></section>
  <section class="tab" id="tab-video"></section>
  <section class="tab" id="tab-fav"></section>
  <section class="tab" id="tab-save"></section>
@@ -300,7 +301,7 @@ const MANUAL_CHARS=[
  ultimate:{title:"奥義の名前",normal:"奥義の説明文（通常時）",awakened:"奥義の説明文（覚醒後）"},
  traits:[{title:"特殊能力の名前",normal:"特殊能力の説明文（通常時）",awakened:"特殊能力の説明文（覚醒後）"}],
  combo:"ストライクコンボの説明文",
- normalAttack:"通常攻撃の説明文",normalAttackAwakened:"通常攻撃の説明文（覚醒後。無ければ空）",
+ normalAttack:"通常攻撃の説明文（通常時）",normalAttackAwakened:"通常攻撃の説明文（覚醒後。無ければ空）",
  item1:{title:"専用魔道具の名前",normal:"専用魔道具の説明文"},
  item2:{title:"SS+専用魔道具の名前（無ければ空）",normal:"SS+専用魔道具の説明文"},
  initial:null,loop:null,orderSource:"unknown",
@@ -398,17 +399,17 @@ let CHAR_OVERRIDES={};
 try{CHAR_OVERRIDES=JSON.parse(localStorage.getItem(LS_OVERRIDES)||"{}")||{}}catch(e){CHAR_OVERRIDES={}}
 function saveCharOverrides(){try{localStorage.setItem(LS_OVERRIDES,JSON.stringify(CHAR_OVERRIDES))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_OVERRIDES),"charOverrides")}
-const OVERRIDE_LABELS={attribute:"属性",role:"ロール",race:"種族",group:"グループ",arousalText:"魔力覚醒順",
- "skill1.title":"特技1名","skill1.normal":"特技1説明文","skill1.awakened":"特技1説明文（覚醒後）",
- "skill2.title":"特技2名","skill2.normal":"特技2説明文","skill2.awakened":"特技2説明文（覚醒後）",
- "ultimate.title":"奥義名","ultimate.normal":"奥義説明文","ultimate.awakened":"奥義説明文（覚醒後）",
- combo:"コンボ説明文",normalAttack:"通常攻撃説明文",normalAttackAwakened:"通常攻撃説明文（覚醒後）",
- "item1.title":"専用魔道具名","item1.normal":"専用魔道具説明文",
- "item2.title":"SS+魔道具名","item2.normal":"SS+魔道具説明文",
+const OVERRIDE_LABELS={attribute:"キャラ情報の属性",role:"キャラ情報のロール",race:"キャラ情報の種族",group:"キャラ情報のグループ",name:"キャラ名[肩書き]",display:"表示名",arousalText:"魔力覚醒の開放順",
+ "skill1.title":"特技1の名前","skill1.normal":"特技1の説明文（通常時）","skill1.awakened":"特技1の説明文（覚醒後）",
+ "skill2.title":"特技2の名前","skill2.normal":"特技2の説明文（通常時）","skill2.awakened":"特技2の説明文（覚醒後）",
+ "ultimate.title":"奥義の名前","ultimate.normal":"奥義の説明文（通常時）","ultimate.awakened":"奥義の説明文（覚醒後）",
+ combo:"ストライクコンボの説明文",normalAttack:"通常攻撃の説明文（通常時）",normalAttackAwakened:"通常攻撃の説明文（覚醒後）",
+ "item1.title":"専用魔道具の名前","item1.normal":"専用魔道具の説明文",
+ "item2.title":"SS+魔道具の名前","item2.normal":"SS+魔道具の説明文",
  initialText:"初回行動順",loopText:"ループ行動順"};
 function overrideLabel(path){if(OVERRIDE_LABELS[path])return OVERRIDE_LABELS[path];
  const m=path.match(/^traits\.(\d+)\.(title|normal|awakened)$/);
- if(m)return "特殊能力"+(m[2]==="title"?"名":m[2]==="normal"?"説明文":"説明文（覚醒後）");return path}
+ if(m)return "特殊能力"+(parseInt(m[1])+1)+(m[2]==="title"?"の名前":m[2]==="normal"?"の説明文（通常時）":"の説明文（覚醒後）");return path}
 function setDeep(o,path,v){const ks=path.split(".");let a=o;
  for(let i=0;i<ks.length-1;i++){const k=ks[i];if(a[k]==null||typeof a[k]!=="object")a[k]=/^\d+$/.test(ks[i+1])?[]:{};a=a[k]}
  a[ks[ks.length-1]]=v}
@@ -668,7 +669,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261224-06"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261224-07"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -961,7 +962,7 @@ function collectWeakEvents(sim){
      evs.push(mkWeak(slot,d,weakOff!=null?b.start+weakOff:(S.weakTiming==="start"?b.start:b.end),b.key+":weak:"+di))});
   });});
  S.scs.forEach(sc=>{if(sc.weakEnabled){const cw=activeParty().filter(x=>sc.participants.includes(x.uid)).map(x=>x.comboWeak).find(Boolean);
-   evs.push({id:"sc:"+sc.id,slotUid:null,source:"ストライクコンボ "+sc.combo+"コン",label:"SC弱点付与"+(cw&&sc.weakDuration==null?"（コンボ説明文から抽出）":""),time:sc.time,
+   evs.push({id:"sc:"+sc.id,slotUid:null,source:"ストライクコンボ "+sc.combo+"コン",label:"SC弱点付与"+(cw&&sc.weakDuration==null?"（ストライクコンボの説明文から抽出）":""),time:sc.time,
    duration:sc.weakDuration!=null?sc.weakDuration:(cw?cw.duration:null),rate:sc.weakRate!=null?sc.weakRate:(cw?cw.rate:100),target:"敵",manual:false})}});
  S.manualWeak.forEach(w=>evs.push({...w,manual:true}));
  /* 手動上書き適用（自動再生成で消えない） */
@@ -1304,7 +1305,7 @@ d.innerHTML=`<div class="dTitle"><span class="scBadge" style="background:#0284c7
 ${slot&&slot.desc.ult?`<div class="dEffect">効果: ${esc(resolveVars(descPick(slot,"ult",slot.desc.ult),slot.skillLv.ult,10))}</div>`:""}
 <details><summary>編集</summary><div class="fgrid" style="margin-top:8px">${numField("発動時刻（経過秒）","uTime",u.time)}
 <div><label>発動キャラクター</label><select id="uSlot">${activeParty().map(s=>`<option value="${s.uid}" ${s.uid===u.slotUid?"selected":""}>${esc(s.displayName)}</option>`).join("")}</select></div>
-<div><label>奥義名</label><input id="uName" value="${esc(u.name||"")}" style="width:100%"></div></div>
+<div><label>奥義の名前</label><input id="uName" value="${esc(u.name||"")}" style="width:100%"></div></div>
 <div class="row" style="margin-top:8px"><button class="small primary" id="uApply">適用</button></div></details>`;
 $("#uApply").onclick=()=>{u.time=clamp(parseFloat($("#uTime").value)||0,0,S.duration);u.slotUid=$("#uSlot").value;u.name=$("#uName").value;recompute();renderDetail()};
 $("#uDelete").onclick=()=>{S.ultimates=S.ultimates.filter(x=>x.id!==u.id);S.selected=null;recompute();renderDetail()};return}
@@ -1518,26 +1519,25 @@ function openCharPicker(i){
    エビデンスは「手入力追加」。自由な文章・スクリーンショットはHTMLでは読めないためClaudeへ。 */
 function newCharForm(){
  const F=[["name","キャラ名[肩書き]（必須）"],["display","表示名"],["attribute","属性"],["role","ロール"],
-  ["race","種族"],["group","グループ（カンマ区切り）"],["arousalText","魔力覚醒順（例: 特技1→奥義→特技2→魔道具→特殊能力）"],
-  ["skill1.title","特技1名"],["skill1.normal","特技1説明文（通常時）"],["skill1.awakened","特技1説明文（覚醒後）"],
-  ["skill2.title","特技2名"],["skill2.normal","特技2説明文（通常時）"],["skill2.awakened","特技2説明文（覚醒後）"],
-  ["ultimate.title","奥義名"],["ultimate.normal","奥義説明文（通常時）"],["ultimate.awakened","奥義説明文（覚醒後）"],
-  ["traits.0.title","特殊能力名"],["traits.0.normal","特殊能力説明文（通常時）"],["traits.0.awakened","特殊能力説明文（覚醒後）"],
-  ["normalAttack","通常攻撃説明文"],["normalAttackAwakened","通常攻撃説明文（覚醒後）"],["combo","ストライクコンボ説明文"],
-  ["item1.title","専用魔道具名"],["item1.normal","専用魔道具説明文"],
-  ["item2.title","SS+魔道具名"],["item2.normal","SS+魔道具説明文"],
+  ["race","種族"],["group","グループ（カンマ区切り）"],["arousalText","魔力覚醒の開放順（例: 特技1→奥義→特技2→魔道具→特殊能力）"],
+  ["skill1.title","特技1の名前"],["skill1.normal","特技1の説明文（通常時）"],["skill1.awakened","特技1の説明文（覚醒後）"],
+  ["skill2.title","特技2の名前"],["skill2.normal","特技2の説明文（通常時）"],["skill2.awakened","特技2の説明文（覚醒後）"],
+  ["ultimate.title","奥義の名前"],["ultimate.normal","奥義の説明文（通常時）"],["ultimate.awakened","奥義の説明文（覚醒後）"],
+  ["traits.0.title","特殊能力1の名前"],["traits.0.normal","特殊能力1の説明文（通常時）"],["traits.0.awakened","特殊能力1の説明文（覚醒後）"],
+  ["traits.1.title","特殊能力2の名前"],["traits.1.normal","特殊能力2の説明文（通常時）"],["traits.1.awakened","特殊能力2の説明文（覚醒後）"],
+  ["traits.2.title","特殊能力3の名前"],["traits.2.normal","特殊能力3の説明文（通常時）"],["traits.2.awakened","特殊能力3の説明文（覚醒後）"],
+  ["normalAttack","通常攻撃の説明文（通常時）"],["normalAttackAwakened","通常攻撃の説明文（覚醒後）"],["combo","ストライクコンボの説明文"],
+  ["item1.title","専用魔道具の名前"],["item1.normal","専用魔道具の説明文"],
+  ["item2.title","SS+魔道具の名前"],["item2.normal","SS+魔道具の説明文"],
   ["initialText","初回行動順（未確認なら空）"],["loopText","ループ行動順（未確認なら空）"]];
- return `<div id="newCharForm" style="display:none;border:1px solid var(--line,#888);border-radius:8px;padding:8px;margin:8px 0">
+ return `<div id="newCharForm" style="display:block;border:1px solid var(--line,#888);border-radius:8px;padding:8px;margin:8px 0">
   <b>新しいキャラを追加（エビデンス: 手入力追加）</b>
-  <div class="mut small">分からない項目は空のままにしてください（未確認として扱います）。自由な文章やスクリーンショットはこのHTMLでは読み取れないので、その場合はClaudeに送ってください。</div>
+  <div class="mut small">レベルで変わる数値は、説明文の中に {最小,最大} と書いてください（例: {400.00,460.00}%）。行動時間（モーション・前待機・後待機）は編成画面のキャラ別設定で設定します。分からない項目は空のままにしてください（未確認として扱います）。自由な文章やスクリーンショットはこのHTMLでは読み取れないので、その場合はClaudeに送ってください。</div>
   ${F.map(([path,label])=>`<label>${esc(label)}</label><textarea data-newchar="${path}" rows="1"></textarea>`).join("")}
   <label>出典補足（例: スクリーンショット 2026-12-24）</label><input style="width:100%" id="newCharNote">
   <div class="row" style="margin-top:6px"><button class="small primary" id="newCharSave">このキャラを追加</button></div></div>`;
 }
 function bindNewChar(){
- const t=$("#newCharToggle"),f=$("#newCharForm");if(!t||!f)return;
- t.onclick=()=>{f.style.display=f.style.display==="none"?"block":"none";
-  if(f.style.display==="block")f.scrollIntoView({block:"nearest"})};
  const sv=$("#newCharSave");if(!sv)return;
  sv.onclick=()=>{
   const entry={};let initialText="",loopText="";
@@ -1554,8 +1554,67 @@ function bindNewChar(){
   entry.loop=loopText?orderTokensToActions(base,toks(loopText)):null;
   entry.orderSource=entry.initial||entry.loop?"manual":"unknown";
   entry.evidenceNote=$("#newCharNote").value.trim();
-  USER_CHARS.push(entry);saveUserChars();rebuildDbFromBase();autosave();recompute();renderParty();
+  USER_CHARS.push(entry);saveUserChars();rebuildDbFromBase();autosave();recompute();renderEditPage();
   toast("キャラを追加しました（エビデンス: 手入力追加）: "+entry.name)};
+}
+
+/* キャラ編集・追加の専用ページ。既存キャラの手入力編集と新しいキャラの追加はここに一本化する。
+   項目名はすべて区別できる名前にする（「名前」「説明」だけの項目名は使わない）。 */
+let EDIT_CHAR_NAME="";
+function editPseudo(ch){return {charName:ch.name,display:ch.display||"",attribute:ch.attribute||"",role:ch.role||"",
+ race:ch.race||"",group:(ch.group||[]).join(","),
+ skillNames:{s1:ch.skill1?.title||"特技1",s2:ch.skill2?.title||"特技2"},
+ desc:{arousalText:ch.arousalText||"",s1:ch.skill1||{},s2:ch.skill2||{},ult:ch.ultimate||{},
+  traits:ch.traits||[],normalAttack:ch.normalAttack||"",
+  normalAttackAwakened:ch.normalAttackAwakened||"",combo:ch.combo||"",
+  item1:ch.item1||{},item2:ch.item2||{}},
+ initial:ch.initial,loop:ch.loop,manualFields:ch.manualFields||[],
+ evidenceNote:ch.evidenceNote||""}}
+function renderEditPage(){
+ const el=$("#tab-edit");if(!el)return;
+ if(!DB.some(c=>c.name===EDIT_CHAR_NAME))
+  EDIT_CHAR_NAME=(S.party.find(x=>!x.empty)?.charName)||(DB[0]&&DB[0].name)||"";
+ const ch=DB.find(c=>c.name===EDIT_CHAR_NAME);
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">キャラ編集・追加</h2>
+  <h3>既存キャラを手入力で編集</h3>
+  <div class="mut small">sg-kage / Altema 側にバグや遅れがある場合の修正用です。変更した項目だけエビデンスが「手入力」になり、保存されてHTML更新・sg-kage再取得後も保持されます。レベルで変わる数値は、説明文の中に {最小,最大} と書いてください（例: {400.00,460.00}%）。行動時間（モーション・前待機・後待機）は編成画面のキャラ別設定で設定します。</div>
+  <label>編集するキャラを検索</label>
+  <input id="editSearch" style="width:100%" placeholder="キャラ名で検索">
+  <label>編集するキャラを選択</label>
+  <select id="editSelect" style="width:100%">${DB.map(c=>`<option value="${esc(c.name)}" ${c.name===EDIT_CHAR_NAME?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+  ${ch?`<div class="row" style="margin-top:6px"><span class="badge ${ch.source==="manual"||(ch.manualFields&&ch.manualFields.length)?"manual":"auto"}">キャラクター情報のエビデンス: ${esc(evidenceText(ch))}</span>
+   <span class="badge ${ch.orderSource==="manual"?"manual":ch.initial||ch.loop?"auto":"unknown"}">行動順のエビデンス: ${ch.orderSource==="manual"?"手入力":ch.initial||ch.loop?"Altema":"未確認"}</span></div>
+   ${overrideEditForm(editPseudo(ch),"edit",true)}`:""}
+  <h3 style="margin-top:18px">新しいキャラを追加</h3>
+  ${newCharForm()}</div>`;
+ const sel=$("#editSelect");
+ if(sel)sel.onchange=()=>{EDIT_CHAR_NAME=sel.value;renderEditPage()};
+ const srch=$("#editSearch");
+ if(srch)srch.oninput=()=>{const q=srch.value.trim();
+  const hit=DB.find(c=>!q||c.name.includes(q));
+  if(hit&&hit.name!==EDIT_CHAR_NAME){EDIT_CHAR_NAME=hit.name;renderEditPage();
+   const s2=$("#editSearch");if(s2){s2.value=q;s2.focus()}}};
+ bindNewChar();
+ if(!ch)return;
+ const saveBtn=document.querySelector('[data-ovsave="edit"]');
+ if(saveBtn)saveBtn.onclick=()=>{
+  const base=ch._base||{};const fields={};
+  document.querySelectorAll('[data-ov^="edit:"]').forEach(inp=>{
+   const path=inp.dataset.ov.slice(5);const v=inp.value;let baseV;
+   if(path==="initialText")baseV=base.initial?charOrderText(base,base.initial):"";
+   else if(path==="loopText")baseV=base.loop?charOrderText(base,base.loop):"";
+   else if(path==="group")baseV=(base.group||[]).join(",");
+   else baseV=getDeep(base,path)||"";
+   if(String(v)!==String(baseV))fields[path]=v});
+  const note=document.querySelector('[data-ovnote="edit"]').value.trim();
+  if(Object.keys(fields).length||note)
+   CHAR_OVERRIDES[ch.name]={fields,evidenceNote:note,updated:new Date().toISOString()};
+  else delete CHAR_OVERRIDES[ch.name];
+  saveCharOverrides();rebuildDbFromBase();autosave();recompute();renderEditPage();
+  toast(Object.keys(fields).length?"手入力編集を保存しました（エビデンス: 手入力）":"変更はありませんでした")};
+ const resetBtn=document.querySelector('[data-ovreset="edit"]');
+ if(resetBtn)resetBtn.onclick=()=>{delete CHAR_OVERRIDES[ch.name];saveCharOverrides();
+  rebuildDbFromBase();autosave();recompute();renderEditPage();toast("元の情報に戻しました")};
 }
 function renderParty(){
  const el=$("#tab-party");
@@ -1564,12 +1623,11 @@ function renderParty(){
   <span class="mut small">5枠すべて、データベースにある全キャラクター（現在 ${DB.length}件）の中から任意に選択・入替でき、「なし」を選ぶと空き枠になります（現在${partyCount()}人編成）。各スロットカードの「キャラ変更」からも検索して変更できます。</span>
   <span class="badge auto">キャラクター情報: sg-kage取得済み（${DB.length}件）</span><span class="badge auto">行動順: Altema ${ALTEMA_ORDER_COUNT}/${ALTEMA_ORDER_TOTAL}件取得済み</span><span class="badge unknown">行動順のみ未確認 ${ALTEMA_ORDER_MISSING}件</span></div>
   <div class="row" style="margin-top:8px">${S.party.map((s,i)=>`<button class="small primary" data-openpicker="${i}">${i+1}. ${esc(s.empty?"なし（空き枠）":s.displayName)} を変更</button>`).join("")}
-  <span class="mut">${esc(dbInfo.msg)}</span><button class="small" id="fetchDb2">sg-kageから再取得</button>
-  <button class="small primary" id="newCharToggle">新しいキャラを追加</button></div>${newCharForm()}
+  <span class="mut">${esc(dbInfo.msg)}</span><button class="small" id="fetchDb2">sg-kageから再取得</button></div>
   <div class="mut small">「○○ を変更」をタップすると全${DB.length}キャラの候補リストが開きます。検索・属性/ロール絞り込みもでき、候補をタップするだけでそのスロットに反映されます（入力必須ではありません）。同じキャラの重複編成も可。取得できない行動順は「未確認」のまま手動設定できます。</div></div>
   <div class="grid g2">${S.party.map((s,i)=>slotCard(s,i)).join("")}</div>`;
  $$("#tab-party [data-openpicker]").forEach(b=>b.onclick=()=>openCharPicker(parseInt(b.dataset.openpicker)));
- $("#fetchDb2").onclick=()=>fetchSgKage(true);bindNewChar();
+ $("#fetchDb2").onclick=()=>fetchSgKage(true);
  S.party.forEach((s,i)=>bindSlotCard(s,i));
 }
 function slotCard(s,i){
@@ -1596,8 +1654,7 @@ function slotCard(s,i){
  }).join("");
  return `<div class="card"><div class="row"><b>${i+1}. <input value="${esc(s.displayName)}" data-disp="${i}" style="width:170px;font-weight:700"></b>
   <span class="badge ${s.charSource==="manual"||(s.manualFields&&s.manualFields.length)?"manual":"auto"}">キャラ情報: ${esc(evidenceText({source:s.charSource,manualFields:s.manualFields,manualReplaced:s.manualReplaced}))}</span><span class="badge ${s.orderManual||s.orderSource==="manual"?"manual":s.orderSource==="unknown"?"unknown":"auto"}">行動順: ${s.orderManual&&s.orderSource!=="manual"?"手入力":esc(orderSourceLabel(s.orderSource))}</span>${s.evidenceNote?`<span class="badge manual">出典補足: ${esc(s.evidenceNote)}</span>`:""}
-  <button class="small primary" data-ovtoggle="${i}">手入力で編集</button><span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
-  ${overrideEditForm(s,i)}
+  <span style="flex:1"></span><button class="small" data-move="${i}:-1">↑</button><button class="small" data-move="${i}:1">↓</button></div>
   <div class="small mut">${esc(s.charName)} ／ 属性 ${esc(s.attribute)} ／ ロール ${esc(s.role)}${s.race?" ／ 種族 "+esc(s.race):""}</div>
   <div class="row" style="margin-top:6px"><button class="primary" data-openpicker="${i}" style="flex:1;min-height:44px">キャラを変更（全${DB.length}キャラからタップで選択）</button></div>
   <div class="fgrid">
@@ -1637,27 +1694,28 @@ function slotCard(s,i){
 }
 
 /* 既存キャラの手入力編集フォーム（詳細ページ内）。保存するとエビデンスが手入力になる。 */
-function overrideEditForm(s,i){
- const F=[["attribute","属性",s.attribute],["role","ロール",s.role],["race","種族",s.race],
-  ["group","グループ（カンマ区切り）",s.group],["arousalText","魔力覚醒順",s.desc.arousalText],
-  ["skill1.title","特技1名",s.desc.s1.title],["skill1.normal","特技1説明文（通常時）",s.desc.s1.normal],
-  ["skill1.awakened","特技1説明文（覚醒後）",s.desc.s1.awakened],
-  ["skill2.title","特技2名",s.desc.s2.title],["skill2.normal","特技2説明文（通常時）",s.desc.s2.normal],
-  ["skill2.awakened","特技2説明文（覚醒後）",s.desc.s2.awakened],
-  ["ultimate.title","奥義名",s.desc.ult.title],["ultimate.normal","奥義説明文（通常時）",s.desc.ult.normal],
-  ["ultimate.awakened","奥義説明文（覚醒後）",s.desc.ult.awakened]];
- (s.desc.traits||[]).forEach((t,ti)=>{F.push(["traits."+ti+".title","特殊能力名",t.title],
-  ["traits."+ti+".normal","特殊能力説明文（通常時）",t.normal],
-  ["traits."+ti+".awakened","特殊能力説明文（覚醒後）",t.awakened])});
- F.push(["normalAttack","通常攻撃説明文",s.desc.normalAttack],
-  ["normalAttackAwakened","通常攻撃説明文（覚醒後）",s.desc.normalAttackAwakened],
-  ["combo","ストライクコンボ説明文",s.desc.combo],
-  ["item1.title","専用魔道具名",s.desc.item1.title],["item1.normal","専用魔道具説明文",s.desc.item1.normal],
-  ["item2.title","SS+魔道具名",s.desc.item2.title],["item2.normal","SS+魔道具説明文",s.desc.item2.normal],
+function overrideEditForm(s,i,open){
+ const F=[["name","キャラ名[肩書き]",s.charName],["display","表示名",s.display||""],["attribute","キャラ情報の属性",s.attribute],["role","キャラ情報のロール",s.role],["race","キャラ情報の種族",s.race],
+  ["group","キャラ情報のグループ（カンマ区切り）",s.group],["arousalText","魔力覚醒の開放順",s.desc.arousalText],
+  ["skill1.title","特技1の名前",s.desc.s1.title],["skill1.normal","特技1の説明文（通常時）",s.desc.s1.normal],
+  ["skill1.awakened","特技1の説明文（覚醒後）",s.desc.s1.awakened],
+  ["skill2.title","特技2の名前",s.desc.s2.title],["skill2.normal","特技2の説明文（通常時）",s.desc.s2.normal],
+  ["skill2.awakened","特技2の説明文（覚醒後）",s.desc.s2.awakened],
+  ["ultimate.title","奥義の名前",s.desc.ult.title],["ultimate.normal","奥義の説明文（通常時）",s.desc.ult.normal],
+  ["ultimate.awakened","奥義の説明文（覚醒後）",s.desc.ult.awakened]];
+ for(let ti=0;ti<3;ti++){const t=(s.desc.traits||[])[ti]||{};
+  F.push(["traits."+ti+".title","特殊能力"+(ti+1)+"の名前",t.title||""],
+   ["traits."+ti+".normal","特殊能力"+(ti+1)+"の説明文（通常時）",t.normal||""],
+   ["traits."+ti+".awakened","特殊能力"+(ti+1)+"の説明文（覚醒後）",t.awakened||""])}
+ F.push(["normalAttack","通常攻撃の説明文（通常時）",s.desc.normalAttack],
+  ["normalAttackAwakened","通常攻撃の説明文（覚醒後）",s.desc.normalAttackAwakened],
+  ["combo","ストライクコンボの説明文",s.desc.combo],
+  ["item1.title","専用魔道具の名前",s.desc.item1.title],["item1.normal","専用魔道具の説明文",s.desc.item1.normal],
+  ["item2.title","SS+魔道具の名前",s.desc.item2.title],["item2.normal","SS+魔道具の説明文",s.desc.item2.normal],
   ["initialText","初回行動順（「特技1 → 特技2」形式）",orderToText(s,s.initial)],
   ["loopText","ループ行動順",orderToText(s,s.loop)]);
  const edited=(s.manualFields&&s.manualFields.length)?"手入力編集済み: "+s.manualFields.join("、"):"手入力編集なし";
- return `<div id="ovform-${i}" style="display:none;border:1px solid var(--line,#888);border-radius:8px;padding:8px;margin:8px 0">
+ return `<div id="ovform-${i}" style="display:${open?"block":"none"};border:1px solid var(--line,#888);border-radius:8px;padding:8px;margin:8px 0">
   <b>キャラ情報を手入力で編集（エビデンス: 手入力）</b>
   <div class="mut small">sg-kage / Altema 側にバグや遅れがある場合の修正用です。変更した項目だけエビデンスが「手入力」になり、保存されてHTML更新・sg-kage再取得後も保持されます。${esc(edited)}</div>
   ${F.map(([path,label,v])=>`<label>${esc(label)}</label><textarea data-ov="${i}:${path}" rows="${String(v||"").length>60?3:1}">${esc(v||"")}</textarea>`).join("")}
@@ -1704,30 +1762,6 @@ function bindSlotCard(s,i){
    try{const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);const t=await r.text();
      applyAltema(s,t,msg)}catch(e){msg.innerHTML=`<span class="fail">直接取得失敗（CORS等の可能性）: ${esc(e.message)}。ページを開いてテキストを貼り付けてください。</span>`}};
 
- const ovT=q(`[data-ovtoggle="${i}"]`);
- if(ovT)ovT.onclick=()=>{const f=document.getElementById("ovform-"+i);
-  if(f){f.style.display=f.style.display==="none"?"block":"none";
-   if(f.style.display==="block")f.scrollIntoView({block:"nearest"})}};
- const ovSave=q(`[data-ovsave="${i}"]`);
- if(ovSave)ovSave.onclick=()=>{
-  const ch=DB.find(c=>c.name===s.charName);const base=(ch&&ch._base)||{};
-  const fields={};
-  document.querySelectorAll(`[data-ov^="${i}:"]`).forEach(el=>{
-   const path=el.dataset.ov.slice(String(i).length+1);const v=el.value;
-   let baseV;
-   if(path==="initialText")baseV=base.initial?charOrderText(base,base.initial):"";
-   else if(path==="loopText")baseV=base.loop?charOrderText(base,base.loop):"";
-   else if(path==="group")baseV=(base.group||[]).join(",");
-   else baseV=getDeep(base,path)||"";
-   if(String(v)!==String(baseV))fields[path]=v});
-  const note=q(`[data-ovnote="${i}"]`).value.trim();
-  if(Object.keys(fields).length||note)CHAR_OVERRIDES[s.charName]={fields,evidenceNote:note,updated:new Date().toISOString()};
-  else delete CHAR_OVERRIDES[s.charName];
-  saveCharOverrides();rebuildDbFromBase();autosave();recompute();renderParty();
-  toast(Object.keys(fields).length?"手入力編集を保存しました（エビデンス: 手入力）":"変更はありませんでした")};
- const ovReset=q(`[data-ovreset="${i}"]`);
- if(ovReset)ovReset.onclick=()=>{delete CHAR_OVERRIDES[s.charName];saveCharOverrides();
-  rebuildDbFromBase();autosave();recompute();renderParty();toast("元の情報に戻しました")};
  q(`[data-altemaparse="${i}"]`).onclick=()=>{applyAltema(s,q(`[data-altematext="${i}"]`).value,q(`[data-altemamsg="${i}"]`))};
 }
 function applyAltema(s,text,msg){
@@ -2735,16 +2769,23 @@ async function runTests(){
   ok("手入力編集はエビデンス手入力になり保存対象に含まれる",(()=>{
    const keep=CHAR_OVERRIDES;CHAR_OVERRIDES={"検証[手入力]":{fields:{"skill1.normal":"味方全体の行動速度を10秒間30%アップ",initialText:"特技1 → 通常攻撃"},evidenceNote:"引用文 2026-12-24"}};
    const list=applyCharOverrides([C({name:"検証[手入力]",source:"sg-kage",skill1:{title:"技Y",normal:"旧説明"},skill2:{title:"技Z"}})]);
-   const c=list[0];const good=c.skill1.normal.includes("30%")&&c.manualFields.includes("特技1説明文")&&
+   const c=list[0];const good=c.skill1.normal.includes("30%")&&c.manualFields.includes("特技1の説明文（通常時）")&&
     c.orderSource==="manual"&&evidenceText(c).includes("手入力編集")&&c.evidenceNote.includes("引用文");
    CHAR_OVERRIDES=keep;return good})());
   ok("手動追加記入欄と設定入りHTMLへの手入力編集埋め込み先がある",
    Array.isArray(MANUAL_CHARS)&&typeof mergeManualChars==="function"&&typeof overrideEditForm==="function"&&
    downloadEmbeddedHTML.toString().includes("__EMBEDDED_OVERRIDES__"));
 
-  ok("手入力で編集ボタンと新しいキャラ追加ボタンが表示され、ファイル取込ボタンが無い",(()=>{
+  ok("キャラ編集・追加の専用ページがあり項目名が区別され、編成画面に編集・追加ボタンが無く、ファイル取込ボタンも無い",(()=>{
    renderParty();const h=$("#tab-party").innerHTML;
-   return (h.match(/data-ovtoggle/g)||[]).length>=partyCount()&&h.includes("新しいキャラを追加")&&!h.includes("dbImport")&&
+   renderEditPage();const e=$("#tab-edit").innerHTML;
+   return TABS.length===11&&TABS.some(t=>t[1]==="キャラ編集・追加")&&
+    e.includes("既存キャラを手入力で編集")&&e.includes("新しいキャラを追加")&&
+    e.includes("特技1の名前")&&e.includes("特技1の説明文（通常時）")&&e.includes("特技1の説明文（覚醒後）")&&
+    e.includes("専用魔道具の名前")&&e.includes("SS+魔道具の名前")&&e.includes("魔力覚醒の開放順")&&
+    e.includes("キャラ名[肩書き]")&&e.includes("表示名")&&e.includes("特殊能力3の名前")&&
+    e.includes("キャラ情報の属性")&&e.includes("{最小,最大}")&&
+    !h.includes("data-ovtoggle")&&!h.includes("newCharToggle")&&!h.includes("dbImport")&&
     !renderDb.toString().includes("ローカルファイル取込")})());
   ok("画面から追加したキャラは保存対象になりエビデンス手入力追加になる",(()=>{
    const keep=USER_CHARS;USER_CHARS=[{name:"追加[検証]",attribute:"青",evidenceNote:"検証"}];
@@ -2811,7 +2852,7 @@ function renderTest(){
      R.map(r=>`<tr><td class="${r.pass?"pass":"fail"}">${r.pass?"合格":"不合格"}</td><td>${esc(r.name)}</td><td class="small">${esc(r.detail)}</td></tr>`).join("")+"</table>"};
 }
 /* ============ 初期化 ============ */
-const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
+const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
 function switchTab(id){
  const drawer=$("#drawer");
  if(id==="tl"){if(drawer)drawer.classList.remove("open");
@@ -2819,7 +2860,7 @@ function switchTab(id){
  if(drawer)drawer.classList.add("open");
  $$("section.tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+id||x.id==="tab-tl"));
  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));
- ({party:renderParty,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,video:renderVideo,fav:renderFav,save:renderSave,test:renderTest}[id]||(()=>{}))();}
+ ({party:renderParty,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,edit:renderEditPage,video:renderVideo,fav:renderFav,save:renderSave,test:renderTest}[id]||(()=>{}))();}
 function renderAll(){recompute();const drawer=$("#drawer");if(drawer&&drawer.classList.contains("open")){const a=$$("section.tab.active").find(x=>x.id!=="tab-tl");if(a)switchTab(a.id.replace("tab-",""))}}
 function init(){
  $("#tabs").innerHTML=TABS.map(([id,label])=>`<button data-tab="${id}">${label}</button>`).join("");
