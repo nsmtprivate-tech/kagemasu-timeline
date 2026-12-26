@@ -386,7 +386,7 @@ const SPEED_PRESETS=[
  {name:"[常に任を忘れず]ゼータ イータ特性携帯フライヤー",conditionType:"wave",conditionText:"WAVE開始時",targetType:"self",targetValue:"",rate:30,duration:null,retrigger:0,note:"永続、最低値10%。自身のみ。"},
  {name:"シャドウ 陰のスライムバール",conditionType:"wave",conditionText:"WAVE開始時",targetType:"self",targetValue:"",rate:50,duration:60,retrigger:0,note:"周期=モーション+待機×(1-率)。"},
 ];
-const COND_LABEL={fixed:"常時/固定",wave:"WAVE開始",critical:"クリティカル発生",hit:"命中",attackCount:"攻撃回数",poison:"毒の数",ult:"奥義発動",skill:"特技発動",charm:"魅了付与",time:"時間経過",manual:"手動時間指定"};
+const COND_LABEL={fixed:"常時/固定",wave:"WAVE開始",critical:"クリティカル発生",hit:"命中",attackCount:"攻撃回数",poison:"毒の数",ult:"奥義発動",skill:"特技発動",charm:"魅了付与",time:"時間経過",manual:"手動時間指定",sc:"ストライクコンボ発動",shield:"シールド付与",damageDealt:"ダメージを与える",damageTaken:"ダメージを受ける",poisonDamage:"味方が毒ダメージ",heal:"回復",evade:"回避",debuff:"デバフ付与",ailment:"状態異常付与",touki:"闘気付与",normalAttack:"通常攻撃",release:"枷解除",goddess:"女神の加護",nekko:"ねっ子100個以上",horoyoi:"ホロ酔い付与",survival:"生存人数",knockedOut:"戦闘不能",hp:"HP条件"};
 const TARGET_LABEL={self:"自分のみ",all:"味方全体",others:"自分以外の味方",attr:"特定属性",race:"特定種族",attrRace:"属性＋種族",role:"特定ロール",group:"固有属性/グループ",slots:"指定キャラ"};
 /* ============ 状態 ============ */
 
@@ -679,7 +679,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261226-02"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261226-04"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 function defaultState(){
  const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
  const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
@@ -718,6 +718,56 @@ function parseCondition(text){
  if(/\d+回.*(ダメージ|攻撃)/.test(text))return"attackCount"; if(/毒/.test(text))return"poison";
  if(/命中/.test(text))return"hit"; return"fixed";
 }
+/* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
+   速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
+   最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
+   条件付き効果は勝手に戦闘開始から適用しない。ストライクコンボ発動時は
+   SCラインへ自動連動し（autoTrigger="scEvent"）、奥義発動時は自分の奥義ラインへ
+   自動連動する（autoTrigger="ultEvent"。「奥義発動時」は "ult" パターンが
+   "group" より優先される）。それ以外のトリガー（特技・奥義・ストライクコンボ
+   以外）の条件付き効果は未反映とする（unreflected、発動時刻を手動入力しても
+   反映しない。後でキャラごとに個別設定する）。
+   特技発動の節グループ（特技発動時 等）が最後の区切りの場合は "group" を返し、
+   従来判定（節・説明文全体）へフォールバックする。 */
+const PREFIX_COND_PATTERNS=[
+ ["wave",/WAVE開始/],
+ ["sc",/ストライクコンボ発動|ストライクコンボを発動/],
+ ["critical",/クリティカルを発生|クリティカル発生/],
+ ["charm",/魅了を付与する度に|魅了』を付与する度に/],
+ ["ult",/奥義発動時|奥義を発動する度に|奥義を発動/],
+ ["group",/奥義発動時|奥義を発動する度に|特技[12]か特技[12]を発動する度に|特技[12]を発動する度に|特技発動時|特技[12]発動時/],
+ ["shield",/シールド』が付与される度に|シールドが付与される度に|シールド』を付与する度に|シールドを付与する度に/],
+ ["poisonDamage",/『毒』のダメージを受ける度に|毒ダメージを受ける度に|毒のダメージを受ける度に/],
+ ["damageDealt",/ダメージを与える度に|ダメージを与えたとき|ダメージを与えた時/],
+ ["damageTaken",/ダメージを受ける度に|ダメージを受けたとき|ダメージを受けた時|攻撃を受ける度に|攻撃を受けたとき|攻撃を受けた時/],
+ ["heal",/HPを回復する度に|回復する度に|回復を受ける度に|回復したとき|回復した時/],
+ ["evade",/回避をする度に|回避する度に|回避したとき|回避した時/],
+ ["debuff",/デバフが付与される度に|デバフを付与する度に|デバフが付与されたとき|デバフを付与したとき/],
+ ["ailment",/状態異常を付与する度に|状態異常が付与される度に|状態異常を付与したとき|状態異常になったとき|状態異常になった時/],
+ ["touki",/『闘気』を付与する度に|『闘気[^』]*』を付与する度に|闘気を付与する度に|闘気が付与される度に/],
+ ["normalAttack",/通常攻撃をする度に|通常攻撃を行う度に|通常攻撃が命中する度に/],
+ ["release",/『枷』を解除する度に|枷を解除する度に|枷が解除されたとき|枷が解除された時/],
+ ["goddess",/女神の加護』が[\d.]+個付与される度に|女神の加護が付与される度に/],
+ ["nekko",/ねっ子.*以上になったとき|ねっ子.*以上になった時/],
+ ["horoyoi",/ホロ酔い』が付与される度に|ホロ酔いが付与される度に/],
+ ["survival",/生存人数が[\d.]+人を下回るまで|生存人数が[\d.]+人未満/],
+ ["knockedOut",/戦闘不能になったとき|戦闘不能になった時|戦闘不能になる度に/],
+ ["hp",/HPが[\d.]+%以下/]
+];
+function parsePrefixCondition(prefix){
+ let best=null; /* [end,len,-order,type] */
+ PREFIX_COND_PATTERNS.forEach(([type,re],i)=>{
+   const g=new RegExp(re.source,"g"); let mm;
+   while((mm=g.exec(prefix))){const key=[mm.index+mm[0].length,mm[0].length,-i];
+     if(!best||key[0]>best[0][0]||(key[0]===best[0][0]&&(key[1]>best[0][1]||(key[1]===best[0][1]&&key[2]>best[0][2]))))best=[key,type]}
+ });
+ return best?best[1]:"fixed";
+}
+/* 特技・奥義・ストライクコンボ以外のトリガーの条件付き行動速度効果は未反映とする。
+   発動時刻を手動入力しても反映しない（後でキャラごとに個別設定する）。
+   対象キャラを編成に組み込むと、編成画面・タイムライン画面に注意書きが出る。 */
+const UNREFLECTED_CONDS=["critical","hit","attackCount","poison","charm","shield","damageDealt","damageTaken","poisonDamage","heal","evade","debuff","ailment","touki","normalAttack","release","goddess","nekko","horoyoi","survival","knockedOut","hp"];
+function isUnreflectedCond(cond,autoTrigger){return !autoTrigger&&UNREFLECTED_CONDS.includes(cond)}
 function extractFromText(text,label,sourceSlotUid,opts){
  const out={buffs:[],weaks:[],effects:[]}; if(!text)return out;
  opts=opts||{};
@@ -739,27 +789,46 @@ function extractFromText(text,label,sourceSlotUid,opts){
    const durM=clause.match(/([\d.]+)\s*秒間/)||clause.match(/効果時間は?([\d.]+)秒/)||clean.match(/効果時間は?([\d.]+)秒/);
    const duration=/永続/.test(clause)?null:(durM?parseFloat(durM[1]):null);
    /* 発動条件の判定:
+      - まず、速度節を含む文の文頭側（速度マッチより前）にある条件句を判定する
+        （parsePrefixCondition）。最も後ろにある条件句がその効果の発動条件。
+        「〜する度に」「〜とき」等の条件付き効果は、特性・魔道具由来でも勝手に
+        確定しない。ストライクコンボ発動時はSCラインへ、奥義発動時は自分の
+        奥義ラインへ自動連動する。特技発動の節グループに属する場合はこの判定を
+        使わない。それ以外のトリガーの条件付き効果は未反映とする。
       - 速度の節自体に WAVE開始/クリティカル/魅了/毒/攻撃回数 等があればそれを条件とし、
-        勝手に確定しない（発動時刻の手動入力待ち）。
+        勝手に確定しない（奥義発動は奥義ライン連動、それ以外は未反映）。
       - 節に条件が無い特技1/特技2由来は「その特技の発動後」、奥義由来は「奥義発動後」の
         条件付き効果とし、戦闘開始時点では適用しない（自動連動）。
-      - 特性・魔道具由来は説明文全体の条件（WAVE開始・常時・クリティカル等）に従う。 */
+      - 特性・魔道具由来で文頭側にも節にも条件が無い場合は、説明文全体の条件
+        （WAVE開始・常時・クリティカル等）に従う。 */
    const clauseCond=parseCondition(clause);
+   const sentStart=clean.lastIndexOf("。",Math.max(0,m.index-1))+1;
+   const prefixCond=parsePrefixCondition(clean.slice(sentStart,m.index+m[0].length));
    let cond,autoTrigger=null,conditionText;
-   if((sourceKind==="s1"||sourceKind==="s2"||sourceKind==="ult")&&clauseCond!=="fixed"){cond=clauseCond;conditionText=COND_LABEL[cond]||cond}
+   if(prefixCond==="sc"){cond="sc";autoTrigger="scEvent";
+     conditionText="ストライクコンボ発動時（SCラインの時刻に自動連動）"}
+   else if(prefixCond==="ult"){cond="ult";autoTrigger="ultEvent";
+     conditionText="奥義発動時（自分の奥義ラインの時刻に自動連動）"}
+   else if(prefixCond!=="fixed"&&prefixCond!=="group"){cond=prefixCond;conditionText=COND_LABEL[cond]||cond}
+   else if((sourceKind==="s1"||sourceKind==="s2"||sourceKind==="ult")&&clauseCond!=="fixed"){cond=clauseCond;conditionText=COND_LABEL[cond]||cond;
+     if(cond==="ult"){autoTrigger="ultEvent";conditionText="奥義発動時（自分の奥義ラインの時刻に自動連動）"}}
    else if(sourceKind==="s1"||sourceKind==="s2"){cond="skill";autoTrigger="skillEnd";
      conditionText=(sourceKind==="s1"?"特技1":"特技2")+"発動後（行動終了時から自動連動）"}
    else if(sourceKind==="ult"){cond="ult";autoTrigger="ultEvent";
      conditionText="奥義発動後（登録済み奥義イベントに自動連動）"}
-   else{cond=parseCondition(clean);conditionText=COND_LABEL[cond]||cond}
+   else{cond=parseCondition(clean);conditionText=COND_LABEL[cond]||cond;
+     if(cond==="ult"){autoTrigger="ultEvent";conditionText="奥義発動時（自分の奥義ラインの時刻に自動連動）"}}
    const target=parseTargetExplicit(clause)||parseTarget(clean);
    out.buffs.push({id:uid("buff"),name:label,sourceSlot:sourceSlotUid,sourceLabel:label,sourceKind,autoTrigger,
+     unreflected:isUnreflectedCond(cond,autoTrigger),
      conditionType:cond,conditionText,...target,rate:parseFloat(m[1]),start:0,duration,
      retrigger:(clean.match(/再発動[^。]{0,10}?([\d.]+)秒/)||[])[1]?parseFloat(clean.match(/再発動[^。]{0,10}?([\d.]+)秒/)[1]):0,
      triggerTimes:[],enabled:true,state:cond==="fixed"||cond==="wave"||autoTrigger?"auto":"unknown",
      poisonCount:0,ratePerPoison:0,cap:null,extractLevel:level,
      note:"sg-kage説明文から自動抽出"+(autoTrigger==="skillEnd"?"。特技の行動終了時刻に自動連動し、開始時点では適用されません":
-       autoTrigger==="ultEvent"?"。奥義イベント登録後にその時刻から適用され、未登録の間は未発動です":"")});}
+       autoTrigger==="ultEvent"?"。奥義イベント登録後にその時刻から適用され、未登録の間は未発動です":
+       autoTrigger==="scEvent"?"。SCラインを置くとその時刻から適用され、置いていない間は未発動です":"")
+       +(isUnreflectedCond(cond,autoTrigger)?"。この条件（特技・奥義・ストライクコンボ以外のトリガー）は現在未反映です。発動時刻を入力しても反映されません（後でキャラごとに個別設定します）":"")});}
  /* 弱点: 「N秒間威力M%の『弱点』」を説明文から直接抽出（継続・威力とも確定値）。
     トリガーは発生源（特技1/特技2/奥義）または魔道具文中の「奥義発動時」「WAVE開始時」
     「〜する度に」（条件付き）から判定する。 */
@@ -839,6 +908,7 @@ function buffTriggerTimes(b){
 }
 function buffIntervals(b){
  if(b.enabled===false)return[];
+ if(b.unreflected)return[]; /* 特技・奥義・SC以外のトリガー条件は未反映（手動発動時刻を入力しても反映しない） */
  const trig=buffTriggerTimes(b);
  if(trig.times.length&&(trig.manual||trig.auto))
    return trig.times.map(t=>({start:t,end:b.duration==null?S.duration+30:t+b.duration,trigger:t}));
@@ -936,6 +1006,8 @@ function deriveAutoTriggers(sim){
      times=sim[slot.uid].blocks.filter(x=>(x.type===b.sourceKind||x.name===slot.skillNames[b.sourceKind])&&!x.cancelledBy).map(x=>x.start+((slot.buffOffsets||{})[b.sourceKind]||0));
    else if(b.autoTrigger==="ultEvent")
      times=S.ultimates.filter(u=>u.slotUid===slot.uid).map(u=>u.time);
+   else if(b.autoTrigger==="scEvent")
+     times=S.scs.map(sc=>sc.time);
    if(times.length)map[b.id]=times.sort((a,c)=>a-c);
  })});
  return map;
@@ -1095,7 +1167,7 @@ function renderTL(){renderScBar();
  const ds=$("#durSel");if(ds)ds.value=String(S.duration);
  if(S.view==="v"){
   const weakW=22,speedW=38,axisW=32,rightW=94;inner.style.minWidth="0";inner.style.width="100%";
-  let h=`<div class="tlHead" style="grid-template-columns:${weakW}px ${speedW}px ${axisW}px repeat(${vis.length},1fr)"><div></div><div></div><div></div>`;
+  let h=unreflectedWarningHTML()+`<div class="tlHead" style="grid-template-columns:${weakW}px ${speedW}px ${axisW}px repeat(${vis.length},1fr)"><div></div><div></div><div></div>`;
   vis.forEach(({s,i})=>{h+=`<div><div class="cnameRow"><div class="cname" data-charhead="${i}" title="タップでキャラ変更（全キャラから選択）">${esc(s.displayName)}${s.headerNote?`<span class="note">${esc(s.headerNote)}</span>`:""}</div>${growRowHTML(s,i)}</div>${equipRowsHTML(s,i)}</div>`});
   h+=`</div><div class="tlBody" style="height:${D*px}px">`;
   /* 弱点専用レーン（左端） */
@@ -1125,7 +1197,7 @@ function renderTL(){renderScBar();
   h+=`</div>`;inner.innerHTML=h;
  }else{
   const nameW=130,trackW=D*px;inner.style.minWidth=(nameW+trackW)+"px";inner.style.width="";
-  let h=`<div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname">弱点</div><div class="hweak">`;
+  let h=unreflectedWarningHTML()+`<div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname">弱点</div><div class="hweak">`;
   WEAK.forEach(e=>{if(e.status==="valid")h+=`<div class="wbar" data-weak="${e.id}" style="left:${e.time*px}px;width:${(e.end-e.time)*px}px" title="${esc(e.source)} ${e.rate==null?"倍率要確認":"威力"+e.rate+"%"}"></div>`;
     else h+=`<div class="winv" data-weak="${e.id}" style="left:${e.time*px}px">${e.status==="invalid"?"✕":"?"}</div>`});
   h+=`</div></div><div class="hrowTL" style="grid-template-columns:${nameW}px ${trackW}px"><div class="hname">行動速度アップ</div><div class="hspeed">`;
@@ -1635,6 +1707,7 @@ function renderParty(){
   <div class="row" style="margin-top:8px">${S.party.map((s,i)=>`<button class="small primary" data-openpicker="${i}">${i+1}. ${esc(s.empty?"なし（空き枠）":s.displayName)} を変更</button>`).join("")}
   <span class="mut">${esc(dbInfo.msg)}</span><button class="small" id="fetchDb2">sg-kageから再取得</button></div>
   <div class="mut small">「○○ を変更」をタップすると全${DB.length}キャラの候補リストが開きます。検索・属性/ロール絞り込みもでき、候補をタップするだけでそのスロットに反映されます（入力必須ではありません）。同じキャラの重複編成も可。取得できない行動順は「未確認」のまま手動設定できます。</div></div>
+  ${unreflectedWarningHTML()}
   <div class="grid g2">${S.party.map((s,i)=>slotCard(s,i)).join("")}</div>`;
  $$("#tab-party [data-openpicker]").forEach(b=>b.onclick=()=>openCharPicker(parseInt(b.dataset.openpicker)));
  $("#fetchDb2").onclick=()=>fetchSgKage(true);
@@ -1781,6 +1854,14 @@ function applyAltema(s,text,msg){
  if(r.initial)s.initial=r.initial;if(r.loop)s.loop=r.loop;s.orderSource="altema";s.orderManual=false;
  recompute();renderParty();toast("Altema行動順を反映しました");
 }
+/* ============ 未反映の行動速度効果の注意書き ============ */
+function unreflectedBuffsOf(slot){return (slot.autoBuffs||[]).filter(b=>b.unreflected&&b.enabled!==false)}
+function unreflectedWarningHTML(){
+ const rows=activeParty().map(s=>({s,list:unreflectedBuffsOf(s)})).filter(x=>x.list.length);
+ if(!rows.length)return"";
+ return `<div class="small" style="background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 10px;margin:8px 0;color:#92400e">`+
+  rows.map(x=>`<div>⚠ ${esc(x.s.displayName)}: このキャラの行動速度効果は未反映です。未反映の効果: ${x.list.map(b=>esc(b.name)+"（条件: "+esc(b.conditionText||COND_LABEL[b.conditionType]||b.conditionType)+"、+"+buffRateAt(b)+"%）").join("、")}。これらの効果は行動速度に反映されていません（後でキャラごとに個別設定します）。</div>`).join("")+`</div>`;
+}
 /* ============ 行動速度パネル ============ */
 function buffRow(b,editable){
  const slot=S.party.find(s=>s.uid===b.sourceSlot);
@@ -1790,10 +1871,11 @@ function buffRow(b,editable){
  <td>${esc(TARGET_LABEL[b.targetType]||b.targetType)}${b.targetValue?"（"+esc(b.targetValue)+"）":""}<br><span class="mut">→ ${esc(targets)}</span></td>
  <td>+${buffRateAt(b)}%${b.ratePerPoison?"（毒"+(b.poisonCount||0)+"体×"+b.ratePerPoison+"%）":""}</td>
  <td>${b.duration==null?"永続":b.duration+"秒"}${b.retrigger?"<br>再発動"+b.retrigger+"秒":""}</td>
- <td>${(()=>{const tr=buffTriggerTimes(b);
+ <td>${(()=>{if(b.unreflected)return "未反映（特技・奥義・SC以外の条件）";
+   const tr=buffTriggerTimes(b);
    if(tr.manual)return tr.times.map(t=>"経過"+fmt(t)).join(", ")+"（手動）";
    if(tr.auto)return tr.times.length?tr.times.map(t=>"経過"+fmt(t)).join(", ")+"（自動連動）":
-     (b.autoTrigger==="ultEvent"?"発動時刻入力待ち／未発動（奥義未登録）":"発動時刻入力待ち／未発動（特技未発動）");
+     (b.autoTrigger==="ultEvent"?"発動時刻入力待ち／未発動（奥義未登録）":b.autoTrigger==="scEvent"?"発動時刻入力待ち／未発動（SCラインなし）":"発動時刻入力待ち／未発動（特技未発動）");
    return (b.conditionType==="fixed"||b.conditionType==="wave"||b.conditionType==="manual")?"経過"+fmt(b.start||0)+"〜":"発動時刻未入力（未発動）"})()}</td>
  <td>${srcBadge(b.state==="unknown"?"unknown":b.state==="manual"?"manual":"auto")}</td>
  <td><label style="margin:0"><input type="checkbox" data-buffon="${b.id}" ${b.enabled!==false?"checked":""}>有効</label>
@@ -1815,7 +1897,7 @@ function renderSpeed(){
   <div class="tblwrap"><table><tr><th>発生元</th><th>発動条件</th><th>効果対象（自動判定）</th><th>上昇量</th><th>効果/再発動</th><th>発動時刻</th><th>区分</th><th>操作</th></tr>
   ${auto.map(b=>buffRow(b,false)).join("")}${S.speedBuffs.map(b=>buffRow(b,true)).join("")||""}
   ${!auto.length&&!S.speedBuffs.length?'<tr><td colspan="8" class="mut">バフなし。下のプリセット／手動追加から登録できます。</td></tr>':""}</table></div>
-  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+バフ発生オフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動開始時点で付いていないバフ（同時刻発動を含む）はその行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。クリティカル・魅了・毒・攻撃回数等の条件付き効果は発動時刻を手動入力するまで未発動として扱います（バフ編集の発動時刻リストで手動指定も可能で、その場合は自動連動より優先）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
+  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+バフ発生オフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動開始時点で付いていないバフ（同時刻発動を含む）はその行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。奥義発動時の効果は、自分の奥義ラインを置くとその時刻から自動連動します（置いていない間は未発動）。ストライクコンボ発動時の効果は、SCラインを置くとその時刻から自動連動します（置いていない間は未発動）。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ・枷解除・女神の加護・ねっ子・生存人数・戦闘不能・HP条件等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成に組み込むと、編成画面とタイムライン画面に「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
   <div class="card"><h2 style="margin-top:0">バフ追加（プリセット／時間帯指定の手動補正）</h2>
   <div class="row">${SPEED_PRESETS.map((p,i)=>`<button class="small" data-preset="${i}">${esc(p.name)}</button>`).join("")}</div>
   <div class="fgrid" style="margin-top:8px">
@@ -2699,6 +2781,67 @@ async function runTests(){
   const critBuff=extractFromText("クリティカルを発生させたとき、味方全体の行動速度を10秒間20%アップ","特技1 テスト",eps.uid,{level:1,sourceKind:"s1"}).buffs[0];
   ok("クリティカル条件の特技バフは自動連動せず未発動",
      !!critBuff&&critBuff.conditionType==="critical"&&!critBuff.autoTrigger&&buffIntervals(critBuff).length===0);
+  /* 条件付き効果の誤分類修正: 特性・魔道具の条件付きは未発動、SC発動時はSCライン連動 */
+  const etaChar=dbAll.find(c=>c.name==="イータ[静謐なる乙女]");
+  const etaTool=etaChar?extractFromText(etaChar.item1?.normal||"","魔道具1（専用） "+(etaChar.item1?.title||""),null,{level:5,sourceKind:"item1"}).buffs[0]:null;
+  const etaToolLv1=etaChar?extractFromText(etaChar.item1?.normal||"","",null,{level:1,sourceKind:"item1"}).buffs[0]:null;
+  ok("イータ専用魔道具はSC発動時条件（SCライン連動・魔道具Lv5=20%/Lv1=10%）",
+     !!etaTool&&etaTool.conditionType==="sc"&&etaTool.autoTrigger==="scEvent"&&etaTool.rate===20&&!!etaToolLv1&&etaToolLv1.rate===10,
+     etaTool?etaTool.conditionType+"/"+etaTool.autoTrigger+" +"+etaTool.rate+"% / Lv1 +"+(etaToolLv1?etaToolLv1.rate:"?")+"%":"抽出なし");
+  const scBuffObj={...etaTool,id:"scTest",triggerTimes:[],enabled:true};
+  const keepScs=S.scs,keepAutoTrig=AUTO_TRIGGER_TIMES;
+  S.scs=[];AUTO_TRIGGER_TIMES={};
+  const scOff=buffIntervals(scBuffObj).length===0;
+  S.party[0].autoBuffs.push(scBuffObj);
+  S.scs=[{id:"scT",combo:3,participants:[],time:12,weakEnabled:false,weakRate:100,weakDuration:null}];
+  AUTO_TRIGGER_TIMES=deriveAutoTriggers({});
+  const scIv=buffIntervals(scBuffObj);
+  S.party[0].autoBuffs=S.party[0].autoBuffs.filter(b=>b.id!=="scTest");
+  ok("SC条件バフはSCラインなしでは未発動・置くとその時刻から適用",
+     scOff&&scIv.length===1&&Math.abs(scIv[0].start-12)<0.001&&Math.abs(scIv[0].end-72)<0.001,
+     "なし:"+scOff+" / あり:"+scIv.map(iv=>fmt(iv.start)+"〜"+fmt(iv.end)).join(","));
+  S.scs=keepScs;AUTO_TRIGGER_TIMES=keepAutoTrig;
+  const deltaChar=dbAll.find(c=>c.name==="デルタ[小さな猛獣]");
+  const deltaTool=deltaChar?extractFromText(deltaChar.item2?.normal||"","",null,{level:5,sourceKind:"item2"}).buffs[0]:null;
+  ok("条件付き魔道具（ダメージを与える度に）は未反映（発動時刻を入力しても適用されない）",
+     !!deltaTool&&deltaTool.conditionType==="damageDealt"&&deltaTool.unreflected===true&&buffIntervals(deltaTool).length===0&&
+     buffIntervals({...deltaTool,triggerTimes:[5]}).length===0,
+     deltaTool?deltaTool.conditionType+"/unreflected="+deltaTool.unreflected:"抽出なし");
+  const alexChar=dbAll.find(c=>c.name==="アレクシア・ミドガル[持たざる者の剣]");
+  const alexTool=alexChar?extractFromText(alexChar.item2?.normal||"","",null,{level:5,sourceKind:"item2"}).buffs[0]:null;
+  ok("アレクシアSS+魔道具はシールド付与条件（WAVE開始と誤判定しない）",
+     !!alexTool&&alexTool.conditionType==="shield"&&alexTool.unreflected===true&&buffIntervals(alexTool).length===0,
+     alexTool?alexTool.conditionType:"抽出なし");
+  const majinEps=dbAll.find(c=>c.name==="イプシロン[魔人化第五席]");
+  const majinEpsTrait=majinEps?extractFromText(majinEps.traits?.[0]?.normal||"","",null,{level:10,sourceKind:"trait"}).buffs[0]:null;
+  ok("WAVE開始の特性は従来どおり開始から適用（魅了付与の別効果で条件付きにしない）",
+     !!majinEpsTrait&&majinEpsTrait.conditionType==="wave"&&buffIntervals(majinEpsTrait).length===1,
+     majinEpsTrait?majinEpsTrait.conditionType:"抽出なし");
+  /* 奥義発動時条件は自分の奥義ラインに連動する（SCライン連動と同じ仕組み） */
+  const ultCondBuff=extractFromText("自分の奥義発動時、20秒間、自分の行動速度を25%アップする","特性 テスト",null,{level:10,sourceKind:"trait"}).buffs[0];
+  ok("奥義発動時条件の特性バフは奥義ライン連動（ultEvent・未反映ではない）",
+     !!ultCondBuff&&ultCondBuff.conditionType==="ult"&&ultCondBuff.autoTrigger==="ultEvent"&&!ultCondBuff.unreflected,
+     ultCondBuff?ultCondBuff.conditionType+"/"+ultCondBuff.autoTrigger:"抽出なし");
+  const ultCondObj={...ultCondBuff,id:"ultCondTest",triggerTimes:[],enabled:true};
+  const keepUlts=S.ultimates,keepAutoTrig2=AUTO_TRIGGER_TIMES;
+  S.ultimates=[];AUTO_TRIGGER_TIMES={};
+  const ultOff=buffIntervals(ultCondObj).length===0;
+  S.party[0].autoBuffs.push(ultCondObj);
+  S.ultimates=[{id:"uT2",slotUid:S.party[0].uid,time:20}];
+  AUTO_TRIGGER_TIMES=deriveAutoTriggers({});
+  const ultIv2=buffIntervals(ultCondObj);
+  S.party[0].autoBuffs=S.party[0].autoBuffs.filter(b=>b.id!=="ultCondTest");
+  ok("奥義条件バフは奥義ラインなしでは未発動・置くとその時刻から適用",
+     ultOff&&ultIv2.length===1&&Math.abs(ultIv2[0].start-20)<0.001&&Math.abs(ultIv2[0].end-40)<0.001,
+     "なし:"+ultOff+" / あり:"+ultIv2.map(iv=>fmt(iv.start)+"〜"+fmt(iv.end)).join(","));
+  S.ultimates=keepUlts;AUTO_TRIGGER_TIMES=keepAutoTrig2;
+  /* 未反映の注意書き: 対象キャラを編成に入れると編成・タイムライン両画面に出る */
+  S.party[0].autoBuffs.push({...deltaTool,id:"unrefTest",enabled:true});
+  const warnHTML=unreflectedWarningHTML();
+  S.party[0].autoBuffs=S.party[0].autoBuffs.filter(b=>b.id!=="unrefTest");
+  ok("未反映の行動速度効果があるキャラを編成すると注意書きが出る",
+     warnHTML.includes("このキャラの行動速度効果は未反映です")&&warnHTML.includes(esc(S.party[0].displayName)),
+     warnHTML?"表示あり":"表示なし");
   recompute();
   const waitShownV=$("#tlInner").innerHTML.includes("待機");
   S.view="h";recompute();const waitShownH=$("#tlInner").innerHTML.includes("待機");S.view="v";recompute();
@@ -2886,7 +3029,7 @@ function renderTest(){
   <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
   <li><b>動画解析</b>: 自動画像認識は未実装です。フレーム送り＋再生速度換算＋アノテーション登録の支援機能です。</li>
   <li><b>手動編集の保持</b>: 手動固定したブロック・弱点・行動順は再計算やデータ更新で上書きしません。連動する後続時刻・弱点判定は再計算します。</li>
-  <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。クリティカル等の条件付きは発動時刻の手動入力待ちです。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
+  <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。奥義発動時の効果は自分の奥義ラインの時刻に、ストライクコンボ発動時の効果はSCラインの時刻に自動連動します。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成すると「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
  </ul>
  <h3>基本の流れ</h3><ol class="small"><li>右上の「…」メニュー→「編成・キャラ設定」で1〜5人を選択（自動生成。「なし」で空き枠）。キャラ名クリックでも開けます</li>
  <li>行動順が未確認のキャラはAltema貼り付け解析か手動設定</li>
