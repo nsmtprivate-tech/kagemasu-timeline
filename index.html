@@ -679,45 +679,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261226-04"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
-function defaultState(){
- const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
- const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
-              slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ②"),
-              slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ③"),
-              slotFromChar(byName("リリ"),"リリ"),
-              slotFromChar(byName("イプシロン＆ベータ"),"イプシロン＆ベータ")];
- /* 例示編成の初期値はキャラ別登録（イプシロン＆ベータ3.2+1.8、リリ救い3.5+1.4／禁令2.5+2.2／通常5+0、その他3+2）。
-    周期＝モーション＋待機×（1−合計上昇率）で計算し、
-    説明文から自動抽出した固定/WAVE開始バフは有効。待機オフセットは無く全員残り60秒から開始。
-    動画に合わせるのは体裁と初回/ループの区切り表示のみで、数値は数式に従う。 */
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
- party.forEach(sl=>{sl.exampleNote=NOTE});
- /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
- return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
-  duration:60,tlOnly:true,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
-  manualWeak:[],
-  weakOverrides:{},blockOverrides:{},annotations:[],selected:null};
-}
-let S=defaultState();
-/* ============ 説明文からの自動抽出（行動速度・弱点） ============ */
-function parseTargetExplicit(text){
- const m=text.match(/(赤|緑|黄|青)属性の(獣人|エルフ|人間|魔人)?/); if(m&&m[2])return{targetType:"attrRace",targetValue:m[1]+"|"+m[2]};
- if(/制服属性/.test(text))return{targetType:"group",targetValue:"制服"};
- if(m)return{targetType:"attr",targetValue:m[1]};
- if(/(獣人|エルフ)の味方/.test(text))return{targetType:"race",targetValue:text.match(/(獣人|エルフ)の味方/)[1]};
- if(/味方全体|味方全員/.test(text))return{targetType:"all",targetValue:""};
- if(/自分以外/.test(text))return{targetType:"others",targetValue:""};
- if(/自分|自身/.test(text))return{targetType:"self",targetValue:""};
- return null;
-}
-function parseTarget(text){return parseTargetExplicit(text)||{targetType:"self",targetValue:""}}
-function parseCondition(text){
- if(/WAVE開始/.test(text))return"wave"; if(/クリティカルを発生|クリティカル発生/.test(text))return"critical";
- if(/魅了を付与/.test(text))return"charm"; if(/奥義を発動/.test(text))return"ult";
- if(/\d+回.*(ダメージ|攻撃)/.test(text))return"attackCount"; if(/毒/.test(text))return"poison";
- if(/命中/.test(text))return"hit"; return"fixed";
-}
+const HTML_VERSION="20261226-05"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -768,6 +730,45 @@ function parsePrefixCondition(prefix){
    対象キャラを編成に組み込むと、編成画面・タイムライン画面に注意書きが出る。 */
 const UNREFLECTED_CONDS=["critical","hit","attackCount","poison","charm","shield","damageDealt","damageTaken","poisonDamage","heal","evade","debuff","ailment","touki","normalAttack","release","goddess","nekko","horoyoi","survival","knockedOut","hp"];
 function isUnreflectedCond(cond,autoTrigger){return !autoTrigger&&UNREFLECTED_CONDS.includes(cond)}
+
+function defaultState(){
+ const byName=n=>EMBEDDED_DB.find(c=>c.name===n);
+ const party=[slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ①"),
+              slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ②"),
+              slotFromChar(byName("シャドウ[陰に潜み、陰を狩る者]"),"シャドウ③"),
+              slotFromChar(byName("リリ"),"リリ"),
+              slotFromChar(byName("イプシロン＆ベータ"),"イプシロン＆ベータ")];
+ /* 例示編成の初期値はキャラ別登録（イプシロン＆ベータ3.2+1.8、リリ救い3.5+1.4／禁令2.5+2.2／通常5+0、その他3+2）。
+    周期＝モーション＋待機×（1−合計上昇率）で計算し、
+    説明文から自動抽出した固定/WAVE開始バフは有効。待機オフセットは無く全員残り60秒から開始。
+    動画に合わせるのは体裁と初回/ループの区切り表示のみで、数値は数式に従う。 */
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
+ party.forEach(sl=>{sl.exampleNote=NOTE});
+ /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
+ return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
+  duration:60,tlOnly:true,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
+  manualWeak:[],
+  weakOverrides:{},blockOverrides:{},annotations:[],selected:null};
+}
+let S=defaultState();
+/* ============ 説明文からの自動抽出（行動速度・弱点） ============ */
+function parseTargetExplicit(text){
+ const m=text.match(/(赤|緑|黄|青)属性の(獣人|エルフ|人間|魔人)?/); if(m&&m[2])return{targetType:"attrRace",targetValue:m[1]+"|"+m[2]};
+ if(/制服属性/.test(text))return{targetType:"group",targetValue:"制服"};
+ if(m)return{targetType:"attr",targetValue:m[1]};
+ if(/(獣人|エルフ)の味方/.test(text))return{targetType:"race",targetValue:text.match(/(獣人|エルフ)の味方/)[1]};
+ if(/味方全体|味方全員/.test(text))return{targetType:"all",targetValue:""};
+ if(/自分以外/.test(text))return{targetType:"others",targetValue:""};
+ if(/自分|自身/.test(text))return{targetType:"self",targetValue:""};
+ return null;
+}
+function parseTarget(text){return parseTargetExplicit(text)||{targetType:"self",targetValue:""}}
+function parseCondition(text){
+ if(/WAVE開始/.test(text))return"wave"; if(/クリティカルを発生|クリティカル発生/.test(text))return"critical";
+ if(/魅了を付与/.test(text))return"charm"; if(/奥義を発動/.test(text))return"ult";
+ if(/\d+回.*(ダメージ|攻撃)/.test(text))return"attackCount"; if(/毒/.test(text))return"poison";
+ if(/命中/.test(text))return"hit"; return"fixed";
+}
 function extractFromText(text,label,sourceSlotUid,opts){
  const out={buffs:[],weaks:[],effects:[]}; if(!text)return out;
  opts=opts||{};
@@ -862,7 +863,7 @@ function extractFromText(text,label,sourceSlotUid,opts){
 }
 function extractEffects(slot){
  normalizeLevels(slot);
- if(slot.empty){slot.autoBuffs=[];slot.autoEffects=[];slot.weakDefs=[];slot.comboWeak=null;return}
+ if(slot.empty){slot.autoBuffs=[];slot.autoEffects=[];slot.weakDefs=[];slot.comboWeak=null;slot.unreflectedList=[];return}
  normalizeEquip(slot);
  /* 覚醒は開放順の累積反映（該当段階到達で awakened、未到達は normal）。
     %は育成設定（skillLv・魔道具枠ごとのlevel）に連動させる。 */
@@ -895,6 +896,26 @@ function extractEffects(slot){
  /* 手動編集済みバフは再抽出（レベル・覚醒変更）で上書きしない */
  prevManual.forEach(mb=>{const i=slot.autoBuffs.findIndex(b=>b.name===mb.name);
    if(i>=0)slot.autoBuffs[i]=mb;else slot.autoBuffs.push(mb)});
+ /* 未反映の注意書き用リスト: 装備中かどうか・現在の覚醒段階によらず、そのキャラの
+    説明文全体（特技1/特技2/奥義/特性の通常時・覚醒後、専用・SS+魔道具）から
+    未反映の行動速度効果を集める。編成に入れただけで注意書きが出るようにするため
+    （例: デルタ[小さな猛獣]のSS+魔道具は覚醒0では未装備だが、その効果も未反映として示す）。 */
+ const scanParts=[];
+ const addScan=(label,obj,src,lv)=>{if(!obj)return;
+   if(obj.normal)scanParts.push([label,obj.normal,src,lv]);
+   if(obj.awakened)scanParts.push([label+"（覚醒後）",obj.awakened,src,lv])};
+ addScan("特技1 "+slot.skillNames.s1,slot.desc.s1,"s1",sk.skill);
+ addScan("特技2 "+slot.skillNames.s2,slot.desc.s2,"s2",sk.skill);
+ addScan("奥義 "+slot.skillNames.ult,slot.desc.ult,"ult",sk.ult);
+ addScan("魔道具1（専用） "+(slot.desc.item1?.title||""),slot.desc.item1,"item1",slot.equip[0]?.level||slot.itemLv?.i1||1);
+ addScan("魔道具2（SS+） "+(slot.desc.item2?.title||""),slot.desc.item2,"item2",slot.equip[1]?.level||slot.itemLv?.i2||1);
+ (slot.desc.traits||[]).forEach(t=>addScan("特性 "+(t.title||""),t,"trait",sk.trait));
+ const seenU=new Set(); slot.unreflectedList=[];
+ for(const[label,text,src,lv]of scanParts){
+   extractFromText(text,label,slot.uid,{level:lv!=null?lv:1,sourceKind:src}).buffs
+     .filter(b=>b.unreflected)
+     .forEach(b=>{const key=b.name+"|"+b.conditionType+"|"+b.rate;
+       if(!seenU.has(key)){seenU.add(key);slot.unreflectedList.push(b)}})}
 }
 /* ============ 行動速度 ============ */
 function allBuffs(){const a=[];activeParty().forEach(s=>(s.autoBuffs||[]).forEach(b=>a.push(b)));const act=new Set(activeParty().map(s=>s.uid));S.speedBuffs.forEach(b=>{if(!b.sourceSlot||act.has(b.sourceSlot))a.push(b)});return a}
@@ -1855,7 +1876,15 @@ function applyAltema(s,text,msg){
  recompute();renderParty();toast("Altema行動順を反映しました");
 }
 /* ============ 未反映の行動速度効果の注意書き ============ */
-function unreflectedBuffsOf(slot){return (slot.autoBuffs||[]).filter(b=>b.unreflected&&b.enabled!==false)}
+function unreflectedBuffsOf(slot){
+ /* 注意書きは「そのキャラが持つ未反映の行動速度効果」を示す。装備中・発動中の
+    autoBuffs だけでなく、extractEffects が説明文全体から集めた unreflectedList
+    （未装備のSS+魔道具・覚醒後の文面にだけある効果を含む）も対象にする。 */
+ const out=[];const seen=new Set();
+ const push=b=>{const key=b.name+"|"+b.conditionType+"|"+b.rate;if(!seen.has(key)){seen.add(key);out.push(b)}};
+ (slot.unreflectedList||[]).forEach(push);
+ (slot.autoBuffs||[]).filter(b=>b.unreflected&&b.enabled!==false).forEach(push);
+ return out}
 function unreflectedWarningHTML(){
  const rows=activeParty().map(s=>({s,list:unreflectedBuffsOf(s)})).filter(x=>x.list.length);
  if(!rows.length)return"";
@@ -2414,11 +2443,12 @@ async function runTests(){
   ok("マップに無いキャラは未確認のまま",!uc.initial&&uc.orderSource==="unknown");
   /* Altema行動順 155/212 統合 */
   ok("ALTEMA_ORDERS件数155（未取得57）",ALTEMA_ORDER_COUNT===155&&ALTEMA_ORDER_MISSING===57,ALTEMA_ORDER_COUNT+"/"+ALTEMA_ORDER_TOTAL+"件");
+  let dbAll=null; /* 後段の条件付き効果テストからも参照するため try の外で宣言する */
   try{
    const bin2=atob(EMBEDDED_BIN_B64);const bytes2=new Uint8Array(bin2.length);
    for(let i=0;i<bin2.length;i++)bytes2[i]=bin2.charCodeAt(i);
    const arr2=await decodeSgBin(bytes2.buffer);
-   const dbAll=mergeKnownOrders(arr2.map(normalizeChar));
+   dbAll=mergeKnownOrders(arr2.map(normalizeChar));
    const shA=dbAll.find(c=>c.name==="シャドウ[陰に潜み、陰を狩る者]");
    ok("Altema代表 シャドウ初回/ループ自動反映",shA.orderSource==="altema"&&shA.initial.map(a=>a.type).join(",")==="s2,s1,normal"&&shA.loop.map(a=>a.type).join(",")==="s2,s1,normal,normal"&&shA.altemaUrl==="https://altema.jp/kagemasu/chara/60",
       charOrderText(shA,shA.initial)+" ／ "+charOrderText(shA,shA.loop));
@@ -2842,6 +2872,15 @@ async function runTests(){
   ok("未反映の行動速度効果があるキャラを編成すると注意書きが出る",
      warnHTML.includes("このキャラの行動速度効果は未反映です")&&warnHTML.includes(esc(S.party[0].displayName)),
      warnHTML?"表示あり":"表示なし");
+   /* 実経路: デルタ[小さな猛獣]を実際に編成へ入れた時、SS+魔道具が未装備（覚醒0）でも注意書きが出る */
+   const deltaSlot=slotFromChar(deltaChar,"デルタ");
+   const keepParty0=S.party[0];
+   S.party[0]=deltaSlot;
+   const warnDelta=unreflectedWarningHTML();
+   S.party[0]=keepParty0;
+   ok("デルタ[小さな猛獣]を編成に入れると注意書きが出る（SS+未装備でも・実経路）",
+      deltaSlot.unreflectedList.length>0&&warnDelta.includes("このキャラの行動速度効果は未反映です")&&warnDelta.includes("デルタ"),
+      "未反映リスト "+deltaSlot.unreflectedList.length+"件 / "+(warnDelta?"表示あり":"表示なし"));
   recompute();
   const waitShownV=$("#tlInner").innerHTML.includes("待機");
   S.view="h";recompute();const waitShownH=$("#tlInner").innerHTML.includes("待機");S.view="v";recompute();
