@@ -3369,9 +3369,6 @@ function renderReverse(){
  </div>`).join("")}
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
-  <button id="revExport">JSONエクスポート</button>
-  <label class="small" style="margin:0">JSONインポート <input type="file" id="revImport" accept=".json" style="width:180px"></label>
-  <button id="revCsv">結果をCSV出力</button>
  </div>
  <div id="revResults">${res?rev2ResultsHTML(res):'<div class="mut small" style="margin-top:8px">まだ逆算していません。「逆算を実行」を押すと結果がここに出ます。</div>'}</div>
  `:'<div class="mut small" style="margin-top:6px">キャラ名を入力し、候補から選んでください。</div>'}
@@ -3385,18 +3382,6 @@ function renderReverse(){
  ["#revOffM1","#revT1M1","#revT2M1","#revOffM2","#revT1M2","#revT2M2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
- bind("#revExport","onclick",()=>{
-  const blob=new Blob([JSON.stringify(REV2,null,1)],{type:"application/json"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="reverse-measure.json";a.click()});
- bind("#revImport","onchange",e=>{
-  const f=e.target.files&&e.target.files[0];if(!f)return;
-  f.text().then(t=>{try{const o=JSON.parse(t);REV2=Object.assign(rev2Default(),o);rev2Save();renderReverse();toast("読み込みました")}catch(err){toast("JSONの読み込みに失敗しました")}})});
- bind("#revCsv","onclick",()=>{
-  const r=REV2.results;if(!r||!r.byType){toast("先に逆算を実行してください");return}
-  const lines=["行動,前待機(秒),モーション(秒),後待機(秒)"];
-  for(const[t,agg]of Object.entries(r.byType))lines.push(`${t},${agg.pre??""},${agg.M??""},${agg.post??""}`);
-  const blob=new Blob(["\ufeff"+lines.join("\n")],{type:"text/csv"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="reverse-result.csv";a.click()});
  const ap=$("#revApply");if(ap)ap.onclick=()=>rev2Apply()}
 function rev2ResultsHTML(res){
  let h="";
