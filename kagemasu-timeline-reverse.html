@@ -3205,11 +3205,15 @@ function revCompute(){
  if(!ch){out.errors.push("キャラクターが選択されていません");return out}
  const seq=revSeqFor(ch);out.seq=seq;
  if(!seq.length){out.errors.push("このキャラは行動サイクル（初回/ループ）がHTML内データに無いため、逆算できません（推測で補完しません）");return out}
- if(REV.rateA===REV.rateB)out.errors.push("2つの計測の行動速度が同じため、モーションと待機を分離できません（2条件の速度差が必要です）");
  const calc={};for(const c of["A","B"]){const cond=REV["cond"+c];calc[c]=revCondCalc(cond,cond.offset)}
  out.calc=calc;
  for(const c of["A","B"]){let r=c==="A"?REV.rateA:REV.rateB;const pts=[0].concat(calc[c].events.map(e=>e.rel));
   out.segments[c]=pts.map(t=>({from:t,rate:revRateAt(calc[c],c==="A"?REV.rateA:REV.rateB,t)}))}
+ const profEq=(a,b)=>a.length===b.length&&a.every((s,i)=>Math.abs(s.from-b[i].from)<1e-9&&Math.abs(s.rate-b[i].rate)<1e-9);
+ const sameProfile=profEq(out.segments.A,out.segments.B);
+ if(sameProfile)out.errors.push("2つの計測の行動速度が同じです");
+ const constRate=(segs,from,to)=>{let r=null;for(const s of segs){if(s.from<=from+1e-9)r=s.rate;else break}
+  for(const s of segs){if(s.from>from+1e-9&&s.from<to-1e-9)return null}return r};
  const rel={};let missing=false;
  for(const c of["A","B"]){const off=parseFloat(REV["cond"+c].offset);
   if(REV["cond"+c].offset===""||isNaN(off)){out.errors.push((c==="A"?"1つ目の計測":"2つ目の計測")+"の波開始時の外部タイマー値（初期値）が未入力です");missing=true}
@@ -3231,6 +3235,9 @@ function revCompute(){
     else row.note="次周期の先頭行動の時刻が必要です（対象行動に先頭行動を選び、同じ行動の後続時刻を入力すると補えます）"}}
   if(DA==null||DB==null){row.status="不足";row.note=row.note||"特徴点の計測値が不足しています";out.rows.push(row);continue}
   row.DA=DA;row.DB=DB;
+  if(sameProfile){row.status="行動速度が同じです";row.note="2つの計測の行動速度が同じです";out.rows.push(row);continue}
+  const crA=constRate(out.segments.A,rel.A[i],rel.A[i]+DA),crB=constRate(out.segments.B,rel.B[i],rel.B[i]+DB);
+  if(crA!=null&&crB!=null&&Math.abs(crA-crB)<1e-9){row.status="行動速度が同じです";row.note="この区間では2つの計測の行動速度が同じです";out.rows.push(row);continue}
   const sol=revSolveInterval(DA,DB,rel.A[i],rel.B[i],calc.A,REV.rateA,calc.B,REV.rateB,REV.featPos);
   if(!sol){row.status="解なし";row.note="2条件の式が両立しません（計測値・バフ記録・速度%のいずれかが実測と合っていません）";out.rows.push(row);continue}
   row.B=r3(sol.B);row.M=r3(sol.M);row.resid=r3(sol.resid);
@@ -3240,8 +3247,9 @@ function revCompute(){
   row.motionPos=REV.featPos==="end"?(i+1)%n:i;
   out.rows.push(row)}
  /* 先頭行動の前待機: 波開始(相対0)から最初の特徴点までで逆算し、A/Bで照合する */
- if(n&&rel.A[0]!=null&&rel.B[0]!=null&&REV.featPos==="start"){
-  const pA=revBaseFromReal(rel.A[0],0,calc.A,REV.rateA),pB=revBaseFromReal(rel.B[0],0,calc.B,REV.rateB);
+ if(n&&rel.A[0]!=null&&rel.B[0]!=null&&REV.featPos==="start"&&!sameProfile){
+  const pcA=constRate(out.segments.A,0,rel.A[0]),pcB=constRate(out.segments.B,0,rel.B[0]);
+  const pA=(pcA!=null&&pcB!=null&&Math.abs(pcA-pcB)<1e-9)?NaN:revBaseFromReal(rel.A[0],0,calc.A,REV.rateA),pB=(pcA!=null&&pcB!=null&&Math.abs(pcA-pcB)<1e-9)?NaN:revBaseFromReal(rel.B[0],0,calc.B,REV.rateB);
   if(isFinite(pA)&&isFinite(pB))out.pre0={pre:r3((pA+pB)/2),resid:r3(Math.abs(pA-pB)),fromA:r3(pA),fromB:r3(pB)};
   else out.checks.push("先頭行動の前待機: 行動速度100%区間を含むため有限値として逆算できません")}
  /* 周期チェック: 対象行動の出現間隔と、区間合計（実測）の差 */
