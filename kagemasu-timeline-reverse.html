@@ -3098,11 +3098,15 @@ function renderTest(){
    明示して選ぶ（現在値の比を流用／全て後待機／前待機を手入力）。
    埋め込み初期値（CHAR_DEFAULT_TIMINGS）はこのタブでは変更しない。 */
 const LS_REVERSE="kagemasuTL.reverseCalc.v1";
-function revDefault(){return{charName:"",pattern:"A",rateA:0,rateB:50,featPos:"start",
+function revDefault(){return{charName:"",pattern:"A",rateA:0,rateB:50,rateX:50,rateX1:0,rateX2:50,featPos:"start",
  condA:{offset:"",feats:[],buffs:[],occ:""},condB:{offset:"",feats:[],buffs:[],occ:""},
  targetPos:0,splitMethod:"current",manualPre:{},results:null}}
 let REV=revDefault();
 try{const v=localStorage.getItem(LS_REVERSE);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV=Object.assign(revDefault(),o)}}catch(e){}
+if(REV.rateX==null)REV.rateX=REV.rateB;if(REV.rateX1==null)REV.rateX1=REV.rateA;if(REV.rateX2==null)REV.rateX2=REV.rateB;
+function revTitleText(c){const rate=c==="A"?REV.rateA:REV.rateB;return (c==="A"?"1つ目の計測":"2つ目の計測")+"（行動速度 "+(Math.round(rate*10)/10)+"%）"}
+function revSyncRates(){if(REV.pattern==="B"){REV.rateA=REV.rateX1;REV.rateB=REV.rateX2}else{REV.rateA=0;REV.rateB=REV.rateX}}
+revSyncRates();
 function revSave(){try{localStorage.setItem(LS_REVERSE,JSON.stringify(REV))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(REV),"reverseCalc")}
 function revSeqFor(ch){
@@ -3179,32 +3183,36 @@ function revCondCalc(cond,offset){
  return{events:evs}}
 function revCollect(){
  const q=s=>document.querySelector(s);
- if(!$("#revChar"))return;
+ if(!$("#revCharSearch"))return;
  const sc0=$("#revCharSearch");if(sc0){const ex=DB.find(c=>c.name===sc0.value.trim());if(ex)REV.charName=ex.name}
  REV.pattern=$("#revPattern").value;
- REV.rateA=parseFloat($("#revRateA").value)||0;REV.rateB=parseFloat($("#revRateB").value)||0;
+ if($("#revRateX"))REV.rateX=parseFloat($("#revRateX").value)||0;
+ if($("#revRateX1"))REV.rateX1=parseFloat($("#revRateX1").value)||0;
+ if($("#revRateX2"))REV.rateX2=parseFloat($("#revRateX2").value)||0;
+ revSyncRates();
  REV.featPos=$("#revFeatPos").value;REV.splitMethod=$("#revSplit").value;
  REV.targetPos=parseInt($("#revTarget").value)||0;
  for(const c of["A","B"]){const cond=REV["cond"+c];
   cond.offset=q("#revOff"+c).value;
-  cond.feats=$$("#revFeatBody [data-feat"+c.toLowerCase()+"]").map(i=>i.value);
+  cond.feats=$$("#revFeat"+c+" [data-feat"+c.toLowerCase()+"]").map(i=>i.value);
   cond.buffs=$$("#revBuff"+c+" [data-brow]").map(row=>({time:row.querySelector("[data-btime]").value,rate:row.querySelector("[data-brate]").value,delta:row.querySelector("[data-bdelta]").value}));
   cond.occ=q("#revOcc"+c).value}
  REV.manualPre={};$$("#revResults [data-manualpre]").forEach(i=>{REV.manualPre[i.dataset.manualpre]=i.value});
  revSave()}
 function revCompute(){
+ revSyncRates();
  const ch=revChar();const out={errors:[],rows:[],checks:[],segments:{A:[],B:[]}};
  if(!ch){out.errors.push("キャラクターが選択されていません");return out}
  const seq=revSeqFor(ch);out.seq=seq;
  if(!seq.length){out.errors.push("このキャラは行動サイクル（初回/ループ）がHTML内データに無いため、逆算できません（推測で補完しません）");return out}
- if(REV.rateA===REV.rateB)out.errors.push("計測Aと計測Bの行動速度が同じため、モーションと待機を分離できません（2条件の速度差が必要です）");
+ if(REV.rateA===REV.rateB)out.errors.push("2つの計測の行動速度が同じため、モーションと待機を分離できません（2条件の速度差が必要です）");
  const calc={};for(const c of["A","B"]){const cond=REV["cond"+c];calc[c]=revCondCalc(cond,cond.offset)}
  out.calc=calc;
  for(const c of["A","B"]){let r=c==="A"?REV.rateA:REV.rateB;const pts=[0].concat(calc[c].events.map(e=>e.rel));
   out.segments[c]=pts.map(t=>({from:t,rate:revRateAt(calc[c],c==="A"?REV.rateA:REV.rateB,t)}))}
  const rel={};let missing=false;
  for(const c of["A","B"]){const off=parseFloat(REV["cond"+c].offset);
-  if(REV["cond"+c].offset===""||isNaN(off)){out.errors.push("計測"+c+"の波開始時の外部タイマー値（初期値）が未入力です");missing=true}
+  if(REV["cond"+c].offset===""||isNaN(off)){out.errors.push((c==="A"?"1つ目の計測":"2つ目の計測")+"の波開始時の外部タイマー値（初期値）が未入力です");missing=true}
   rel[c]=seq.map((p,i)=>{const v=parseFloat((REV["cond"+c].feats||[])[i]);
    return isNaN(v)||REV["cond"+c].offset===""?null:r3(v-off)})}
  out.rel=rel;
@@ -3239,7 +3247,7 @@ function revCompute(){
  /* 周期チェック: 対象行動の出現間隔と、区間合計（実測）の差 */
  for(const c of["A","B"]){const key="D"+c;const tot=out.rows.reduce((s,r)=>s+(r[key]||0),0);
   if(occ[c].length>1&&tot>0){for(let k=1;k<occ[c].length;k++){const iv=r3(occ[c][k]-occ[c][k-1]);
-   out.checks.push("計測"+c+" 対象行動の出現間隔"+(k)+"回目: 実測 "+fmt(iv)+"秒 ／ 区間合計 "+fmt(tot)+"秒 ／ 差 "+fmt(iv-tot)+"秒")}}}
+   out.checks.push((c==="A"?"1つ目の計測":"2つ目の計測")+" 対象行動の出現間隔"+(k)+"回目: 実測 "+fmt(iv)+"秒 ／ 区間合計 "+fmt(tot)+"秒 ／ 差 "+fmt(iv-tot)+"秒")}}}
  /* 行動種別ごとに集約（同じ種別が複数回出る場合は平均し、内訳を残す） */
  const byType={};for(const r of out.rows){if(r.status!=="確定")continue;
   const mp=out.rows[r.motionPos];const mk=seq[r.motionPos].type;
@@ -3319,35 +3327,31 @@ function renderReverse(){
   <div><label>特徴点の位置</label><select id="revFeatPos" style="width:100%">
    <option value="start" ${REV.featPos==="start"?"selected":""}>モーション開始点</option>
    <option value="end" ${REV.featPos==="end"?"selected":""}>モーション終了点</option></select></div>
-  <div><label>計測Aの行動速度（%）</label><input type="number" id="revRateA" step="0.1" value="${REV.rateA}" style="width:100%"></div>
-  <div><label>計測Bの行動速度（%）</label><input type="number" id="revRateB" step="0.1" value="${REV.rateB}" style="width:100%"></div>
+  ${REV.pattern==="A"?`<div><label>Xの値（%）― 1つ目の計測は0%固定です</label><input type="number" id="revRateX" step="0.1" value="${REV.rateX}" style="width:100%"></div>`
+   :`<div><label>X1の値（%）― 1つ目の計測の行動速度</label><input type="number" id="revRateX1" step="0.1" value="${REV.rateX1}" style="width:100%"></div>
+  <div><label>X2の値（%）― 2つ目の計測の行動速度</label><input type="number" id="revRateX2" step="0.1" value="${REV.rateX2}" style="width:100%"></div>`}
  </div>
  <h3>動画計測値（あなたが入力します）</h3>
- <div class="grid g2">
- ${["A","B"].map(c=>`<div class="card" style="margin:0"><b>計測${c}（速度 ${c==="A"?REV.rateA:REV.rateB}%）</b>
+ <div class="mut small">表示されているのは、選んだパターン${REV.pattern}に必要な2つの計測だけです。</div>
+ ${["A","B"].map(c=>{const idx=c==="A"?0:1;const rate=c==="A"?REV.rateA:REV.rateB;
+  const title=revTitleText(c);
+  return `<div class="card"><b id="revTitle${c}">${title}</b>
    <label>波開始時の外部タイマー値（初期値）</label><input type="number" id="revOff${c}" step="0.01" value="${esc(REV["cond"+c].offset)}" style="width:100%">
    <div class="mut small">相対時刻 = 特徴点の読み取り値 − この初期値</div>
    <h3>行動速度バフの切り替え記録</h3>
    <div id="revBuff${c}">${(REV["cond"+c].buffs||[]).map(b=>revBuffRowHTML(c,b)).join("")}</div>
    <button class="small" data-badd="${c}">＋ バフ切り替えを追加</button>
    <div class="mut small">切り替わるタイマー時刻と「何%アップが1個増える／1個減る」を記録します。重なった分は合計され、上限100%です。複数件（8〜9件など）登録できます。</div>
-  </div>`).join("")}
- </div>
- <label style="margin-top:10px">特徴点のタイマー値（行動サイクルの順番どおり・各行動の最初の出現）</label>
- <div class="tblwrap"><table id="revFeatTbl"><tr><th>行動</th><th>計測Aの読み取り値</th><th>計測Bの読み取り値</th></tr>
- <tbody id="revFeatBody">${seq.map((p,i)=>`<tr><td>${esc(p.label)}</td>
-   <td><input type="number" step="0.01" data-feata="${i}" value="${esc(REV.condA.feats[i]??"")}" style="width:110px"></td>
-   <td><input type="number" step="0.01" data-featb="${i}" value="${esc(REV.condB.feats[i]??"")}" style="width:110px"></td></tr>`).join("")}</tbody></table></div>
+   <h3>特徴点のタイマー値（行動サイクルの順番どおり・各行動の最初の出現）</h3>
+   <div id="revFeat${c}">${seq.map((pp,i)=>`<div class="row" style="margin:3px 0"><span style="flex:1">${esc(pp.label)}</span><input type="number" step="0.01" data-feat${c.toLowerCase()}="${i}" value="${esc(REV["cond"+c].feats[i]??"")}" style="width:110px"></div>`).join("")}</div>
+   <label>対象行動が後続で取るタイマー値（1行に1つ）</label><textarea id="revOcc${c}">${esc(REV["cond"+c].occ)}</textarea>
+  </div>`}).join("")}
  <div class="grid g2" style="margin-top:8px">
   <div><label>同じ行動の後続時刻を使う対象行動</label><select id="revTarget" style="width:100%">${seq.map((p,i)=>`<option value="${i}" ${REV.targetPos===i?"selected":""}>${esc(p.label)}</option>`).join("")}</select></div>
   <div><label>前後待機の分割方法（時刻だけでは一意に決まらないため）</label><select id="revSplit" style="width:100%">
    <option value="current" ${REV.splitMethod==="current"?"selected":""}>現在のタイムライン値の前後比を流用する</option>
    <option value="post" ${REV.splitMethod==="post"?"selected":""}>前待機0・全て後待機にする</option>
    <option value="manual" ${REV.splitMethod==="manual"?"selected":""}>区間ごとに前待機を手入力する</option></select></div>
- </div>
- <div class="grid g2">
-  <div><label>計測A: 対象行動が後続で取るタイマー値（1行に1つ）</label><textarea id="revOccA">${esc(REV.condA.occ)}</textarea></div>
-  <div><label>計測B: 対象行動が後続で取るタイマー値（1行に1つ）</label><textarea id="revOccB">${esc(REV.condB.occ)}</textarea></div>
  </div>
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
@@ -3365,9 +3369,11 @@ function renderReverse(){
  if(scIn){scIn.oninput=()=>revRenderCharList(scIn.value);
   scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
    if(ex&&ex.name!==REV.charName){REV.charName=ex.name;REV.results=null;REV.condA.feats=[];REV.condB.feats=[];revSave();renderReverse()}else revSave()}}
- bind("#revPattern","onchange",()=>{revCollect();if(REV.pattern==="A")REV.rateA=0;revSave();renderReverse()});
- ["#revRateA","#revRateB","#revOffA","#revOffB","#revFeatPos","#revSplit","#revTarget"].forEach(id=>bind(id,"onchange",()=>{revCollect();revSave()}));
- $$("#revFeatBody input").forEach(i=>i.onchange=()=>{revCollect();revSave()});
+ bind("#revPattern","onchange",()=>{revCollect();revSave();renderReverse()});
+ ["#revOffA","#revOffB","#revFeatPos","#revSplit","#revTarget"].forEach(id=>bind(id,"onchange",()=>{revCollect();revSave()}));
+ const revRateUpd=()=>{revCollect();revSave();for(const c of["A","B"]){const t=document.querySelector("#revTitle"+c);if(t)t.textContent=revTitleText(c)}};
+ ["#revRateX","#revRateX1","#revRateX2"].forEach(id=>{bind(id,"oninput",revRateUpd);bind(id,"onchange",revRateUpd)});
+ $$("#revFeatA input, #revFeatB input").forEach(i=>i.onchange=()=>{revCollect();revSave()});
  $$("[data-badd]").forEach(b=>b.onclick=()=>{revCollect();REV["cond"+b.dataset.badd].buffs.push({time:"",rate:"",delta:"1"});revSave();renderReverse()});
  $$("[data-bdel]").forEach(b=>b.onclick=()=>{revCollect();const c=b.dataset.bdel;const row=b.closest("[data-brow]");const idx=$$("#revBuff"+c+" [data-brow]").indexOf(row);REV["cond"+c].buffs.splice(idx,1);revSave();renderReverse()});
  bind("#revCalc","onclick",()=>{revCollect();REV.results=revCompute();revSave();renderReverse();
@@ -3406,9 +3412,9 @@ function revResultsHTML(res){
  res.appliedRows=applied;
  let h="";
  if(res.errors.length)h+=`<div class="card" style="border-color:#881337"><b>不足・不整合</b><ul class="small">${res.errors.map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`;
- h+=`<h3>区間ごとの逆算結果（確定値）</h3><div class="tblwrap"><table><tr><th>区間</th><th>計測A区間(秒)</th><th>計測B区間(秒)</th><th>モーション(秒)</th><th>境界待機=後待機+次の前待機(秒)</th><th>残差(秒)</th><th>状態</th></tr>
+ h+=`<h3>区間ごとの逆算結果（確定値）</h3><div class="tblwrap"><table><tr><th>区間</th><th>1つ目の計測の区間(秒)</th><th>2つ目の計測の区間(秒)</th><th>モーション(秒)</th><th>境界待機=後待機+次の前待機(秒)</th><th>残差(秒)</th><th>状態</th></tr>
  ${res.rows.map(r=>`<tr><td>${esc(r.label)} → 次</td><td>${r.DA!=null?fmt(r.DA):"—"}</td><td>${r.DB!=null?fmt(r.DB):"—"}</td><td>${r.M!=null?fmt(r.M):"—"}</td><td>${r.B!=null?fmt(r.B):"—"}</td><td>${r.resid!=null?fmt(r.resid):"—"}</td><td>${esc(r.status)}${r.note?'<br><span class="mut">'+esc(r.note)+"</span>":""}</td></tr>`).join("")}</table></div>`;
- if(res.pre0)h+=`<div class="small" style="margin-top:6px">先頭行動の前待機（波開始からの逆算）: <b>${fmt(res.pre0.pre)}秒</b>（計測Aから ${fmt(res.pre0.fromA)}秒／計測Bから ${fmt(res.pre0.fromB)}秒／差 ${fmt(res.pre0.resid)}秒）</div>`;
+ if(res.pre0)h+=`<div class="small" style="margin-top:6px">先頭行動の前待機（波開始からの逆算）: <b>${fmt(res.pre0.pre)}秒</b>（1つ目の計測から ${fmt(res.pre0.fromA)}秒／2つ目の計測から ${fmt(res.pre0.fromB)}秒／差 ${fmt(res.pre0.resid)}秒）</div>`;
  if(REV.splitMethod==="manual")h+=`<h3>区間ごとの前待機の手入力（次の行動の前待機）</h3><div class="row">${res.rows.filter(r=>r.status==="確定").map(r=>`<label style="margin:0">区間${r.pos+1}（境界待機 ${fmt(r.B)}秒）<input type="number" step="0.01" min="0" max="${r.B}" data-manualpre="g${r.pos}" value="${esc(REV.manualPre["g"+r.pos]??"")}" style="width:80px"></label>`).join("")}</div><div class="mut small">入力後に「逆算を実行」を押し直すと反映プレビューが更新されます。</div>`;
  h+=`<h3>行動ごとの結果（反映プレビュー）</h3><div class="tblwrap"><table><tr><th>行動</th><th>前待機(秒)</th><th>モーション(秒)</th><th>後待機(秒)</th><th>前待機(%)</th><th>モーション(%)</th><th>後待機(%)</th><th>状態</th></tr>
  ${applied.map(r=>`<tr><td>${esc(r.label)}</td><td>${r.pre}</td><td>${r.motion}</td><td>${r.post}</td><td>${r.prePct}</td><td>${r.motionPct}</td><td>${r.postPct}</td><td class="small">${esc(r.status)}</td></tr>`).join("")}</table></div>
@@ -3416,7 +3422,7 @@ function revResultsHTML(res){
  <div class="row" style="margin-top:10px"><button class="primary" id="revApply">初期値に反映</button>
  <span class="mut small">押すと、このキャラの結果がタイムラインの初期値として反映されます（キャラ別保存値として保存されます）。HTMLの埋め込み初期値そのものは変更しません。「初期値に戻す」でいつでも埋め込み初期値へ戻せます。</span></div>`;
  if(res.checks.length)h+=`<h3>照合</h3><ul class="small">${res.checks.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`;
- for(const c of["A","B"]){if(res.segments[c].length)h+=`<div class="small" style="margin-top:4px">計測${c}の実効速度区間: ${res.segments[c].map(s=>"相対"+fmt(s.from)+"秒〜 "+s.rate+"%").join(" ／ ")}</div>`}
+ for(const c of["A","B"]){if(res.segments[c].length)h+=`<div class="small" style="margin-top:4px">${c==="A"?"1つ目の計測":"2つ目の計測"}の実効速度区間: ${res.segments[c].map(s=>"相対"+fmt(s.from)+"秒〜 "+s.rate+"%").join(" ／ ")}</div>`}
  return h}
 function revSampleTest(){
  /* 既知の真値（モーション2.5秒・境界待機1.5秒・速度0%/50%・バフなし）で解けるかを確認する */
