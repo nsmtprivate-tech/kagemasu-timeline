@@ -3180,7 +3180,8 @@ function revCondCalc(cond,offset){
 function revCollect(){
  const q=s=>document.querySelector(s);
  if(!$("#revChar"))return;
- REV.charName=$("#revChar").value;REV.pattern=$("#revPattern").value;
+ const sc0=$("#revCharSearch");if(sc0){const ex=DB.find(c=>c.name===sc0.value.trim());if(ex)REV.charName=ex.name}
+ REV.pattern=$("#revPattern").value;
  REV.rateA=parseFloat($("#revRateA").value)||0;REV.rateB=parseFloat($("#revRateB").value)||0;
  REV.featPos=$("#revFeatPos").value;REV.splitMethod=$("#revSplit").value;
  REV.targetPos=parseInt($("#revTarget").value)||0;
@@ -3283,6 +3284,15 @@ function revBuffRowHTML(c,b){
   <input type="number" step="0.1" data-brate value="${esc(b.rate??"")}" style="width:70px"><span class="small mut">%アップが</span>
   <select data-bdelta><option value="1" ${String(b.delta)!=="-1"?"selected":""}>1個増える</option><option value="-1" ${String(b.delta)==="-1"?"selected":""}>1個減る</option></select>
   <button class="small danger" data-bdel="${c}">削除</button></div>`}
+function revRenderCharList(q){
+ const box=$("#revCharList");if(!box)return;
+ q=String(q||"").trim();
+ if(!q||q===REV.charName){box.innerHTML="";return}
+ const hits=DB.filter(c=>c.name.includes(q)||(c.display||"").includes(q)).slice(0,30);
+ if(!hits.length){box.innerHTML='<div class="mut small">該当するキャラがありません</div>';return}
+ box.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
+ $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV.charName=b.dataset.revchar;REV.results=null;REV.condA.feats=[];REV.condB.feats=[];revSave();renderReverse()});
+}
 function renderReverse(){
  const el=$("#tab-reverse");if(!el)return;
  if(!REV.charName)REV.charName=(S.party.find(x=>!x.empty)||{}).charName||(DB[0]&&DB[0].name)||"";
@@ -3296,7 +3306,9 @@ function renderReverse(){
  <div class="mut small">目的: 動画計測値から各行動の前待機・モーション・後待機とその比を決め、タイムラインの初期値へ反映するためのタブです。特徴点の値は、あなたが動画から読み取って入力します（自動計測はしません）。キャラ情報・行動サイクルはこのHTML内のデータから読み込みます（外部サイトへは取りに行きません）。</div>
  <div class="mut small" style="margin-top:4px">計算モデル（タイムライン本体と同一）: 1行動 = 前待機×(1−速度) + モーション + 後待機×(1−速度)。モーションは速度で縮みません。行動速度の上限は100%で、<b>100%では待機時間がなくなります（待機0秒。モーションは通常どおり進みます）</b>。特徴点はモーション開始点として扱うのが基本です。時刻だけから観測できるのは「モーション」と「後待機＋次の前待機の合計」までで、前後待機の切り分けは下の分割方法で明示して決めます。</div>
  <label>キャラクター</label>
- <select id="revChar" style="width:100%">${DB.map(c=>`<option value="${esc(c.name)}" ${c.name===REV.charName?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
+ <input id="revCharSearch" style="width:100%" placeholder="キャラ名を入力して検索（200体以上から絞り込み）" value="${esc(REV.charName)}" autocomplete="off">
+ <div id="revCharList" style="margin-top:4px"></div>
+ <div class="mut small">名前の一部を入力すると候補が出ます。候補をタップすると選択されます。</div>
  ${ch?`<div class="row" style="margin-top:6px"><span class="badge auto">キャラ情報: ${esc(evidenceText(ch))}</span><span class="badge ${ch.initial||ch.loop?"auto":"unknown"}">行動サイクル: ${ch.initial||ch.loop?"HTML内データあり":"未確認（逆算不可）"}</span></div>
  <div class="small" style="margin-top:4px">初回: ${esc(ch.initial?revSeqFor(ch).slice(0,(ch.initial||[]).length).map(p=>p.name).join(" → "):"（なし）")} ／ ループ: ${esc(ch.loop?revSeqFor(ch).slice((ch.initial||[]).length).map(p=>p.name).join(" → "):"（なし）")}</div>
  ${cur?`<div class="small mut" style="margin-top:4px">現在のタイムライン値（${cur.manual?"キャラ別保存値":"埋め込み初期値"}）: ${["s1","s2","normal"].map(t=>typeName(t)+" 前"+fmt(cur.waits[t].pre)+"／モ"+fmt(cur.baseTimes[t])+"／後"+fmt(cur.waits[t].post)).join("、")}</div>`:""}
@@ -3349,7 +3361,10 @@ function renderReverse(){
  </div>`:""}
  </div>`;
  const bind=(id,ev,fn)=>{const n=document.querySelector(id);if(n)n[ev]=fn};
- bind("#revChar","onchange",()=>{revCollect();REV.results=null;REV.condA.feats=[];REV.condB.feats=[];revSave();renderReverse()});
+ const scIn=$("#revCharSearch");
+ if(scIn){scIn.oninput=()=>revRenderCharList(scIn.value);
+  scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
+   if(ex&&ex.name!==REV.charName){REV.charName=ex.name;REV.results=null;REV.condA.feats=[];REV.condB.feats=[];revSave();renderReverse()}else revSave()}}
  bind("#revPattern","onchange",()=>{revCollect();if(REV.pattern==="A")REV.rateA=0;revSave();renderReverse()});
  ["#revRateA","#revRateB","#revOffA","#revOffB","#revFeatPos","#revSplit","#revTarget"].forEach(id=>bind(id,"onchange",()=>{revCollect();revSave()}));
  $$("#revFeatBody input").forEach(i=>i.onchange=()=>{revCollect();revSave()});
