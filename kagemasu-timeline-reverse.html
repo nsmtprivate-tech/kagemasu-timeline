@@ -3098,7 +3098,8 @@ function revSeqFor(ch){
  const seq=[];(ch.initial||[]).forEach(a=>seq.push(a));(ch.loop||[]).forEach(a=>seq.push(a));
  if(!seq.length)return[];
  return seq.map((a,i)=>{const nm=a.name||(a.type==="s1"?ch.skill1&&ch.skill1.title:a.type==="s2"?ch.skill2&&ch.skill2.title:a.type==="normal"?"通常攻撃":a.type);
-  return{idx:i,type:a.type,name:nm||a.type,label:(i+1)+". "+(nm||a.type)}})}
+  const tl=({s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ",custom:"カスタム"})[a.type]||a.type;
+  return{idx:i,type:a.type,typeLabel:tl,name:nm||a.type,label:(i+1)+". "+tl+((nm&&nm!==tl)?" "+nm:"")}})}
 function revCurrentTimings(charName){
  const sl=S.party.find(x=>!x.empty&&x.charName===charName);
  if(sl){normalizeTimes(sl);return{baseTimes:JSON.parse(JSON.stringify(sl.baseTimes)),waits:JSON.parse(JSON.stringify(sl.waits)),buffOffsets:JSON.parse(JSON.stringify(sl.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(sl.weakOffsets||{})),manual:!!sl.manualTimings}}
@@ -3132,7 +3133,7 @@ function rev2Points(ch){
  for(let pos=0;pos<total;pos++){
   const si=pos<a?pos:a+(pos-a)%b;
   const cyc=pos<a?0:Math.floor((pos-a)/b)+1;
-  points.push({pos,seqIdx:si,cycle:cyc,label:(pos<a?"初回 ":cyc+"周目 ")+seq[si].name})}
+  points.push({pos,seqIdx:si,cycle:cyc,label:(pos<a?"初回 ":cyc+"周目 ")+seq[si].typeLabel+((seq[si].name&&seq[si].name!==seq[si].typeLabel)?" "+seq[si].name:"")})}
  return{seq,points}}
 function rev2BuildSlot(ch){
  const slot=slotFromChar(ch,ch.display||ch.name);
@@ -3175,8 +3176,8 @@ function rev2SimulateTriggers(slot){
  return trig}
 /* シナリオ（計測条件）の編成から、対象キャラの実効速度の推移（events）を作る */
 function rev2Profile(slots,target,includeManual){
- const events=[];const unref=[];
- const pushIv=(start,end,rate)=>{if(!(rate>0))return;events.push({rel:start,rate,delta:1});if(end!==Infinity&&end>start)events.push({rel:end,rate,delta:-1})};
+ const events=[];const unref=[];const detail=[];
+ const pushIv=(start,end,rate,name)=>{if(!(rate>0))return;events.push({rel:start,rate,delta:1});if(end!==Infinity&&end>start)events.push({rel:end,rate,delta:-1});detail.push({name:name||"",rate,start,end})};
  for(const sl of slots){
   const trig=rev2SimulateTriggers(sl);
   for(const b of(sl.autoBuffs||[])){
@@ -3185,20 +3186,20 @@ function rev2Profile(slots,target,includeManual){
    if(b.unreflected){unref.push(b.name);continue}
    const rate=buffRateAt(b);if(rate<=0)continue;
    if(b.conditionType==="wave"||b.conditionType==="fixed"||b.conditionType==="manual"||b.conditionType==="time")
-    pushIv(b.start||0,b.duration==null?Infinity:(b.start||0)+b.duration,rate);
+    pushIv(b.start||0,b.duration==null?Infinity:(b.start||0)+b.duration,rate,b.name);
    else if(b.autoTrigger==="skillEnd")
-    for(const t of(trig[b.name+"|"+(b.sourceSlot||"")]||[]))pushIv(t,b.duration==null?Infinity:t+b.duration,rate);
+    for(const t of(trig[b.name+"|"+(b.sourceSlot||"")]||[]))pushIv(t,b.duration==null?Infinity:t+b.duration,rate,b.name);
    else if(b.triggerTimes&&b.triggerTimes.length)
-    for(const t of b.triggerTimes)pushIv(t,b.duration==null?Infinity:t+b.duration,rate);
+    for(const t of b.triggerTimes)pushIv(t,b.duration==null?Infinity:t+b.duration,rate,b.name);
    else unref.push(b.name)}}
  if(includeManual){
   for(const b of(S.speedBuffs||[])){
    if(b.enabled===false||b.unreflected)continue;
    if(!targetMatches(b,target))continue;
    const rate=buffRateAt(b);if(rate<=0)continue;
-   for(const iv of buffIntervals(b))pushIv(iv.start,iv.end,rate)}}
+   for(const iv of buffIntervals(b))pushIv(iv.start,iv.end,rate,b.name)}}
  events.sort((x,y)=>x.rel-y.rel);
- return{events,unreflected:unref}}
+ return{events,unreflected:unref,detail}}
 function rev2Scenarios(ch){
  const target=rev2BuildSlot(ch);
  const m1=[target];
@@ -3207,6 +3208,9 @@ function rev2Scenarios(ch){
   if(sl.charName===ch.name&&!replaced){party.push(target);replaced=true}else party.push(sl)}
  if(!replaced)party.push(target);
  return{target,m1,m2:party}}
+function rev2DetailText(prof){
+ if(!prof.detail||!prof.detail.length)return"なし（0%）";
+ return prof.detail.slice().sort((a,b)=>a.start-b.start).map(d=>esc(d.name)+" +"+d.rate+"%（"+fmt(d.start)+"秒〜"+(d.end===Infinity?"終わりまで":fmt(d.end)+"秒")+"）").join(" ／ ")}
 function rev2ProfileText(prof){
  if(!prof.events.length)return"0%";
  const pts=[0].concat([...new Set(prof.events.map(e=>e.rel))].filter(x=>x>0)).sort((a,b)=>a-b);
@@ -3228,8 +3232,8 @@ function rev2Compute(){
  for(const[k,m]of[["m1",REV2.m1],["m2",REV2.m2]]){
   const off=parseFloat(m.offset),t1=parseFloat(m.t1),t2=parseFloat(m.t2);
   if(isNaN(off)||isNaN(t1)||isNaN(t2))missing=true;
-  rel[k]={start:isNaN(t1)||isNaN(off)?null:r3(t1-off),end:isNaN(t2)||isNaN(off)?null:r3(t2-off)}}
- if(missing){out.errors.push("入力が不足しています（波開始時のタイマー値・特徴点1のタイマー値・特徴点2のタイマー値）");return out}
+  rel[k]={start:isNaN(t1)||isNaN(off)?null:r3(off-t1),end:isNaN(t2)||isNaN(off)?null:r3(off-t2)}}
+ if(missing){out.errors.push("入力が不足しています（タイマーの初期値・特徴点1のタイマー値・特徴点2のタイマー値）");return out}
  out.rel=rel;
  const D1=rel.m1.end-rel.m1.start,D2=rel.m2.end-rel.m2.start;
  out.D={m1:r3(D1),m2:r3(D2)};
@@ -3337,11 +3341,16 @@ function renderReverse(){
  const opt=(v,cur,label)=>`<option value="${v}" ${v===cur?"selected":""}>${label||v}</option>`;
  const lvOpts=(cur,max)=>Array.from({length:max},(_,i)=>opt(i+1,cur)).join("");
  let profHtml="";
+ let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="";
  if(ch&&seq.length){
   try{const{target,m1,m2}=rev2Scenarios(ch);
    const pf1=rev2Profile(m1,target,false),pf2=rev2Profile(m2,target,true);
-   const pat=pf1.events.length===0?"A（0%にできるキャラ）":"B（0%にできないキャラ）";
-   profHtml=`<div class="small" style="margin-top:6px">計測の条件: パターン${pat}<br>計測1の行動速度: ${esc(rev2ProfileText(pf1))}<br>計測2の行動速度: ${esc(rev2ProfileText(pf2))}（現在の編成から特定）</div>`;
+   const isA=pf1.events.length===0;
+   const pat=isA?"A（0%にできるキャラ）":"B（0%にできないキャラ）";
+   cardTitle1=isA?"計測1（0%）":"計測1（X1%）";
+   cardTitle2=isA?"計測2（X%）":"計測2（X2%）";
+   profText1=rev2ProfileText(pf1);profText2=rev2ProfileText(pf2);
+   profHtml=`<div class="small" style="margin-top:6px">計測の条件: パターン${pat}<br>計測1の行動速度: ${esc(rev2ProfileText(pf1))}<br>計測1の内訳: ${rev2DetailText(pf1)}<br>計測2の行動速度: ${esc(rev2ProfileText(pf2))}（現在の編成から特定）<br>計測2の内訳: ${rev2DetailText(pf2)}</div>`;
    const un=[...new Set([...pf1.unreflected,...pf2.unreflected])];
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
@@ -3362,8 +3371,9 @@ function renderReverse(){
   <div><label>特徴点1</label><select id="revP1" style="width:100%">${points.map((p,i)=>opt(i,REV2.p1,p.label)).join("")}</select></div>
   <div><label>特徴点2</label><select id="revP2" style="width:100%">${points.map((p,i)=>opt(i,REV2.p2,p.label)).join("")}</select></div>
  </div>
- ${[["m1","計測1"],["m2","計測2"]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
-  <label>波開始時のタイマー値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
+ ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
+  <div class="small mut">行動速度: ${esc(k==="m1"?profText1:profText2)}${k==="m1"?"":"（現在の編成から特定）"}</div>
+  <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
   <label>特徴点1のタイマー値</label><input type="number" id="revT1${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].t1)}" style="width:100%">
   <label>特徴点2のタイマー値</label><input type="number" id="revT2${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].t2)}" style="width:100%">
  </div>`).join("")}
