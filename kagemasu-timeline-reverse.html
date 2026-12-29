@@ -497,7 +497,7 @@ let DB=finalizeDb(EMBEDDED_DB.slice()); let dbInfo={source:"embedded",count:DB.l
    リリ[魔人化聖女]: 救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒。
    ゼータ[主特別メニュー]: 特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒。
    シャドウ[魔人化実力者]: 特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒。
-   イータ[静謐なる乙女]: 特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒（行動速度バフ発生はモーション開始後1.64秒）、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒。
+   イータ[静謐なる乙女]: 特技1前待機2.256秒・モーション0.871秒・後待機1.213秒、特技2前待機0.533秒・モーション0.867秒・後待機2.811秒（行動速度バフ発生はモーション開始後1.64秒）、通常攻撃前待機0.079秒・モーション2.202秒・後待機2.265秒。
    その他: モーション3秒・待機合計2秒（前後1秒ずつ）。 */
 const DEFAULT_TIMING={motion:3,pre:1,post:1,buffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
 const CHAR_DEFAULT_TIMINGS=Object.freeze({
@@ -505,7 +505,7 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "ゼータ[主特別メニュー]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "シャドウ[魔人化実力者]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "イータ[静謐なる乙女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.392,pre:0,post:1.665}),s2:Object.freeze({motion:2.998,pre:0,post:2.072}),normal:Object.freeze({motion:2.066,pre:0,post:3.003}),back:Object.freeze({motion:2.066,pre:0,post:3.003}),custom:Object.freeze({motion:2.066,pre:0,post:3.003})}),buffOffsets:Object.freeze({s1:0,s2:1.64,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+ "イータ[静謐なる乙女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:0.871,pre:2.256,post:1.213}),s2:Object.freeze({motion:0.867,pre:0.533,post:2.811}),normal:Object.freeze({motion:2.202,pre:0.079,post:2.265}),back:Object.freeze({motion:2.202,pre:0.079,post:2.265}),custom:Object.freeze({motion:2.202,pre:0.079,post:2.265})}),buffOffsets:Object.freeze({s1:0,s2:1.64,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
