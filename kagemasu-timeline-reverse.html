@@ -212,15 +212,6 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <button id="resetStart" class="whiteOutline">最初にリセット</button><button id="resetActions">行動リセット</button>
  </div>
 </div>
-<div class="ctrlRow" id="dispRow">
- <span class="lbl">表示設定</span><button id="viewV">縦表示</button><button id="viewH">横表示</button>
- <button id="timeMode">残り表示</button>
- <button id="zoomIn">拡大</button><span id="zoomLabel" class="small mut"></span>
- <label style="margin:0">表示 <select id="focusSel"><option value="">5人チーム</option></select></label>
- <label style="margin:0">戦闘時間 <select id="durSel"><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></label>
- <button id="regen">自動再生成</button>
-</div>
-<div class="mut small" style="padding:0 10px 5px;background:var(--bg)">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div>
 <div class="buffRow">
  <label><input type="checkbox" id="showBuff"> バフ・デバフ表示</label>
  <span>弱点は全員共通の専用レーン（先に付いた弱点が有効・重なりは無効）</span>
@@ -236,6 +227,16 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <span style="flex:1"></span><button class="small primary" id="quickSave">保存</button>
   <button class="small" id="drawerClose">タイムラインに戻る ×</button></div>
  <nav class="tabs" id="tabs"></nav>
+ <div class="card" style="margin-top:6px"><div class="row">
+  <label style="margin:0">編成名 <input id="teamName" style="width:min(340px,70vw)"></label>
+  <button class="small" id="viewV">縦表示</button><button class="small" id="viewH">横表示</button>
+  <button class="small" id="timeMode">残り表示</button>
+  <button class="small" id="zoomIn">拡大</button><span id="zoomLabel" class="small mut"></span>
+  <label style="margin:0">表示 <select id="focusSel"><option value="">5人チーム</option></select></label>
+  <label style="margin:0">戦闘時間 <select id="durSel"><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></label>
+  <button class="small" id="regen">自動再生成</button>
+  <button class="small primary" id="goParty">キャラを変更する</button>
+ </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
  <section class="tab" id="tab-party"></section>
  <section class="tab" id="tab-reverse"></section>
  <section class="tab" id="tab-speed"></section>
@@ -1721,7 +1722,7 @@ function renderEditPage(){
 }
 function renderParty(){
  const el=$("#tab-party");
- el.innerHTML=`<div class="card"><div class="row"><label style="margin:0">編成名 <input id="teamName" style="width:min(340px,70vw)" value="${esc(S.name)}"></label></div><h2 style="margin-top:8px">編成（1〜5人）— 全キャラクターから自由選択・入替</h2>
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">編成（1〜5人）— 全キャラクターから自由選択・入替</h2>
   <div class="row"><span class="badge manual">初期表示は例示編成です。固定編成・固定対象ではありません</span>
   <span class="mut small">5枠すべて、データベースにある全キャラクター（現在 ${DB.length}件）の中から任意に選択・入替でき、「なし」を選ぶと空き枠になります（現在${partyCount()}人編成）。各スロットカードの「キャラ変更」からも検索して変更できます。</span>
   <span class="badge auto">キャラクター情報: sg-kage取得済み（${DB.length}件）</span><span class="badge auto">行動順: Altema ${ALTEMA_ORDER_COUNT}/${ALTEMA_ORDER_TOTAL}件取得済み</span><span class="badge unknown">行動順のみ未確認 ${ALTEMA_ORDER_MISSING}件</span></div>
