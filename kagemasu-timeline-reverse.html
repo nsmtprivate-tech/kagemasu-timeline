@@ -3148,8 +3148,9 @@ function rev2BuildSlotLv(ch,lv){
  const slot=slotFromChar(ch,ch.display||ch.name);
  slot.arousal=lv.arousal;
  slot.skillLv={skill:lv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:lv.ultLv};
- (slot.equip||[]).forEach(e=>{if(e)e.level=lv.itemLv});
- slot.itemLv={i1:lv.itemLv,i2:lv.itemLv};
+ if(lv.itemLv===0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
+ else{(slot.equip||[]).forEach(e=>{if(e)e.level=lv.itemLv});
+ slot.itemLv={i1:lv.itemLv,i2:lv.itemLv}}
  extractEffects(slot);
  return slot}
 function rev2BuildSlot(ch){return rev2BuildSlotLv(ch,REV2)}
@@ -3159,7 +3160,7 @@ function rev2SimulateTriggers(slot){
  const ch=DB.find(c=>c.name===slot.charName);if(!ch)return trig;
  const seq=revSeqFor(ch);if(!seq.length)return trig;
  const cur=revCurrentTimings(slot.charName);if(!cur)return trig;
- const buffs=(slot.autoBuffs||[]).filter(b=>b.enabled!==false&&!b.unreflected&&(b.targetType==="self"||b.targetType==="all"||!b.targetType));
+ const buffs=(slot.autoBuffs||[]).filter(b=>b.enabled!==false&&!b.unreflected&&(()=>{try{return targetMatches(b,slot)}catch(e){return false}})());
  const events=[];
  for(const b of buffs){
   if(b.conditionType==="wave"||b.conditionType==="fixed"){
@@ -3178,6 +3179,7 @@ function rev2SimulateTriggers(slot){
   if(type==="s1"||type==="s2"){
    for(const b of buffs){
     if(b.autoTrigger!=="skillEnd")continue;
+    if(b.sourceKind&&b.sourceKind!==type)continue;
     const key=b.name+"|"+(b.sourceSlot||"");
     (trig[key]=trig[key]||[]).push(r3(motionEnd));
     events.push({rel:motionEnd,rate:buffRateAt(b),delta:1});
@@ -3304,7 +3306,7 @@ function rev2Collect(){
  REV2.arousal=parseInt($("#revArousal").value)||0;
  REV2.skillLv=parseInt($("#revSkillLv").value)||1;
  REV2.ultLv=parseInt($("#revUltLv").value)||1;
- REV2.itemLv=parseInt($("#revItemLv").value)||1;
+ {const iv=parseInt($("#revItemLv").value);REV2.itemLv=isNaN(iv)?1:iv}
  REV2.act={};
  $$("[data-actocc]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc]=REV2.act[nd.dataset.actocc]||{m1:{},m2:{}};c.occ=parseInt(nd.value)});
  $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=nd.value});
@@ -3358,7 +3360,7 @@ function renderReverse(){
     <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
     <div><label>特技レベル</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(pp.skillLv,10)}</select></div>
     <div><label>奥義レベル</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(pp.ultLv,10)}</select></div>
-    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${lvOpts(pp.itemLv,5)}</select></div>
+    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${opt(0,pp.itemLv,"なし")}${lvOpts(pp.itemLv,5)}</select></div>
    </div></div>`).join("")}
   <div style="margin-top:8px"><label>キャラを追加</label><input id="revPartySearch" style="width:100%" placeholder="キャラ名を入力して検索" autocomplete="off"><div id="revPartyList" style="margin-top:4px"></div></div>
  </div>
@@ -3372,7 +3374,7 @@ function renderReverse(){
   <div><label>凸（覚醒段階）</label><select id="revArousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,REV2.arousal)).join("")}</select></div>
   <div><label>特技レベル</label><select id="revSkillLv" style="width:100%">${lvOpts(REV2.skillLv,10)}</select></div>
   <div><label>奥義レベル</label><select id="revUltLv" style="width:100%">${lvOpts(REV2.ultLv,10)}</select></div>
-  <div><label>魔道具レベル</label><select id="revItemLv" style="width:100%">${lvOpts(REV2.itemLv,5)}</select></div>
+  <div><label>魔道具レベル</label><select id="revItemLv" style="width:100%">${opt(0,REV2.itemLv,"なし（装備していない）")}${lvOpts(REV2.itemLv,5)}</select></div>
  </div>
  <div class="small" style="margin-top:4px">行動サイクル: ${esc(seq.map(s=>s.name).join(" → "))}</div>
  <div style="margin-top:10px"><label>パターン</label><select id="revPattern" style="width:100%">
