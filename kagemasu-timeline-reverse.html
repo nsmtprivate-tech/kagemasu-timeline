@@ -2203,10 +2203,9 @@ function renderDb(){
   const name=c.name,t=CHAR_TIMINGS[name];
   const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
   const il=t&&t.itemLevels&&t.itemLevels[0]!=null?clamp(parseInt(t.itemLevels[0])||1,1,5):1;
-  const stub={charName:name};applyDefaultTimings(stub);
-  let bt=stub.baseTimes,wt=stub.waits;
-  const mEdited=!!(t&&t.manualTimings);
-  if(mEdited){bt=t.baseTimes||bt;wt=t.waits||wt}
+  const mv=dbMotionValues(name);
+  const bt=mv.bt,wt=mv.wt;
+  const mEdited=mv.edited;
   const arOpts=[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ar?" selected":""}>${v}</option>`).join("");
   const ilOpts=[1,2,3,4,5].map(v=>`<option value="${v}"${v===il?" selected":""}>Lv${v}</option>`).join("");
   return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td><select data-dbil="${esc(name)}">${ilOpts}</select></td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
@@ -2227,7 +2226,7 @@ function renderDb(){
   const partyNames=new Set(S.party.filter(s=>s&&!s.empty).map(s=>s.charName));
   const hits=DB.filter(c=>(!q||c.name.includes(q)||(c.display||"").includes(q))
    &&(!DBF.party||partyNames.has(c.name))
-   &&(!DBF.edited||!!(CHAR_TIMINGS[c.name]&&CHAR_TIMINGS[c.name].manualTimings))
+   &&(!DBF.edited||dbMotionValues(c.name).edited)
    &&(!DBF.attr||c.attribute===DBF.attr)
    &&(!DBF.role||c.role===DBF.role));
   $("#dbBody").innerHTML=hits.map(rowFor).join("");
@@ -2242,6 +2241,13 @@ function renderDb(){
  draw();
 }
 let DBF={q:"",party:false,edited:false,attr:"",role:""};
+function dbMotionValues(name){
+ const stub={charName:name};applyDefaultTimings(stub);
+ let bt=stub.baseTimes,wt=stub.waits;const t=CHAR_TIMINGS[name];
+ if(t&&t.manualTimings){bt=t.baseTimes||bt;wt=t.waits||wt}
+ const edited=["s1","s2","normal","back","custom"].some(k=>bt[k]!==3||(wt[k]||{}).pre!==1||(wt[k]||{}).post!==1);
+ return{bt,wt,edited};
+}
 function dbSetDefault(name,kind,val){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);
