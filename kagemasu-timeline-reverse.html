@@ -181,7 +181,7 @@ video{max-width:100%;border-radius:10px;background:#000}
 #scBar #resetActionsBar{margin-left:auto;flex:0 0 auto}
 @media(max-width:600px){#scBar{flex-wrap:wrap}#scBar label[data-partwrap]{order:99}#scBar #resetActionsBar{order:100}}
 #scBar .scItem{display:inline-flex;align-items:center;gap:3px;border:1px solid #8a6d1f;border-radius:6px;padding:2px 5px}
-body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
+body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary,body.tlOnly #tab-party{display:none!important}
 body.tlOnly .ctrlRow>*{display:none!important}
 body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 .block .spd{font-weight:700}
@@ -221,6 +221,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 <section class="tab active" id="tab-tl">
  <div id="tlScroll"><div id="scrollStrip" title="スクロール専用">↕ スクロール</div><div id="tlInner"></div></div>
  <div id="tlSummary"></div>
+ <div id="tab-party" class="active"></div>
 </section>
 <div id="drawer"><div class="scrim" id="drawerScrim"></div><div class="panel">
  <div class="dHead"><b style="font-size:16px">メニュー</b><span class="mut">編成・設定・保存などの補助機能</span>
@@ -237,7 +238,6 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <button class="small" id="regen">自動再生成</button>
   <button class="small primary" id="goParty">キャラを変更する</button>
  </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
- <section class="tab" id="tab-party"></section>
  <section class="tab" id="tab-reverse"></section>
  <section class="tab" id="tab-speed"></section>
  <section class="tab" id="tab-weak"></section>
@@ -3470,7 +3470,7 @@ function rev2ResultsHTML(res){
  return h}
 
 /* ============ 初期化 ============ */
-const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["reverse","モーション比・逆算"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
+const TABS=[["tl","タイムライン"],["reverse","モーション比・逆算"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
 function switchTab(id){
  const drawer=$("#drawer");
  if(id==="tl"){if(drawer)drawer.classList.remove("open");
@@ -3519,12 +3519,12 @@ function init(){
  const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
  $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};
  $("#regen").onclick=()=>{recompute();toast("自動再生成しました（手動固定は保持）")};
- const gp=$("#goParty");if(gp)gp.onclick=()=>switchTab("party");
+ const gp=$("#goParty");if(gp)gp.onclick=()=>{const d=$("#drawer");if(d)d.classList.remove("open")};
  const fsel=$("#focusSel");if(fsel)fsel.onchange=e=>{S.focus=e.target.value===""?null:parseInt(e.target.value);recompute()};
  const dsel=$("#durSel");if(dsel)dsel.onchange=e=>{S.duration=parseInt(e.target.value);recompute()};
  $("#quickSave").onclick=()=>{const sv=loadSaves();sv[uid("save")]={name:S.name,updated:new Date().toLocaleString("ja-JP"),state:serialize()};
    localStorage.setItem(LS_SAVES,JSON.stringify(sv));toast("保存しました")};
- switchTab("tl");recompute();
+ switchTab("tl");recompute();renderParty();
  loadEmbeddedBin(); /* 埋め込み212キャラを復号（fetch不要）。更新はメニューから取込/再取得 */
 }
 if(typeof document!=="undefined"&&document.getElementById("tabs"))init();
