@@ -2202,13 +2202,16 @@ function renderDb(){
  const rowFor=c=>{
   const name=c.name,t=CHAR_TIMINGS[name];
   const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
-  const il=t&&t.itemLevels&&t.itemLevels[0]!=null?clamp(parseInt(t.itemLevels[0])||1,1,5):1;
   const mv=dbMotionValues(name);
   const bt=mv.bt,wt=mv.wt;
   const mEdited=mv.edited;
   const arOpts=[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ar?" selected":""}>${v}</option>`).join("");
-  const ilOpts=[1,2,3,4,5].map(v=>`<option value="${v}"${v===il?" selected":""}>Lv${v}</option>`).join("");
-  return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td><select data-dbil="${esc(name)}">${ilOpts}</select></td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
+  const items=[];
+  if(c.item1&&c.item1.title)items.push({title:c.item1.title,kind:"専用",idx:0});
+  if(c.item2&&c.item2.title)items.push({title:c.item2.title,kind:"SS+",idx:1});
+  const ilAt=idx=>t&&t.itemLevels&&t.itemLevels[idx]!=null?clamp(parseInt(t.itemLevels[idx])||1,1,5):1;
+  const ilCell=items.length?items.map(it=>`<div>${esc(it.title)}（${it.kind}） <select data-dbil="${esc(name)}" data-idx="${it.idx}">${[1,2,3,4,5].map(v=>`<option value="${v}"${v===ilAt(it.idx)?" selected":""}>Lv${v}</option>`).join("")}</select></div>`).join(""):"―";
+  return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td>${ilCell}</td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
  const attrs=[...new Set(DB.map(c=>c.attribute).filter(Boolean))];
  const roles=[...new Set(DB.map(c=>c.role).filter(Boolean))];
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">全キャラ デフォルト一覧（${DB.length}件）</h2>
@@ -2231,7 +2234,7 @@ function renderDb(){
    &&(!DBF.role||c.role===DBF.role));
   $("#dbBody").innerHTML=hits.map(rowFor).join("");
   $$("#dbBody [data-dbar]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbar,"ar",parseInt(s.value)));
-  $$("#dbBody [data-dbil]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbil,"il",parseInt(s.value)))};
+  $$("#dbBody [data-dbil]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbil,"il",parseInt(s.value),parseInt(s.dataset.idx||"0")))};
  $("#dbSearch").value=DBF.q;
  $("#dbSearch").oninput=draw;
  $("#dbPartyOnly").onchange=e=>{DBF.party=e.target.checked;draw()};
@@ -2248,11 +2251,11 @@ function dbMotionValues(name){
  const edited=["s1","s2","normal","back","custom"].some(k=>bt[k]!==3||(wt[k]||{}).pre!==1||(wt[k]||{}).post!==1);
  return{bt,wt,edited};
 }
-function dbSetDefault(name,kind,val){
+function dbSetDefault(name,kind,val,idx){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);
   t=CHAR_TIMINGS[name]={manualTimings:false,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),buffOffsets:JSON.parse(JSON.stringify(stub.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
- if(kind==="ar")t.arousal=clamp(val||0,0,5);else t.itemLevels=[clamp(val||1,1,5),clamp(val||1,1,5)];
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(val||1,1,5);t.itemLevels=arr}
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
