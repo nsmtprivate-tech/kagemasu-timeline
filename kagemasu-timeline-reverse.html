@@ -3087,7 +3087,7 @@ function renderTest(){
    数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
    行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
 const LS_REV2="kagemasuTL.reverseCalc.v2";
-function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",p1:0,p2:1,m1:{offset:"",t1:"",t2:""},m2:{offset:"",t1:"",t2:""},results:null}}
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",sel:{},m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
@@ -3135,6 +3135,15 @@ function rev2Points(ch){
   const cyc=pos<a?0:Math.floor((pos-a)/b)+1;
   points.push({pos,seqIdx:si,cycle:cyc,label:(pos<a?"初回 ":cyc+"周目 ")+seq[si].typeLabel+((seq[si].name&&seq[si].name!==seq[si].typeLabel)?" "+seq[si].name:"")})}
  return{seq,points}}
+function rev2Types(seq){const seen=[],set=new Set();for(const a of seq){if(!set.has(a.type)){set.add(a.type);seen.push(a.type)}}return seen}
+function rev2TypeLabel(t){return({s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ",custom:"カスタム"})[t]||t}
+function rev2SelPos(points,seq,ty){
+ const cands=points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1);
+ if(!cands.length)return null;
+ const sel=REV2.sel?REV2.sel[ty]:null;
+ const f=cands.find(pt=>pt.pos===sel);
+ return f?f.pos:cands[0].pos}
+function rev2NeededPoints(points,seq){const set=new Set();for(const ty of rev2Types(seq)){const pos=rev2SelPos(points,seq,ty);if(pos!=null){set.add(pos);set.add(pos+1)}}return[...set].sort((a,b)=>a-b)}
 function rev2BuildSlot(ch){
  const slot=slotFromChar(ch,ch.display||ch.name);
  slot.arousal=REV2.arousal;
@@ -3217,89 +3226,60 @@ function rev2ProfileText(prof){
  const pts=[0].concat([...new Set(prof.events.map(e=>e.rel))].filter(x=>x>0)).sort((a,b)=>a-b);
  return pts.map(t=>{const r=revRateAt(prof,0,t);return (t===0?"":fmt(t)+"秒〜 ")+"+"+r+"%"}).join(" ／ ")}
 function rev2Compute(){
- const ch=rev2Char();const out={errors:[],unreflected:[]};
+ const ch=rev2Char();const out={errors:[],unreflected:[],byType:{},spans:[]};
  if(!ch){out.errors.push("キャラクターが選択されていません");return out}
  const{seq,points}=rev2Points(ch);out.seq=seq;out.points=points;
  if(!seq.length){out.errors.push("このキャラは行動サイクル（初回/ループ）がHTML内データに無いため、逆算できません（推測で補完しません）");return out}
- const p1=points[REV2.p1],p2=points[REV2.p2];
- if(!p1||!p2||p2.pos<=p1.pos){out.errors.push("特徴点1と特徴点2は、特徴点1が先、特徴点2が後になるように選んでください");return out}
- out.p1=p1;out.p2=p2;
  const{pf1:prof1,pf2:prof2}=rev2Profiles(ch);
  out.prof1=prof1;out.prof2=prof2;
  out.unreflected=[...new Set([...prof1.unreflected,...prof2.unreflected])];
  out.pattern=REV2.pattern==="B"?"B":"A";
- const rel={};let missing=false;
- for(const[k,m]of[["m1",REV2.m1],["m2",REV2.m2]]){
-  const off=parseFloat(m.offset),t1=parseFloat(m.t1),t2=parseFloat(m.t2);
-  if(isNaN(off)||isNaN(t1)||isNaN(t2))missing=true;
-  rel[k]={start:isNaN(t1)||isNaN(off)?null:r3(off-t1),end:isNaN(t2)||isNaN(off)?null:r3(off-t2)}}
- if(missing){out.errors.push("入力が不足しています（タイマーの初期値・特徴点1のタイマー値・特徴点2のタイマー値）");return out}
- out.rel=rel;
- const D1=rel.m1.end-rel.m1.start,D2=rel.m2.end-rel.m2.start;
- out.D={m1:r3(D1),m2:r3(D2)};
- const profEq=(a,b)=>a.length===b.length&&a.every((s,i)=>Math.abs(s.rel-b[i].rel)<1e-9&&s.rate===b[i].rate&&s.delta===b[i].delta);
+ const profEq=(a,b)=>a.length===b.length&&a.every((x,i)=>Math.abs(x.rel-b[i].rel)<1e-9&&x.rate===b[i].rate&&x.delta===b[i].delta);
  if(profEq(prof1.events,prof2.events)){out.errors.push("2つの計測の行動速度が同じです");return out}
- /* 区間の構成（特徴点1→特徴点2に含まれる行動）と、現在の初期値での内訳 */
+ const types=rev2Types(seq);
+ const need=rev2NeededPoints(points,seq);
+ const rel={m1:{},m2:{}};let missing=false;
+ for(const k of["m1","m2"]){const m=REV2[k]||{offset:"",times:{}};const off=parseFloat(m.offset);if(isNaN(off))missing=true;
+  for(const pos of need){const v=parseFloat((m.times||{})[pos]);if(isNaN(v)||isNaN(off))missing=true;else rel[k][pos]=r3(off-v)}}
+ if(missing){out.errors.push("入力が不足しています（タイマーの初期値と、選んだ特徴点すべてのタイマー値）");return out}
+ out.rel=rel;
  const cur=revCurrentTimings(ch.name);out.cur=cur;
- const aLen=(ch.initial||[]).length,loopLen=(ch.loop||[]).length,n=seq.length;
- const spanPos=[];
- for(let pos=p1.pos;pos<p2.pos;pos++)spanPos.push(pos<aLen?pos:aLen+(pos-aLen)%loopLen);
- out.spanPos=spanPos;
+ const n=seq.length;
  const curM=si=>cur.baseTimes[seq[si].type]??3;
  const curB=si=>{const t=seq[si].type,nt=seq[(si+1)%n].type;return(cur.waits[t]?cur.waits[t].post:1)+(cur.waits[nt]?cur.waits[nt].pre:1)};
- let sumMcur=0,sumBcur=0;for(const si of spanPos){sumMcur+=curM(si);sumBcur+=curB(si)}
- out.sumCur={M:r3(sumMcur),B:r3(sumBcur)};
- const spanDur=(prof,startAbs,totalM,totalB)=>{
-  let t=startAbs,total=0;
-  for(const si of spanPos){
-   const m=sumMcur>0?totalM*(curM(si)/sumMcur):totalM/spanPos.length;
-   t+=m;total+=m;
-   const b=sumBcur>0?totalB*(curB(si)/sumBcur):0;
-   const w=revConsumeWait(b,t,prof,0);t+=w;total+=w}
-  return total};
- /* ΣB を走査し、計測1に合う ΣM を固定点で求め、計測2との残差で判定する */
- let best=null;
- const solve=(totalB)=>{
-  let m=sumMcur;
-  for(let it=0;it<4;it++){const pred=spanDur(prof1,rel.m1.start,m,totalB);m=m+(D1-pred)}
-  if(m<-0.01)return null;
-  const pred2=spanDur(prof2,rel.m2.start,m,totalB);
-  return{m,resid:pred2-D2}};
- for(let step=0.5;step>=0.03125;step/=2){
-  const from=best?Math.max(0,best.B-step*2):0,to=best?best.B+step*2:400;
-  for(let b=from;b<=to+1e-9;b+=step){
-   const s=solve(b);if(!s)continue;
-   if(!best||Math.abs(s.resid)<Math.abs(best.resid))best={B:b,M:s.m,resid:s.resid}}}
- if(!best||best.M<-0.01||Math.abs(best.resid)>0.2){
-  out.errors.push("2条件の式が両立しません（計測値か、アプリが特定した行動速度が実測と合っていません）");
-  if(best)out.totals={M:r3(Math.max(0,best.M)),B:r3(best.B),resid:r3(best.resid),inconsistent:true};
-  return out}
- out.totals={M:r3(best.M),B:r3(best.B),resid:r3(best.resid)};
- /* 区間内の行動ごとの値（合計を現在の内訳の割合で振り分けたもの。区間が行動1つだけならその行動の確定値） */
- const perPos=spanPos.map(si=>({seqIdx:si,type:seq[si].type,label:seq[si].label,
-  M:r3(sumMcur>0?best.M*(curM(si)/sumMcur):best.M/spanPos.length),
-  B:r3(sumBcur>0?best.B*(curB(si)/sumBcur):0)}));
- out.perPos=perPos;
- /* 行動種別ごとに集約し、前後待機へ分割する（分割は現在の初期値の前後比） */
- const byType={};
- for(const pp of perPos){
-  const nt=seq[(pp.seqIdx+1)%n].type;
-  const cPost=cur.waits[pp.type]?cur.waits[pp.type].post:1;
-  const cPreN=cur.waits[nt]?cur.waits[nt].pre:1;
-  const tot=cPost+cPreN;
-  const post=tot>0?pp.B*(cPost/tot):pp.B/2,preNext=pp.B-post;
-  const e=byType[pp.type]=byType[pp.type]||{M:[],post:[],pre:[]};
-  e.M.push(pp.M);e.post.push(r3(post));
-  const en=byType[nt]=byType[nt]||{M:[],post:[],pre:[]};
-  en.pre.push(r3(preNext))}
- out.byType={};
- for(const[t,e]of Object.entries(byType)){
-  const avg=a=>a.length?r3(a.reduce((x,y)=>x+y,0)/a.length):null;
-  out.byType[t]={M:avg(e.M),pre:avg(e.pre),post:avg(e.post)}}
+ const spanStart=(prof,relMap,pos)=>{
+  if(relMap[pos]!=null)return relMap[pos];
+  let t=0;for(let q=0;q<pos;q++){const si=points[q].seqIdx;t+=curM(si);t+=revConsumeWait(curB(si),t,prof,0)}return t};
+ const impliedM=(prof,start,D,B)=>{let m=D;for(let it=0;it<5;it++){m=D-revConsumeWait(B,start+m,prof,0)}return m};
+ let anySolved=false;
+ for(const ty of types){
+  const pos=rev2SelPos(points,seq,ty);if(pos==null)continue;
+  const pA=points[pos],pB=points[pos+1];
+  const D1=rel.m1[pos+1]-rel.m1[pos],D2=rel.m2[pos+1]-rel.m2[pos];
+  if(!(D1>0)||!(D2>0)){out.errors.push(rev2TypeLabel(ty)+": タイマー値の前後が逆になっています");continue}
+  const s1=spanStart(prof1,rel.m1,pos),s2=spanStart(prof2,rel.m2,pos);
+  let best=null;
+  for(let step=0.5;step>=0.03125;step/=2){
+   const from=best?Math.max(0,best.B-step*2):0,to=best?best.B+step*2:Math.min(D1,D2);
+   for(let b=from;b<=to+1e-9;b+=step){
+    const m1=impliedM(prof1,s1,D1,b),m2=impliedM(prof2,s2,D2,b);
+    if(m1<-0.01||m2<-0.01)continue;
+    const d=Math.abs(m1-m2);
+    if(!best||d<best.d)best={B:b,M:(m1+m2)/2,d}}}
+  if(!best||best.d>0.2){out.errors.push(rev2TypeLabel(ty)+": 2条件の式が両立しません（計測値か、アプリが特定した行動速度が実測と合っていません）");continue}
+  const M=best.M,B=best.B;
+  const si=seq[pA.seqIdx],nt=seq[(pA.seqIdx+1)%n].type;
+  const cPost=cur.waits[ty]?cur.waits[ty].post:1,cPreN=cur.waits[nt]?cur.waits[nt].pre:1,tot=cPost+cPreN;
+  const post=tot>0?B*(cPost/tot):B/2,preNext=B-post;
+  const e=out.byType[ty]=out.byType[ty]||{};e.M=r3(M);e.post=r3(post);e.solved=true;
+  const en=out.byType[nt]=out.byType[nt]||{};en.pre=r3(preNext);
+  out.spans.push({type:ty,label:pA.label+" → "+pB.label,D1:r3(D1),D2:r3(D2),M:r3(M),B:r3(B),resid:r3(best.d)});
+  anySolved=true}
+ out.ok=anySolved&&out.errors.length===0;
  return out}
 function rev2Apply(){
  const ch=rev2Char();if(!ch)return;
- const res=REV2.results;if(!res||!res.totals||res.totals.inconsistent){toast("先に逆算を実行してください");return}
+ const res=REV2.results;if(!res||!res.ok){toast("先に逆算を実行してください");return}
  const cur=revCurrentTimings(ch.name)||{baseTimes:{s1:3,s2:3,normal:3,back:3,custom:3},waits:{s1:{pre:1,post:1},s2:{pre:1,post:1},normal:{pre:1,post:1},back:{pre:1,post:1},custom:{pre:1,post:1}},buffOffsets:{},weakOffsets:{}};
  const baseTimes=JSON.parse(JSON.stringify(cur.baseTimes)),waits=JSON.parse(JSON.stringify(cur.waits));
  for(const[type,agg]of Object.entries(res.byType||{})){
@@ -3321,10 +3301,10 @@ function rev2Collect(){
  REV2.skillLv=parseInt($("#revSkillLv").value)||1;
  REV2.ultLv=parseInt($("#revUltLv").value)||1;
  REV2.itemLv=parseInt($("#revItemLv").value)||1;
- REV2.p1=parseInt($("#revP1").value)||0;
- REV2.p2=parseInt($("#revP2").value)||0;
+ REV2.sel={};$$("[data-revsel]").forEach(nd=>{REV2.sel[nd.dataset.revsel]=parseInt(nd.value)});
  for(const k of["m1","m2"]){const K=k.toUpperCase();
-  REV2[k].offset=$("#revOff"+K).value;REV2[k].t1=$("#revT1"+K).value;REV2[k].t2=$("#revT2"+K).value}
+  REV2[k].offset=$("#revOff"+K).value;REV2[k].times={};
+  $$("[data-revtime='"+k+"']").forEach(nd=>{REV2[k].times[nd.dataset.pos]=nd.value})}
  rev2Save()}
 function rev2RenderCharList(filter){
  const list=$("#revCharList");if(!list)return;
@@ -3332,8 +3312,7 @@ function rev2RenderCharList(filter){
  if(!q){list.innerHTML="";return}
  const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
  list.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
- $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;
-  const{points}=rev2Points(rev2Char());REV2.p1=0;REV2.p2=points.length>1?1:0;rev2Save();renderReverse()})}
+ $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
 function renderReverse(){
  const el=$("#tab-reverse");if(!el)return;
  const ch=rev2Char();
@@ -3357,7 +3336,7 @@ function renderReverse(){
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">モーション比・逆算</h2>
- <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリがキャラと編成のデータから特定します（入力欄はありません）。特徴点はモーション開始点です。</div>
+ <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリがキャラ自身のデータから特定します（入力欄はありません）。特徴点はモーション開始点です。</div>
  <label>キャラクター</label>
  <input id="revCharSearch" style="width:100%" placeholder="キャラ名を入力して検索" value="${esc(REV2.charName)}" autocomplete="off">
  <div id="revCharList" style="margin-top:4px"></div>
@@ -3373,15 +3352,13 @@ function renderReverse(){
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
  </select></div>
  ${profHtml}
- <div class="grid g2" style="margin-top:8px">
-  <div><label>特徴点1</label><select id="revP1" style="width:100%">${points.map((p,i)=>opt(i,REV2.p1,p.label)).join("")}</select></div>
-  <div><label>特徴点2</label><select id="revP2" style="width:100%">${points.map((p,i)=>opt(i,REV2.p2,p.label)).join("")}</select></div>
+ <div style="margin-top:10px"><label>特徴点（行動ごとに、その行動の開始点と、次の行動の開始点の2点で挟みます）</label>
+ ${rev2Types(seq).map(ty=>{const selPos=rev2SelPos(points,seq,ty);return `<div class="row" style="align-items:center;gap:8px;margin-top:4px"><span style="min-width:5em">${esc(rev2TypeLabel(ty))}</span><select data-revsel="${ty}" style="flex:1">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1).map(pt=>opt(pt.pos,selPos,pt.label+" → "+points[pt.pos+1].label)).join("")}</select></div>`}).join("")}
  </div>
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
   <div class="small mut">行動速度: ${esc(k==="m1"?profText1:profText2)}</div>
   <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
-  <label>特徴点1のタイマー値</label><input type="number" id="revT1${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].t1)}" style="width:100%">
-  <label>特徴点2のタイマー値</label><input type="number" id="revT2${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].t2)}" style="width:100%">
+  ${rev2NeededPoints(points,seq).map(pos=>`<label>${esc(points[pos].label)} のタイマー値</label><input type="number" data-revtime="${k}" data-pos="${pos}" step="0.01" value="${esc((REV2[k].times||{})[pos]??"")}" style="width:100%">`).join("")}
  </div>`).join("")}
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
@@ -3393,9 +3370,11 @@ function renderReverse(){
  const scIn=$("#revCharSearch");
  if(scIn){scIn.oninput=()=>rev2RenderCharList(scIn.value);
   scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
-   if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;const{points}=rev2Points(ex);REV2.p1=0;REV2.p2=points.length>1?1:0;rev2Save();renderReverse()}else rev2Save()}}
- ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv","#revP1","#revP2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
- ["#revOffM1","#revT1M1","#revT2M1","#revOffM2","#revT1M2","#revT2M2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
+   if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
+ ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
+ $$("[data-revsel]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
+ ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
+ $$("[data-revtime]").forEach(nd=>nd.onchange=()=>{rev2Collect();rev2Save()});
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
  const ap=$("#revApply");if(ap)ap.onclick=()=>rev2Apply()}
@@ -3403,22 +3382,18 @@ function rev2ResultsHTML(res){
  let h="";
  if(res.errors&&res.errors.length)h+=`<div class="card" style="border-color:#a33"><b>不足・エラー</b><ul>${res.errors.map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`;
  if(res.unreflected&&res.unreflected.length)h+=`<div class="small mut" style="margin-top:4px">発生タイミング不明の効果: ${esc(res.unreflected.join("、"))}（計算に計上できないため、行動速度X=0として計算しています）</div>`;
- if(res.totals){
-  h+=`<div class="card"><b>逆算結果</b>
-  <div class="small">区間: ${esc(res.p1.label)} → ${esc(res.p2.label)}</div>
-  <div class="small">区間の長さ: 計測1 ${fmt(res.D.m1)}秒 ／ 計測2 ${fmt(res.D.m2)}秒</div>
-  <div class="small">モーション合計: <b>${fmt(res.totals.M)}秒</b> ／ 待機合計: <b>${fmt(res.totals.B)}秒</b> ／ 残差: ${fmt(res.totals.resid)}秒${res.totals.inconsistent?"（両立していません）":""}</div>
-  ${res.perPos?`<h3>区間内の行動</h3>
-  <div class="tblwrap"><table><tr><th>行動</th><th>モーション(秒)</th><th>待機=後待機+次の前待機(秒)</th></tr>
-  ${res.perPos.map(pp=>`<tr><td>${esc(pp.label)}</td><td>${fmt(pp.M)}</td><td>${fmt(pp.B)}</td></tr>`).join("")}</table></div>
-  <div class="mut small">区間が複数の行動を含む場合、行動ごとの値は合計を現在の初期値の内訳の割合で振り分けたものです。前待機と後待機の分割も現在の初期値の前後比です。</div>
+ if(res.spans&&res.spans.length){
+  h+=`<div class="card"><b>逆算結果（行動ごと）</b>
+  <div class="tblwrap"><table><tr><th>行動</th><th>区間</th><th>モーション(秒)</th><th>待機=後待機+次の前待機(秒)</th><th>残差(秒)</th></tr>
+  ${res.spans.map(sp=>`<tr><td>${esc(rev2TypeLabel(sp.type))}</td><td>${esc(sp.label)}</td><td>${fmt(sp.M)}</td><td>${fmt(sp.B)}</td><td>${fmt(sp.resid)}</td></tr>`).join("")}</table></div>
+  <div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>
   <h3>初期値への登録内容</h3>
   <div class="tblwrap"><table><tr><th>行動</th><th>前待機(秒)</th><th>モーション(秒)</th><th>後待機(秒)</th></tr>
-  ${Object.entries(res.byType).map(([t,agg])=>`<tr><td>${esc(({s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ",custom:"カスタム"})[t]||t)}</td><td>${agg.pre==null?"—":fmt(agg.pre)}</td><td>${agg.M==null?"—":fmt(agg.M)}</td><td>${agg.post==null?"—":fmt(agg.post)}</td></tr>`).join("")}</table></div>
-  `:""}
-  ${res.totals.inconsistent?"":'<button class="primary" id="revApply" style="margin-top:8px">初期値に反映</button>'}
+  ${Object.entries(res.byType).map(([t,agg])=>`<tr><td>${esc(rev2TypeLabel(t))}</td><td>${agg.pre==null?"—":fmt(agg.pre)}</td><td>${agg.M==null?"—":fmt(agg.M)}</td><td>${agg.post==null?"—":fmt(agg.post)}</td></tr>`).join("")}</table></div>
+  ${res.ok?'<button class="primary" id="revApply" style="margin-top:8px">初期値に反映</button>':""}
   </div>`}
  return h}
+
 /* ============ 初期化 ============ */
 const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["reverse","モーション比・逆算"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
 function switchTab(id){
