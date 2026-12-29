@@ -2251,6 +2251,7 @@ function dbSetDefault(name,kind,val){
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
  recompute();
+ renderParty();
  renderDb();
 }
 /* ============ 保存・読込 ============ */
