@@ -2210,18 +2210,38 @@ function renderDb(){
   const arOpts=[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ar?" selected":""}>${v}</option>`).join("");
   const ilOpts=[1,2,3,4,5].map(v=>`<option value="${v}"${v===il?" selected":""}>Lv${v}</option>`).join("");
   return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td><select data-dbil="${esc(name)}">${ilOpts}</select></td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
+ const attrs=[...new Set(DB.map(c=>c.attribute).filter(Boolean))];
+ const roles=[...new Set(DB.map(c=>c.role).filter(Boolean))];
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">全キャラ デフォルト一覧（${DB.length}件）</h2>
  <div class="row"><input id="dbSearch" placeholder="キャラ名で検索" style="flex:1;min-width:160px"></div>
+ <div class="row" style="margin-top:6px">
+  <label style="margin:0"><input type="checkbox" id="dbPartyOnly" ${DBF.party?"checked":""}> 編成中のキャラのみ</label>
+  <label style="margin:0"><input type="checkbox" id="dbEditedOnly" ${DBF.edited?"checked":""}> モーションを編集したキャラのみ</label>
+  <label style="margin:0">属性 <select id="dbAttr"><option value="">すべて</option>${attrs.map(a=>`<option value="${esc(a)}"${DBF.attr===a?" selected":""}>${esc(a)}</option>`).join("")}</select></label>
+  <label style="margin:0">ロール <select id="dbRole"><option value="">すべて</option>${roles.map(r=>`<option value="${esc(r)}"${DBF.role===r?" selected":""}>${esc(r)}</option>`).join("")}</select></label>
+ </div>
  <div class="mut small" style="margin-top:6px">覚醒Lvと魔道具Lvは、キャラを編成に入れたときの初期値として登録されます。モーションは「前待機 / モーション / 後待機（秒）」です。</div>
  <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>状態</th></tr></thead>
  <tbody id="dbBody"></tbody></table></div></div>`;
- const draw=()=>{const q=$("#dbSearch").value.trim();
-  const hits=DB.filter(c=>!q||c.name.includes(q)||(c.display||"").includes(q));
+ const draw=()=>{const q=$("#dbSearch").value.trim();DBF.q=q;
+  const partyNames=new Set(S.party.filter(s=>s&&!s.empty).map(s=>s.charName));
+  const hits=DB.filter(c=>(!q||c.name.includes(q)||(c.display||"").includes(q))
+   &&(!DBF.party||partyNames.has(c.name))
+   &&(!DBF.edited||!!(CHAR_TIMINGS[c.name]&&CHAR_TIMINGS[c.name].manualTimings))
+   &&(!DBF.attr||c.attribute===DBF.attr)
+   &&(!DBF.role||c.role===DBF.role));
   $("#dbBody").innerHTML=hits.map(rowFor).join("");
   $$("#dbBody [data-dbar]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbar,"ar",parseInt(s.value)));
   $$("#dbBody [data-dbil]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbil,"il",parseInt(s.value)))};
- $("#dbSearch").oninput=draw;draw();
+ $("#dbSearch").value=DBF.q;
+ $("#dbSearch").oninput=draw;
+ $("#dbPartyOnly").onchange=e=>{DBF.party=e.target.checked;draw()};
+ $("#dbEditedOnly").onchange=e=>{DBF.edited=e.target.checked;draw()};
+ $("#dbAttr").onchange=e=>{DBF.attr=e.target.value;draw()};
+ $("#dbRole").onchange=e=>{DBF.role=e.target.value;draw()};
+ draw();
 }
+let DBF={q:"",party:false,edited:false,attr:"",role:""};
 function dbSetDefault(name,kind,val){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);
