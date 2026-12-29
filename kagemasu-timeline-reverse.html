@@ -3330,7 +3330,7 @@ function renderReverse(){
  const opt=(v,cur,label)=>`<option value="${v}" ${v===cur?"selected":""}>${label||v}</option>`;
  const lvOpts=(cur,max)=>Array.from({length:max},(_,i)=>opt(i+1,cur)).join("");
  let profHtml="";
- let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="";
+ let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="",detailText1="なし（0%）",detailText2="なし（0%）";
  if(ch){
   try{
    const{pf1,pf2}=rev2Profiles(ch);
@@ -3339,11 +3339,24 @@ function renderReverse(){
    cardTitle1=isA?"計測1（0%）":"計測1（X1%）";
    cardTitle2=isA?"計測2（X%）":"計測2（X2%）";
    profText1=rev2ProfileText(pf1);profText2=rev2ProfileText(pf2);
+   detailText1=rev2DetailText(pf1);detailText2=rev2DetailText(pf2);
    var unkNames=[...new Set([...(pf1.unknown||[]),...(pf2.unknown||[])])];
-   profHtml=`<div style="font-size:1.3em;font-weight:bold;margin:12px 0 2px">パターン${pat}</div><div class="small">計測1の行動速度: ${esc(rev2ProfileText(pf1))}<br>計測1の内訳: ${rev2DetailText(pf1)}<br>計測2の行動速度: ${esc(rev2ProfileText(pf2))}<br>計測2の内訳: ${rev2DetailText(pf2)}${unkNames.length?`<br>発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）`:""}</div>`;
+   profHtml=`<div style="font-size:1.3em;font-weight:bold;margin:12px 0 2px">パターン${pat}</div>${unkNames.length?`<div class="small">発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）</div>`:""}`;
    const un=[...new Set([...pf1.unreflected,...pf2.unreflected])];
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
+ const partyBlock=` <div style="margin-top:10px;border-top:1px solid #999;padding-top:8px"><b>計測に使った編成（他のキャラ）</b>
+  <div class="small mut" style="margin-top:2px">単体のときは選ばなくてよいです。2体以上のときは、計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
+  ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
+   <div class="grid g2" style="margin-top:4px">
+    <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
+    <div><label>特技レベル</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(pp.skillLv,10)}</select></div>
+    <div><label>奥義レベル</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(pp.ultLv,10)}</select></div>
+    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${lvOpts(pp.itemLv,5)}</select></div>
+   </div></div>`).join("")}
+  <div style="margin-top:8px"><label>キャラを追加</label><input id="revPartySearch" style="width:100%" placeholder="キャラ名を入力して検索" autocomplete="off"><div id="revPartyList" style="margin-top:4px"></div></div>
+ </div>
+`;
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">モーション比・逆算</h2>
  <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリが、選んだキャラと「計測に使った編成」のデータから特定します（%の入力欄はありません）。特徴点はモーション開始点です。</div>
  <label>キャラクター</label>
@@ -3361,21 +3374,10 @@ function renderReverse(){
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
  </select></div>
  ${profHtml}
- <div class="card"><b>計測に使った編成（他のキャラ）</b>
-  <div class="small mut" style="margin-top:2px">単体のときは選ばなくてよいです。2体以上のときは、計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
-  ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
-   <div class="grid g2" style="margin-top:4px">
-    <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
-    <div><label>特技レベル</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(pp.skillLv,10)}</select></div>
-    <div><label>奥義レベル</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(pp.ultLv,10)}</select></div>
-    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${lvOpts(pp.itemLv,5)}</select></div>
-   </div></div>`).join("")}
-  <div style="margin-top:8px"><label>キャラを追加</label><input id="revPartySearch" style="width:100%" placeholder="キャラ名を入力して検索" autocomplete="off"><div id="revPartyList" style="margin-top:4px"></div></div>
- </div>
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
-  <div class="small mut">行動速度: ${esc(k==="m1"?profText1:profText2)}</div>
+  <div class="small">行動速度: ${esc(k==="m1"?profText1:profText2)}<br>内訳: ${k==="m1"?detailText1:detailText2}</div>
   <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
-
+  ${k==="m2"?partyBlock:""}
  </div>`).join("")}
  ${["s1","s2","normal"].map(ty=>{const pos=rev2SelPos(points,seq,ty);const cfg=(REV2.act||{})[ty]||{};return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>${pos!=null?`
   <div style="margin-top:6px"><label>何回目の${esc(rev2TypeLabel(ty))}か</label><select data-actocc="${ty}" style="width:100%">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1).map(pt=>opt(pt.pos,pos,pt.label)).join("")}</select></div>
