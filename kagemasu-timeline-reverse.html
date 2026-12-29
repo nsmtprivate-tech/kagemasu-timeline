@@ -3140,7 +3140,7 @@ function rev2TypeLabel(t){return({s1:"特技1",s2:"特技2",normal:"通常攻撃
 function rev2SelPos(points,seq,ty){
  const cands=points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1);
  if(!cands.length)return null;
- const sel=REV2.sel?REV2.sel[ty]:null;
+ const sel=(REV2.act&&REV2.act[ty]&&REV2.act[ty].occ!=null)?REV2.act[ty].occ:(REV2.sel?REV2.sel[ty]:null);
  const f=cands.find(pt=>pt.pos===sel);
  return f?f.pos:cands[0].pos}
 function rev2NeededPoints(points,seq){const set=new Set();for(const ty of rev2Types(seq)){const pos=rev2SelPos(points,seq,ty);if(pos!=null){set.add(pos);set.add(pos+1)}}return[...set].sort((a,b)=>a-b)}
@@ -3236,44 +3236,39 @@ function rev2Compute(){
  out.pattern=REV2.pattern==="B"?"B":"A";
  const profEq=(a,b)=>a.length===b.length&&a.every((x,i)=>Math.abs(x.rel-b[i].rel)<1e-9&&x.rate===b[i].rate&&x.delta===b[i].delta);
  if(profEq(prof1.events,prof2.events)){out.errors.push("2つの計測の行動速度が同じです");return out}
- const types=rev2Types(seq);
- const need=rev2NeededPoints(points,seq);
- const rel={m1:{},m2:{}};let missing=false;
- for(const k of["m1","m2"]){const m=REV2[k]||{offset:"",times:{}};const off=parseFloat(m.offset);if(isNaN(off))missing=true;
-  for(const pos of need){const v=parseFloat((m.times||{})[pos]);if(isNaN(v)||isNaN(off))missing=true;else rel[k][pos]=r3(off-v)}}
- if(missing){out.errors.push("入力が不足しています（タイマーの初期値と、選んだ特徴点すべてのタイマー値）");return out}
- out.rel=rel;
+ const off1=parseFloat(REV2.m1&&REV2.m1.offset),off2=parseFloat(REV2.m2&&REV2.m2.offset);
+ if(isNaN(off1)||isNaN(off2)){out.errors.push("入力が不足しています（計測1・計測2のタイマーの初期値）");return out}
  const cur=revCurrentTimings(ch.name);out.cur=cur;
  const n=seq.length;
  const curM=si=>cur.baseTimes[seq[si].type]??3;
  const curB=si=>{const t=seq[si].type,nt=seq[(si+1)%n].type;return(cur.waits[t]?cur.waits[t].post:1)+(cur.waits[nt]?cur.waits[nt].pre:1)};
- const spanStart=(prof,relMap,pos)=>{
-  if(relMap[pos]!=null)return relMap[pos];
-  let t=0;for(let q=0;q<pos;q++){const si=points[q].seqIdx;t+=curM(si);t+=revConsumeWait(curB(si),t,prof,0)}return t};
+ const startEst=(prof,pos,known)=>{if(known!=null)return known;let t=0;for(let q=0;q<pos;q++){const si=points[q].seqIdx;t+=curM(si);t+=revConsumeWait(curB(si),t,prof,0)}return t};
  const impliedM=(prof,start,D,B)=>{let m=D;for(let it=0;it<5;it++){m=D-revConsumeWait(B,start+m,prof,0)}return m};
  let anySolved=false;
- for(const ty of types){
+ for(const ty of["s1","s2","normal"]){
+  const cfg=(REV2.act||{})[ty];if(!cfg)continue;
   const pos=rev2SelPos(points,seq,ty);if(pos==null)continue;
-  const pA=points[pos],pB=points[pos+1];
-  const D1=rel.m1[pos+1]-rel.m1[pos],D2=rel.m2[pos+1]-rel.m2[pos];
+  const a1=parseFloat(cfg.m1&&cfg.m1.a),b1=parseFloat(cfg.m1&&cfg.m1.b),a2=parseFloat(cfg.m2&&cfg.m2.a),b2=parseFloat(cfg.m2&&cfg.m2.b);
+  if([a1,b1,a2,b2].some(v=>isNaN(v))){out.errors.push(rev2TypeLabel(ty)+": 特徴点の時間の入力が不足しています");continue}
+  const D1=a1-b1,D2=a2-b2;
   if(!(D1>0)||!(D2>0)){out.errors.push(rev2TypeLabel(ty)+": タイマー値の前後が逆になっています");continue}
-  const s1=spanStart(prof1,rel.m1,pos),s2=spanStart(prof2,rel.m2,pos);
+  const s1=startEst(prof1,pos,off1-a1),s2=startEst(prof2,pos,off2-a2);
   let best=null;
   for(let step=0.5;step>=0.03125;step/=2){
    const from=best?Math.max(0,best.B-step*2):0,to=best?best.B+step*2:Math.min(D1,D2);
    for(let b=from;b<=to+1e-9;b+=step){
-    const m1=impliedM(prof1,s1,D1,b),m2=impliedM(prof2,s2,D2,b);
-    if(m1<-0.01||m2<-0.01)continue;
-    const d=Math.abs(m1-m2);
-    if(!best||d<best.d)best={B:b,M:(m1+m2)/2,d}}}
+    const mm1=impliedM(prof1,s1,D1,b),mm2=impliedM(prof2,s2,D2,b);
+    if(mm1<-0.01||mm2<-0.01)continue;
+    const d=Math.abs(mm1-mm2);
+    if(!best||d<best.d)best={B:b,M:(mm1+mm2)/2,d}}}
   if(!best||best.d>0.2){out.errors.push(rev2TypeLabel(ty)+": 2条件の式が両立しません（計測値か、アプリが特定した行動速度が実測と合っていません）");continue}
   const M=best.M,B=best.B;
-  const si=seq[pA.seqIdx],nt=seq[(pA.seqIdx+1)%n].type;
+  const nt=seq[(points[pos].seqIdx+1)%n].type;
   const cPost=cur.waits[ty]?cur.waits[ty].post:1,cPreN=cur.waits[nt]?cur.waits[nt].pre:1,tot=cPost+cPreN;
   const post=tot>0?B*(cPost/tot):B/2,preNext=B-post;
   const e=out.byType[ty]=out.byType[ty]||{};e.M=r3(M);e.post=r3(post);e.solved=true;
   const en=out.byType[nt]=out.byType[nt]||{};en.pre=r3(preNext);
-  out.spans.push({type:ty,label:pA.label+" → "+pB.label,D1:r3(D1),D2:r3(D2),M:r3(M),B:r3(B),resid:r3(best.d)});
+  out.spans.push({type:ty,label:points[pos].label+" → "+points[pos+1].label,D1:r3(D1),D2:r3(D2),M:r3(M),B:r3(B),resid:r3(best.d)});
   anySolved=true}
  out.ok=anySolved&&out.errors.length===0;
  return out}
@@ -3301,10 +3296,10 @@ function rev2Collect(){
  REV2.skillLv=parseInt($("#revSkillLv").value)||1;
  REV2.ultLv=parseInt($("#revUltLv").value)||1;
  REV2.itemLv=parseInt($("#revItemLv").value)||1;
- REV2.sel={};$$("[data-revsel]").forEach(nd=>{REV2.sel[nd.dataset.revsel]=parseInt(nd.value)});
- for(const k of["m1","m2"]){const K=k.toUpperCase();
-  REV2[k].offset=$("#revOff"+K).value;REV2[k].times={};
-  $$("[data-revtime='"+k+"']").forEach(nd=>{REV2[k].times[nd.dataset.pos]=nd.value})}
+ REV2.act={};
+ $$("[data-actocc]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc]=REV2.act[nd.dataset.actocc]||{m1:{},m2:{}};c.occ=parseInt(nd.value)});
+ $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=nd.value});
+ for(const k of["m1","m2"]){const K=k.toUpperCase();REV2[k].offset=$("#revOff"+K).value}
  rev2Save()}
 function rev2RenderCharList(filter){
  const list=$("#revCharList");if(!list)return;
@@ -3312,7 +3307,7 @@ function rev2RenderCharList(filter){
  if(!q){list.innerHTML="";return}
  const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
  list.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
- $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
+ $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.act={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
 function renderReverse(){
  const el=$("#tab-reverse");if(!el)return;
  const ch=rev2Char();
@@ -3352,14 +3347,17 @@ function renderReverse(){
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
  </select></div>
  ${profHtml}
- <div style="margin-top:10px"><label>特徴点（行動ごとに、その行動の開始点と、次の行動の開始点の2点で挟みます）</label>
- ${rev2Types(seq).map(ty=>{const selPos=rev2SelPos(points,seq,ty);return `<div class="row" style="align-items:center;gap:8px;margin-top:4px"><span style="min-width:5em">${esc(rev2TypeLabel(ty))}</span><select data-revsel="${ty}" style="flex:1">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1).map(pt=>opt(pt.pos,selPos,pt.label+" → "+points[pt.pos+1].label)).join("")}</select></div>`}).join("")}
- </div>
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
   <div class="small mut">行動速度: ${esc(k==="m1"?profText1:profText2)}</div>
   <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
-  ${rev2NeededPoints(points,seq).map(pos=>`<label>${esc(points[pos].label)} のタイマー値</label><input type="number" data-revtime="${k}" data-pos="${pos}" step="0.01" value="${esc((REV2[k].times||{})[pos]??"")}" style="width:100%">`).join("")}
+
  </div>`).join("")}
+ ${["s1","s2","normal"].map(ty=>{const pos=rev2SelPos(points,seq,ty);const cfg=(REV2.act||{})[ty]||{};return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>${pos!=null?`
+  <div style="margin-top:6px"><label>何回目の${esc(rev2TypeLabel(ty))}か</label><select data-actocc="${ty}" style="width:100%">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1).map(pt=>opt(pt.pos,pos,pt.label)).join("")}</select></div>
+  <div class="small mut" style="margin-top:4px">区間: ${esc(points[pos].label)} → ${esc(points[pos+1].label)}</div>
+  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
+   <label>${esc(points[pos].label)} のタイマー値</label><input type="number" data-acttime="${ty}:${k}:a" step="0.01" value="${esc((cfg[k]||{}).a??"")}" style="width:100%">
+   <label>${esc(points[pos+1].label)} のタイマー値</label><input type="number" data-acttime="${ty}:${k}:b" step="0.01" value="${esc((cfg[k]||{}).b??"")}" style="width:100%"></div>`).join("")}`:`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
  </div>
@@ -3370,11 +3368,11 @@ function renderReverse(){
  const scIn=$("#revCharSearch");
  if(scIn){scIn.oninput=()=>rev2RenderCharList(scIn.value);
   scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
-   if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
+   if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.act={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
  ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
- $$("[data-revsel]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
+ $$("[data-actocc]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
  ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
- $$("[data-revtime]").forEach(nd=>nd.onchange=()=>{rev2Collect();rev2Save()});
+ $$("[data-acttime]").forEach(nd=>nd.onchange=()=>{rev2Collect();rev2Save()});
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
  const ap=$("#revApply");if(ap)ap.onclick=()=>rev2Apply()}
