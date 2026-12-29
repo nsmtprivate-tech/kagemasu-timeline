@@ -3087,7 +3087,7 @@ function renderTest(){
    数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
    行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
 const LS_REV2="kagemasuTL.reverseCalc.v2";
-function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,p1:0,p2:1,m1:{offset:"",t1:"",t2:""},m2:{offset:"",t1:"",t2:""},results:null}}
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",p1:0,p2:1,m1:{offset:"",t1:"",t2:""},m2:{offset:"",t1:"",t2:""},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
@@ -3204,6 +3204,11 @@ function rev2Profile(slots,target,withTriggers){
 function rev2Scenarios(ch){
  const target=rev2BuildSlot(ch);
  return{m1:[target],m2:[target],target}}
+function rev2Profiles(ch){
+ const{target,m1,m2}=rev2Scenarios(ch);
+ const full=rev2Profile(m2,target,true);
+ const pf1=REV2.pattern==="B"?rev2Profile(m1,target,false):{events:[],detail:[],unknown:full.unknown,unreflected:full.unreflected};
+ return{target,pf1,pf2:full}}
 function rev2DetailText(prof){
  if(!prof.detail||!prof.detail.length)return"なし（0%）";
  return prof.detail.slice().sort((a,b)=>a.start-b.start).map(d=>esc(d.name)+" +"+d.rate+"%（"+fmt(d.start)+"秒〜"+(d.end===Infinity?"終わりまで":fmt(d.end)+"秒")+"）").join(" ／ ")}
@@ -3219,11 +3224,10 @@ function rev2Compute(){
  const p1=points[REV2.p1],p2=points[REV2.p2];
  if(!p1||!p2||p2.pos<=p1.pos){out.errors.push("特徴点1と特徴点2は、特徴点1が先、特徴点2が後になるように選んでください");return out}
  out.p1=p1;out.p2=p2;
- const{target,m1,m2}=rev2Scenarios(ch);
- const prof1=rev2Profile(m1,target,false),prof2=rev2Profile(m2,target,true);
+ const{pf1:prof1,pf2:prof2}=rev2Profiles(ch);
  out.prof1=prof1;out.prof2=prof2;
  out.unreflected=[...new Set([...prof1.unreflected,...prof2.unreflected])];
- out.pattern=prof1.events.length===0?"A":"B";
+ out.pattern=REV2.pattern==="B"?"B":"A";
  const rel={};let missing=false;
  for(const[k,m]of[["m1",REV2.m1],["m2",REV2.m2]]){
   const off=parseFloat(m.offset),t1=parseFloat(m.t1),t2=parseFloat(m.t2);
@@ -3312,6 +3316,7 @@ function rev2Apply(){
 function rev2Collect(){
  if(!$("#revCharSearch"))return;
  const sc=$("#revCharSearch");const ex=DB.find(c=>c.name===sc.value.trim());if(ex)REV2.charName=ex.name;
+ REV2.pattern=($("#revPattern")&&$("#revPattern").value==="B")?"B":"A";
  REV2.arousal=parseInt($("#revArousal").value)||0;
  REV2.skillLv=parseInt($("#revSkillLv").value)||1;
  REV2.ultLv=parseInt($("#revUltLv").value)||1;
@@ -3339,15 +3344,15 @@ function renderReverse(){
  let profHtml="";
  let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="";
  if(ch){
-  try{const{target,m1,m2}=rev2Scenarios(ch);
-   const pf1=rev2Profile(m1,target,false),pf2=rev2Profile(m2,target,true);
-   const isA=pf1.events.length===0;
-   const pat=isA?"A（0%にできるキャラ）":"B（0%にできないキャラ）";
+  try{
+   const{pf1,pf2}=rev2Profiles(ch);
+   const isA=REV2.pattern!=="B";
+   const pat=isA?"A":"B";
    cardTitle1=isA?"計測1（0%）":"計測1（X1%）";
    cardTitle2=isA?"計測2（X%）":"計測2（X2%）";
    profText1=rev2ProfileText(pf1);profText2=rev2ProfileText(pf2);
    var unkNames=[...new Set([...(pf1.unknown||[]),...(pf2.unknown||[])])];
-   profHtml=`<div class="small" style="margin-top:6px">計測の条件: パターン${pat}<br>計測1の行動速度: ${esc(rev2ProfileText(pf1))}<br>計測1の内訳: ${rev2DetailText(pf1)}<br>計測2の行動速度: ${esc(rev2ProfileText(pf2))}<br>計測2の内訳: ${rev2DetailText(pf2)}${unkNames.length?`<br>発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）`:""}</div>`;
+   profHtml=`<div style="font-size:1.3em;font-weight:bold;margin:12px 0 2px">パターン${pat}</div><div class="small">計測1の行動速度: ${esc(rev2ProfileText(pf1))}<br>計測1の内訳: ${rev2DetailText(pf1)}<br>計測2の行動速度: ${esc(rev2ProfileText(pf2))}<br>計測2の内訳: ${rev2DetailText(pf2)}${unkNames.length?`<br>発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）`:""}</div>`;
    const un=[...new Set([...pf1.unreflected,...pf2.unreflected])];
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
@@ -3363,6 +3368,10 @@ function renderReverse(){
   <div><label>魔道具レベル</label><select id="revItemLv" style="width:100%">${lvOpts(REV2.itemLv,5)}</select></div>
  </div>
  <div class="small" style="margin-top:4px">行動サイクル: ${esc(seq.map(s=>s.name).join(" → "))}</div>
+ <div style="margin-top:10px"><label>パターン</label><select id="revPattern" style="width:100%">
+  <option value="A" ${REV2.pattern!=="B"?"selected":""}>パターンA（計測1は行動速度0%、計測2はX%）</option>
+  <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
+ </select></div>
  ${profHtml}
  <div class="grid g2" style="margin-top:8px">
   <div><label>特徴点1</label><select id="revP1" style="width:100%">${points.map((p,i)=>opt(i,REV2.p1,p.label)).join("")}</select></div>
@@ -3385,7 +3394,7 @@ function renderReverse(){
  if(scIn){scIn.oninput=()=>rev2RenderCharList(scIn.value);
   scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
    if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;const{points}=rev2Points(ex);REV2.p1=0;REV2.p2=points.length>1?1:0;rev2Save();renderReverse()}else rev2Save()}}
- ["#revArousal","#revSkillLv","#revUltLv","#revItemLv","#revP1","#revP2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
+ ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv","#revP1","#revP2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
  ["#revOffM1","#revT1M1","#revT2M1","#revOffM2","#revT1M2","#revT2M2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
