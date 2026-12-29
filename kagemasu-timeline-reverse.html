@@ -252,7 +252,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 <div id="detail"></div>
 <div class="charPicker" id="charPicker"></div>
 <div class="toast" id="toast"></div>
-<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;window.__EMBEDDED_REVERSE__=null;window.__EMBEDDED_REV2__={"charName":"イータ[静謐なる乙女]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1,"pattern":"B","mode":"single","sel":{},"act":{"s2":{"occ":0,"occ2":4,"m1":{"a":58.6,"b":40},"m2":{"a":57,"b":44.3}},"s1":{"occ":1,"occ2":5,"m1":{"a":53,"b":34.3},"m2":{"a":52.5,"b":39.7}},"normal":{"occ":2,"occ2":6,"m1":{"a":49.7,"b":31.1},"m2":{"a":50.2,"b":35.8}}},"party":[{"name":"ベータ[魔人化第二席]","arousal":1,"skillLv":10,"ultLv":1,"itemLv":5}],"m1":{"offset":60,"times":{}},"m2":{"offset":60,"times":{}},"results":null};</script>
+<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;window.__EMBEDDED_REVERSE__=null;window.__EMBEDDED_REV2__={"charName":"イータ[静謐なる乙女]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1,"pattern":"B","mode":"single","sel":{},"act":{"s2":{"occ":0,"occ2":4,"m1":{"a":58.6,"b":40,"s":60},"m2":{"a":57,"b":44.3}},"s1":{"occ":1,"occ2":5,"m1":{"a":53,"b":34.3,"s":55},"m2":{"a":52.5,"b":39.7}},"normal":{"occ":2,"occ2":6,"m1":{"a":49.7,"b":31.1,"s":50.5},"m2":{"a":50.2,"b":35.8}}},"party":[{"name":"ベータ[魔人化第二席]","arousal":1,"skillLv":10,"ultLv":1,"itemLv":5}],"m1":{"offset":60,"times":{}},"m2":{"offset":60,"times":{}},"results":null};</script>
 <script>
 "use strict";
 /* ============ 基本ユーティリティ ============ */
@@ -3298,6 +3298,145 @@ function rev2ProfileText(prof){
  if(!prof.events.length)return"0%";
  const pts=[0].concat([...new Set(prof.events.map(e=>e.rel))].filter(x=>x>0)).sort((a,b)=>a-b);
  return pts.map(t=>{const r=revRateAt(prof,0,t);return (t===0?"":fmt(t)+"秒〜 ")+"+"+r+"%"}).join(" ／ ")}
+/* モーション開始のタイマー値が入っている場合の計算: 特徴点のずれ（モーション開始→特徴点）を開始の値から求め、
+   全行動のモーション・前待機・後待機を計測1・計測2の全点から同時に解く */
+function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
+ const types=rev2Types(seq);
+ if(!types.length||types.some(t=>!["s1","s2","normal"].includes(t)))return null;
+ let anyS=false,missing=false;
+ const cfg={};
+ for(const ty of types){const c=(REV2.act||{})[ty]||{};
+  const v={s:parseFloat(c.m1&&c.m1.s),a1:parseFloat(c.m1&&c.m1.a),b1:parseFloat(c.m1&&c.m1.b),a2:parseFloat(c.m2&&c.m2.a),b2:parseFloat(c.m2&&c.m2.b)};
+  if(!isNaN(v.s))anyS=true;
+  if([v.s,v.a1,v.b1,v.a2,v.b2].some(x=>isNaN(x)))missing=true;
+  cfg[ty]=v}
+ if(!anyS)return null;
+ if(missing)return{error:"モーション開始のタイマー値を使うには、特技1・特技2・通常攻撃すべての「モーションが始まる瞬間のタイマー値」と特徴点の値が必要です"};
+ const delta={},meas={m1:{},m2:{}},posOf={};
+ let maxPos=0;
+ for(const ty of types){
+  const d=cfg[ty].s-cfg[ty].a1;
+  if(!(d>0))return{error:rev2TypeLabel(ty)+": モーション開始のタイマー値は、1つ目の特徴点のタイマー値より大きい値にしてください（タイマーは減っていくため）"};
+  delta[ty]=d;
+  const pos=rev2SelPos(points,seq,ty),pos2=rev2SelPos2(points,seq,ty);
+  if(pos==null||pos2==null)return{error:rev2TypeLabel(ty)+": 同じ行動の2つ目の点がありません"};
+  posOf[ty]={pos,pos2};maxPos=Math.max(maxPos,pos2);
+  meas.m1[pos]=off1-cfg[ty].a1;meas.m1[pos2]=off1-cfg[ty].b1;
+  meas.m2[pos]=off2-cfg[ty].a2;meas.m2[pos2]=off2-cfg[ty].b2}
+ const pos2Sorted=types.map(t=>posOf[t].pos2).sort((a,b)=>a-b);
+ const f1Pos=pos2Sorted[Math.floor(pos2Sorted.length/2)];
+ const target=rev2BuildSlot(ch);
+ const dyn=[];
+ (target.autoBuffs||[]).forEach(b=>{
+  if(b.enabled===false||b.unreflected||b.autoTrigger!=="skillEnd")return;
+  let applies=null;try{applies=targetMatches(b,target)}catch(e){applies=null}
+  if(applies===false)return;
+  let rate=0;try{rate=buffRateAt(b)}catch(e){rate=0}
+  if(!(rate>0))return;
+  dyn.push({name:b.name,sourceKind:b.sourceKind||null,rate,duration:(b.duration==null?null:b.duration)})});
+ const dynNames=new Set(dyn.map(d=>d.name));
+ const statEv=prof=>{const ev=[];(prof.detail||[]).forEach(d=>{if(dynNames.has(d.name))return;
+  ev.push({rel:d.start,rate:d.rate,delta:1});ev.push({rel:d.end,rate:d.rate,delta:-1})});return ev};
+ const hasParty=(rev2Scenarios(ch).m2||[]).length>1;
+ const sim=(prof,isM2,P)=>{
+  const ev=statEv(prof);let t=isM2?P.f0:0;const pred={};
+  for(let pos=0;pos<=maxPos;pos++){
+   const ty=seq[points[pos].seqIdx].type;
+   t+=revConsumeWait(P.pre[ty],t,{events:ev},0);
+   const start=t;
+   const mm=isM2?meas.m2:meas.m1;
+   if(mm[pos]!=null)pred[pos]=start+delta[ty];
+   t+=P.M[ty];
+   for(const d of dyn){if(d.sourceKind&&d.sourceKind!==ty)continue;
+    const tr=start+((cur.buffOffsets||{})[ty]||0);
+    ev.push({rel:tr,rate:d.rate,delta:1});if(d.duration!=null)ev.push({rel:tr+d.duration,rate:d.rate,delta:-1})}
+   t+=revConsumeWait(P.post[ty],t,{events:ev},0);
+   if(isM2&&pos===f1Pos)t+=P.f1}
+  return pred};
+ const sse=P=>{let s=0;
+  for(const[prof,isM2,mm]of[[prof1,false,meas.m1],[prof2,true,meas.m2]]){
+   const pred=sim(prof,isM2,P);
+   for(const pos of Object.keys(mm)){const d=pred[pos]-mm[pos];s+=d*d}}
+  return s};
+ const keys=[];
+ for(const ty of types){keys.push(["M",ty,10],["pre",ty,10],["post",ty,10])}
+ if(hasParty)keys.push(["f0",null,5],["f1",null,5]);
+ const getP=(P,kind,ty)=>kind==="f0"?P.f0:kind==="f1"?P.f1:P[kind][ty];
+ const setP=(P,kind,ty,v)=>{if(kind==="f0")P.f0=v;else if(kind==="f1")P.f1=v;else P[kind][ty]=v};
+ const mkInit=useCur=>{
+  const P={M:{},pre:{},post:{},f0:hasParty?1.5:0,f1:hasParty?1.5:0};
+  for(const ty of types){P.M[ty]=useCur?(cur.baseTimes[ty]??3):2;
+   P.pre[ty]=useCur?(cur.waits[ty]?cur.waits[ty].pre:1):1;
+   P.post[ty]=useCur?(cur.waits[ty]?cur.waits[ty].post:1):1}
+  return P};
+ let best=null;
+ const search=P0=>{
+  let P=JSON.parse(JSON.stringify(P0)),bv=sse(P);
+  const steps={};keys.forEach(([kind,ty])=>steps[kind+(ty||"")]=0.4);
+  for(let round=0;round<300;round++){
+   let improved=false;
+   for(const[kind,ty,hi]of keys){const sk=kind+(ty||"");
+    for(const sgn of[1,-1]){
+     const old=getP(P,kind,ty);const nv=Math.max(0,Math.min(hi,old+sgn*steps[sk]));
+     if(nv===old)continue;
+     setP(P,kind,ty,nv);const v=sse(P);
+     if(v<bv-1e-12){bv=v;improved=true}else setP(P,kind,ty,old)}}
+   if(!improved){let small=true;for(const k of Object.keys(steps)){steps[k]/=2;if(steps[k]>0.002)small=false}if(small)break}}
+  return{P,bv}};
+ for(const useCur of[true,false]){
+  const r=search(mkInit(useCur));
+  if(!best||r.bv<best.bv)best=r}
+ for(let i=0;i<2;i++){const r=search(best.P);if(r.bv<best.bv-1e-12)best=r;else break}
+ /* ガウス・ニュートン法で仕上げ（座標降下では止まる所を詰める） */
+ const residVec=P=>{const out=[];
+  for(const[prof,isM2,mm]of[[prof1,false,meas.m1],[prof2,true,meas.m2]]){
+   const pred=sim(prof,isM2,P);
+   for(let pos=0;pos<=maxPos;pos++){if(mm[pos]!=null)out.push(pred[pos]-mm[pos])}}
+  return out};
+ const solveLin=(A,b)=>{
+  const n=b.length,M2=A.map((row,i)=>[...row,b[i]]);
+  for(let c=0;c<n;c++){
+   let piv=c;for(let r=c+1;r<n;r++)if(Math.abs(M2[r][c])>Math.abs(M2[piv][c]))piv=r;
+   if(Math.abs(M2[piv][c])<1e-12)return null;
+   [M2[c],M2[piv]]=[M2[piv],M2[c]];
+   for(let r=0;r<n;r++){if(r===c)continue;const f=M2[r][c]/M2[c][c];
+    for(let k=c;k<=n;k++)M2[r][k]-=f*M2[c][k]}}
+  return M2.map((row,i)=>row[n]/row[i])};
+ {
+  let xv=keys.map(([kind,ty])=>getP(best.P,kind,ty));
+  const unflat=v=>{const P=JSON.parse(JSON.stringify(best.P));keys.forEach(([kind,ty],i)=>setP(P,kind,ty,v[i]));return P};
+  let rv=residVec(best.P),bv=rv.reduce((s,x)=>s+x*x,0);
+  for(let it=0;it<60;it++){
+   const n=keys.length,m=rv.length,h=0.01,J=[];
+   for(let j=0;j<n;j++){const x2=xv.slice();x2[j]+=h;const r2=residVec(unflat(x2));J.push(r2.map((v,i)=>(v-rv[i])/h))}
+   const A=[],g=new Array(n).fill(0);
+   for(let i=0;i<n;i++){A.push(new Array(n).fill(0));
+    for(let j=0;j<n;j++){let s=0;for(let k=0;k<m;k++)s+=J[i][k]*J[j][k];A[i][j]=s}
+    let s=0;for(let k=0;k<m;k++)s+=J[i][k]*rv[k];g[i]=s}
+   for(let i=0;i<n;i++)A[i][i]+=1e-6;
+   const dx=solveLin(A,g.map(x=>-x));if(!dx)break;
+   let improved=false;
+   for(const scale of[1,0.5,0.25]){
+    const xn=xv.map((x,i)=>Math.max(0,Math.min(keys[i][2],x+dx[i]*scale)));
+    const rn=residVec(unflat(xn)),vn=rn.reduce((s,x)=>s+x*x,0);
+    if(vn<bv-1e-12){xv=xn;rv=rn;bv=vn;improved=true;break}}
+   if(!improved)break}
+  best={P:unflat(xv),bv}}
+ const P=best.P;
+ const pred1=sim(prof1,false,P),pred2=sim(prof2,true,P);
+ let maxResid=0;const residOf={};
+ for(const ty of types){let mr=0;
+  for(const[mm,pred]of[[meas.m1,pred1],[meas.m2,pred2]]){
+   for(const pos of[posOf[ty].pos,posOf[ty].pos2])mr=Math.max(mr,Math.abs(pred[pos]-mm[pos]))}
+  residOf[ty]=mr;maxResid=Math.max(maxResid,mr)}
+ if(maxResid>0.25)return{error:"モーション開始のタイマー値を使った計算では、計測の点が合いませんでした（最大のずれ "+fmt(maxResid)+" 秒）"};
+ const byType={},spans=[];
+ for(const ty of types){
+  byType[ty]={M:r3(P.M[ty]),pre:r3(P.pre[ty]),post:r3(P.post[ty]),solved:true};
+  spans.push({type:ty,label:points[posOf[ty].pos].label+" → "+points[posOf[ty].pos2].label,
+   D1:r3(cfg[ty].a1-cfg[ty].b1),D2:r3(cfg[ty].a2-cfg[ty].b2),M:r3(P.M[ty]),B:r3(P.pre[ty]+P.post[ty]),resid:r3(residOf[ty])})}
+ const deltaOut={};for(const ty of types)deltaOut[ty]=r3(delta[ty]);
+ return{byType,spans,info:{f0:r3(P.f0),f1:r3(P.f1),maxResid:r3(maxResid),delta:deltaOut,hasParty}}}
 function rev2Compute(){
  const ch=rev2Char();const out={errors:[],unreflected:[],byType:{},spans:[]};
  if(!ch){out.errors.push("キャラクターが選択されていません");return out}
@@ -3312,6 +3451,10 @@ function rev2Compute(){
  const off1=parseFloat(REV2.m1&&REV2.m1.offset),off2=parseFloat(REV2.m2&&REV2.m2.offset);
  if(isNaN(off1)||isNaN(off2)){out.errors.push("入力が不足しています（計測1・計測2のタイマーの初期値）");return out}
  const cur=revCurrentTimings(ch.name);out.cur=cur;
+ const joint=rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur);
+ if(joint){
+  if(joint.error){out.errors.push(joint.error);return out}
+  Object.assign(out.byType,joint.byType);out.spans.push(...joint.spans);out.joint=joint.info;out.ok=true;return out}
  const n=seq.length;
  const curM=si=>cur.baseTimes[seq[si].type]??3;
  const curB=si=>{const t=seq[si].type,nt=seq[(si+1)%n].type;return(cur.waits[t]?cur.waits[t].post:1)+(cur.waits[nt]?cur.waits[nt].pre:1)};
@@ -3477,7 +3620,8 @@ function renderReverse(){
   <div class="small mut" style="margin-top:4px">区間: ${esc(points[pos].label)} → ${esc(points[pos2].label)}</div>
   ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
    <label>${esc(points[pos].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:a" value="${esc((cfg[k]||{}).a??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">
-   <label>${esc(points[pos2].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:b" value="${esc((cfg[k]||{}).b??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%"></div>`).join("")}`:`<div class="mut small" style="margin-top:4px">同じ行動の2つ目の点がありません</div>`):`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
+   <label>${esc(points[pos2].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:b" value="${esc((cfg[k]||{}).b??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">${k==="m1"?`
+   <label>モーションが始まる瞬間のタイマー値（${esc(points[pos].label)}）</label><input type="text" inputmode="decimal" data-acttime="${ty}:m1:s" value="${esc((cfg.m1||{}).s??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}`:`<div class="mut small" style="margin-top:4px">同じ行動の2つ目の点がありません</div>`):`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
  </div>
@@ -3507,7 +3651,7 @@ function rev2ResultsHTML(res){
   h+=`<div class="card"><b>逆算結果（行動ごと）</b>
   <div class="tblwrap"><table><tr><th>行動</th><th>区間</th><th>モーション(秒)</th><th>待機=後待機+次の前待機(秒)</th><th>残差(秒)</th></tr>
   ${res.spans.map(sp=>`<tr><td>${esc(rev2TypeLabel(sp.type))}</td><td>${esc(sp.label)}</td><td>${fmt(sp.M)}</td><td>${fmt(sp.B)}</td><td>${fmt(sp.resid)}</td></tr>`).join("")}</table></div>
-  <div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>
+  ${res.joint?`<div class="mut small">モーション開始のタイマー値から求めた特徴点のずれ（${Object.entries(res.joint.delta).map(([t,v])=>esc(rev2TypeLabel(t))+" "+fmt(v)+"秒").join("、")}）を使い、全点を同時に解いて前待機・後待機を決めています。最大のずれ: ${fmt(res.joint.maxResid)}秒${res.joint.hasParty?`<br>計測2では、掛け合わせ相手の行動で止まる分（開始 ${fmt(res.joint.f0)}秒・途中 ${fmt(res.joint.f1)}秒）を入れて計算しています。`:""}</div>`:`<div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>`}
   <h3>初期値への登録内容</h3>
   <div class="tblwrap"><table><tr><th>行動</th><th>前待機(秒)</th><th>モーション(秒)</th><th>後待機(秒)</th></tr>
   ${Object.entries(res.byType).map(([t,agg])=>`<tr><td>${esc(rev2TypeLabel(t))}</td><td>${agg.pre==null?"—":fmt(agg.pre)}</td><td>${agg.M==null?"—":fmt(agg.M)}</td><td>${agg.post==null?"—":fmt(agg.post)}</td></tr>`).join("")}</table></div>
