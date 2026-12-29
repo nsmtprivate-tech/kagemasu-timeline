@@ -3187,9 +3187,11 @@ function rev2SimulateTriggers(slot){
 function rev2Profile(slots,target,withTriggers){
  const events=[];const detail=[];const unknown=[];
  const pushIv=(start,end,rate,name)=>{if(!(rate>0))return;if(start>=60)return;const e2=Math.min(end,60);events.push({rel:start,rate,delta:1});if(e2>start)events.push({rel:e2,rate,delta:-1});detail.push({name:name||"",rate,start,end:e2})};
- const sl=slots&&slots[0];if(!sl)return{events,unreflected:unknown,detail,unknown};
+ const sl=target;if(!sl)return{events,unreflected:unknown,detail,unknown};
  const trig=withTriggers?rev2SimulateTriggers(sl):{};
- for(const b of(sl.autoBuffs||[])){
+ const buffs=[];(slots||[]).forEach(s2=>{(s2.autoBuffs||[]).forEach(b=>buffs.push(b))});
+ (S.speedBuffs||[]).forEach(b=>{if(!b.sourceSlot||(slots||[]).some(x=>x.uid===b.sourceSlot))buffs.push(b)});
+ for(const b of buffs){
   if(b.enabled===false)continue;
   let rate=0;try{rate=buffRateAt(b)}catch(e){rate=0}
   if(!(rate>0))continue;
@@ -3203,7 +3205,7 @@ function rev2Profile(slots,target,withTriggers){
    pushIv(b.start||0,b.duration==null?60:(b.start||0)+b.duration,rate,b.name);continue}
   if(!withTriggers)continue;
   if(b.autoTrigger==="skillEnd"||b.autoTrigger==="ultEvent"){
-   const ts=trig[b.name+"|"+(b.sourceSlot||"")]||[];
+   const ts=(b.sourceSlot===sl.uid)?(trig[b.name+"|"+(b.sourceSlot||"")]||[]):[];
    if(!ts.length){unknown.push(b.name);continue}
    for(const t of ts)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
   if(b.triggerTimes&&b.triggerTimes.length){for(const t of b.triggerTimes)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
@@ -3212,7 +3214,9 @@ function rev2Profile(slots,target,withTriggers){
  return{events,unreflected:unknown,detail,unknown}}
 function rev2Scenarios(ch){
  const target=rev2BuildSlot(ch);
- return{m1:[target],m2:[target],target}}
+ const slots=[target];
+ (S.party||[]).forEach(s2=>{if(s2&&!s2.empty)slots.push(s2)});
+ return{m1:slots,m2:slots,target}}
 function rev2Profiles(ch){
  const{target,m1,m2}=rev2Scenarios(ch);
  const full=rev2Profile(m2,target,true);
