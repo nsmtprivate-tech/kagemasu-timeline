@@ -3087,7 +3087,7 @@ function renderTest(){
    数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
    行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
 const LS_REV2="kagemasuTL.reverseCalc.v2";
-function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",mode:"single",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
@@ -3215,16 +3215,21 @@ function rev2Profile(slots,target,withTriggers){
 function rev2Scenarios(ch){
  const target=rev2BuildSlot(ch);
  const slots=[target];
- (REV2.party||[]).forEach(pp=>{const pc=DB.find(c=>c.name===pp.name);if(pc&&pc.name!==ch.name)slots.push(rev2BuildSlotLv(pc,pp))});
+(REV2.party||[]).forEach(pp=>{const pc=DB.find(c=>c.name===pp.name);if(pc&&pc.name!==ch.name)slots.push(rev2BuildSlotLv(pc,pp))});
  return{m1:slots,m2:slots,target}}
 function rev2Profiles(ch){
- const{target,m1,m2}=rev2Scenarios(ch);
+ const{target,m2}=rev2Scenarios(ch);
  const full=rev2Profile(m2,target,true);
- const pf1=REV2.pattern==="B"?rev2Profile(m1,target,false):{events:[],detail:[],unknown:full.unknown,unreflected:full.unreflected};
+ const pf1=REV2.pattern==="B"?rev2Profile([target],target,true):{events:[],detail:[],unknown:full.unknown,unreflected:full.unreflected};
  return{target,pf1,pf2:full}}
 function rev2DetailText(prof){
  if(!prof.detail||!prof.detail.length)return"なし（0%）";
  return prof.detail.slice().sort((a,b)=>a.start-b.start).map(d=>esc(d.name)+" +"+d.rate+"%（"+fmt(d.start)+"秒〜"+(d.end===Infinity?"終わりまで":fmt(d.end)+"秒")+"）").join(" ／ ")}
+function rev2PeriodText(prof){
+ const pts=[0,...new Set((prof.events||[]).map(e=>e.rel).filter(x=>x>0&&x<60))].sort((a,b)=>a-b);
+ const segs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=i+1<pts.length?pts[i+1]:60;if(b>a)segs.push([a,b])}
+ if(!segs.length)segs.push([0,60]);
+ return segs.map(([a,b])=>fmt(a)+"秒から"+fmt(b)+"秒まで 行動速度+"+revRateAt(prof,0,a)+"%").join("<br>")}
 function rev2ProfileText(prof){
  if(!prof.events.length)return"0%";
  const pts=[0].concat([...new Set(prof.events.map(e=>e.rel))].filter(x=>x>0)).sort((a,b)=>a-b);
@@ -3330,23 +3335,24 @@ function renderReverse(){
  const opt=(v,cur,label)=>`<option value="${v}" ${v===cur?"selected":""}>${label||v}</option>`;
  const lvOpts=(cur,max)=>Array.from({length:max},(_,i)=>opt(i+1,cur)).join("");
  let profHtml="";
- let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="",detailText1="なし（0%）",detailText2="なし（0%）";
+ let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="",detailText1="なし（0%）",detailText2="なし（0%）",periodText1="",periodText2="";
  if(ch){
   try{
    const{pf1,pf2}=rev2Profiles(ch);
    const isA=REV2.pattern!=="B";
    const pat=isA?"A":"B";
-   cardTitle1=isA?"計測1（0%）":"計測1（X1%）";
-   cardTitle2=isA?"計測2（X%）":"計測2（X2%）";
+   cardTitle1=isA?"計測1（単体・行動速度0%）":"計測1（単体・X1%）";
+   cardTitle2=isA?"計測2（掛け合わせ・X%）":"計測2（掛け合わせ・X2%）";
    profText1=rev2ProfileText(pf1);profText2=rev2ProfileText(pf2);
    detailText1=rev2DetailText(pf1);detailText2=rev2DetailText(pf2);
+   periodText1=rev2PeriodText(pf1);periodText2=rev2PeriodText(pf2);
    var unkNames=[...new Set([...(pf1.unknown||[]),...(pf2.unknown||[])])];
    profHtml=`<div style="font-size:1.3em;font-weight:bold;margin:12px 0 2px">パターン${pat}</div>${unkNames.length?`<div class="small">発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）</div>`:""}`;
    const un=[...new Set([...pf1.unreflected,...pf2.unreflected])];
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
- const partyBlock=` <div style="margin-top:10px;border-top:1px solid #999;padding-top:8px"><b>計測に使った編成（他のキャラ）</b>
-  <div class="small mut" style="margin-top:2px">単体のときは選ばなくてよいです。2体以上のときは、計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
+ const partyBlock=` <div style="margin-top:10px;border-top:1px solid #999;padding-top:8px"><b>掛け合わせるキャラ</b>
+  <div class="small mut" style="margin-top:2px">計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
   ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
    <div class="grid g2" style="margin-top:4px">
     <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
@@ -3375,7 +3381,7 @@ function renderReverse(){
  </select></div>
  ${profHtml}
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
-  <div class="small">行動速度: ${esc(k==="m1"?profText1:profText2)}<br>内訳: ${k==="m1"?detailText1:detailText2}</div>
+  <div class="small">${k==="m1"?periodText1:periodText2}<br>内訳: ${k==="m1"?detailText1:detailText2}</div>
   <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
   ${k==="m2"?partyBlock:""}
  </div>`).join("")}
