@@ -955,19 +955,41 @@ function speedAt(slot,t,excludeOwnTriggerAt){ /* 単純加算・上限100% */
    if(stacks){const r=buffRateAt(b)*stacks;sum+=r;src.push(b.name+" +"+r+"%");parts.push({name:b.name,rate:r})}}
  return{raw:sum,applied:Math.min(sum,100),sources:src,parts};
 }
-function waitDuration(slot,waitStart,type,phase,fixedRate){
+function consumeWait(slot,t0,baseWait,excludeAt){
+ /* 待機を実時間で進める。待機の途中で効果が出たらその時点から速くなり、切れたらその時点から元に戻る */
+ let t=t0,remain=baseWait,guard=0,rawSum=0;
+ while(remain>1e-9&&guard++<400){
+  const sp=speedAt(slot,t,excludeAt);
+  const f=1-Math.min(sp.applied,100)/100;
+  if(f<=0){remain=0;break} /* 100%では待機はその時点で終わる */
+  let next=Infinity;
+  for(const b of allBuffs()){if(!targetMatches(b,slot))continue;
+   for(const iv of buffIntervals(b)){
+    if(excludeAt!=null&&(b.autoTrigger==="skillEnd"||b.autoTrigger==="ultEvent")&&Math.abs((iv.trigger??iv.start)-excludeAt)<1e-9)continue;
+    if(iv.start>t+1e-9&&iv.start<next)next=iv.start;
+    if(iv.end>t+1e-9&&iv.end<next)next=iv.end;
+   }}
+  const cap=isFinite(next)?(next-t)/f:Infinity; /* この区間で消費できる待機量（速いほど実時間あたり多く進む） */
+  const use=Math.min(remain,cap),dt=use*f;
+  rawSum+=dt*sp.raw;t+=dt;remain-=use;
+ }
+ const wait=t-t0;
+ return{wait,effRate:baseWait>0?(1-wait/baseWait)*100:0,effRawRate:wait>0?rawSum/wait:0};
+}
+function waitDuration(slot,waitStart,type,phase,fixedRate,excludeAt){
  normalizeTimes(slot);const wb=(slot.waits[type]||slot.waits.custom||{pre:1,post:1})[phase==="post"?"post":"pre"];
- const sp=fixedRate||speedAt(slot,waitStart);
  if(S.formula==="manual")return{wait:wb,waitRate:0,waitRawRate:0};
- if(wb<=0)return{wait:0,waitRate:sp.applied,waitRawRate:sp.raw};
- return{wait:wb*(1-Math.min(sp.applied,100)/100),waitRate:sp.applied,waitRawRate:sp.raw};
+ if(fixedRate)return{wait:wb<=0?0:wb*(1-Math.min(fixedRate.applied,100)/100),waitRate:fixedRate.applied,waitRawRate:fixedRate.raw};
+ if(wb<=0){const sp0=speedAt(slot,waitStart,excludeAt);return{wait:0,waitRate:sp0.applied,waitRawRate:sp0.raw}}
+ const c=consumeWait(slot,waitStart,wb,excludeAt);
+ return{wait:c.wait,waitRate:c.effRate,waitRawRate:c.effRawRate};
 }
 function actualDuration(slot,type,startT,baseOverride){
  normalizeTimes(slot);
  const base=baseOverride!=null?baseOverride:(slot.baseTimes[type]??3); /* モーション時間（速度で縮まない） */
- const sp=speedAt(slot,startT,startT); /* 行動開始時点のバフで前後待機を決める。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
- const pre=waitDuration(slot,startT,type,"pre",sp);
- const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp);
+ const sp=speedAt(slot,startT,startT); /* 表示用の行動開始時点の速度。待機そのものは実時間で進め、途中で出た効果・切れた効果をその時点から反映する。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
+ const pre=waitDuration(slot,startT,type,"pre",null,startT);
+ const w=waitDuration(slot,startT+pre.wait+base,type,"post",null,startT);
  return{dur:base,base,waitBase:(slot.waits[type]?.pre||0)+(slot.waits[type]?.post||0),preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
    rate:sp.applied,rawRate:sp.raw,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
    sources:sp.sources,speedParts:sp.parts};
@@ -1004,7 +1026,7 @@ function simulateSlot(slot){
   if(cev){end=cev.time;cancelledBy=cev;cancelPhase="motion"}}
   const phaseStart=idx===0||(slot.initial&&idx===slot.initial.length)||(slot.loop&&slot.initial&&idx>slot.initial.length&&(idx-slot.initial.length)%slot.loop.length===0);
   const cls=a.type==="normal"?"normal":a.type==="back"?"back":((a.type+":"+(a.name||""))===firstKey?"teal":"purple");
-  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機も行動開始時点の速度で確定済み */
+  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機は実時間で消費済みの calc.wait を使う */
   let waitCancelledBy=null;const cevPost=!cancelledBy&&cancels.find(c=>c.time>end+1e-9&&c.time<end+w.wait-1e-9);
   if(cevPost){waitCancelledBy=cevPost;cancelPhase="post";w={...w,wait:cevPost.time-end}}
   blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||actionName(slot,a),phase,start,end,dur:end-start,
@@ -1039,8 +1061,8 @@ function sameTriggerMap(a,b){
  return ka.every(k=>b[k]&&a[k].length===b[k].length&&a[k].every((v,i)=>Math.abs(v-b[k][i])<1e-9));
 }
 function simulateAll(){
- /* 発動時刻→行動時間→次の発動時刻 の相互依存を反復で解く（開始時点の速度で
-    行動時間が決まるため通常は数回で収束）。収束しない場合も上限回数で打ち切る。 */
+ /* 発動時刻→行動時間→次の発動時刻 の相互依存を反復で解く（発動時刻が
+    行動時間で変わるため通常は数回で収束）。収束しない場合も上限回数で打ち切る。 */
  let map={},sim=null;
  for(let i=0;i<16;i++){
    AUTO_TRIGGER_TIMES=map; sim={}; activeParty().forEach(s=>sim[s.uid]=simulateSlot(s));
