@@ -2261,7 +2261,8 @@ function dbSetDefault(name,kind,val,idx){
  S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
  recompute();
  renderParty();
- renderDb();
+ const dbSel=$$("#dbBody [data-dbar],#dbBody [data-dbil]");
+ for(const s2 of dbSel){if((s2.dataset.dbar||s2.dataset.dbil)===name){const tr=s2.closest("tr");if(tr&&tr.lastElementChild)tr.lastElementChild.innerHTML=`覚醒・魔道具：登録済み<br>モーション：${dbMotionValues(name).edited?"編集済み":"デフォルト"}`;break}}
 }
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
