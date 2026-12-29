@@ -3087,7 +3087,7 @@ function renderTest(){
    数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
    行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
 const LS_REV2="kagemasuTL.reverseCalc.v2";
-function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",sel:{},m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
@@ -3144,14 +3144,15 @@ function rev2SelPos(points,seq,ty){
  const f=cands.find(pt=>pt.pos===sel);
  return f?f.pos:cands[0].pos}
 function rev2NeededPoints(points,seq){const set=new Set();for(const ty of rev2Types(seq)){const pos=rev2SelPos(points,seq,ty);if(pos!=null){set.add(pos);set.add(pos+1)}}return[...set].sort((a,b)=>a-b)}
-function rev2BuildSlot(ch){
+function rev2BuildSlotLv(ch,lv){
  const slot=slotFromChar(ch,ch.display||ch.name);
- slot.arousal=REV2.arousal;
- slot.skillLv={skill:REV2.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:REV2.ultLv};
- (slot.equip||[]).forEach(e=>{if(e)e.level=REV2.itemLv});
- slot.itemLv={i1:REV2.itemLv,i2:REV2.itemLv};
+ slot.arousal=lv.arousal;
+ slot.skillLv={skill:lv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:lv.ultLv};
+ (slot.equip||[]).forEach(e=>{if(e)e.level=lv.itemLv});
+ slot.itemLv={i1:lv.itemLv,i2:lv.itemLv};
  extractEffects(slot);
  return slot}
+function rev2BuildSlot(ch){return rev2BuildSlotLv(ch,REV2)}
 /* そのスロット単体を現在の初期値で進め、特技バフの発動時刻（モーション終了時刻）を求める */
 function rev2SimulateTriggers(slot){
  const trig={};
@@ -3188,9 +3189,8 @@ function rev2Profile(slots,target,withTriggers){
  const events=[];const detail=[];const unknown=[];
  const pushIv=(start,end,rate,name)=>{if(!(rate>0))return;if(start>=60)return;const e2=Math.min(end,60);events.push({rel:start,rate,delta:1});if(e2>start)events.push({rel:e2,rate,delta:-1});detail.push({name:name||"",rate,start,end:e2})};
  const sl=target;if(!sl)return{events,unreflected:unknown,detail,unknown};
- const trig=withTriggers?rev2SimulateTriggers(sl):{};
+ const trigMaps={};if(withTriggers){(slots||[]).forEach(s2=>{trigMaps[s2.uid]=rev2SimulateTriggers(s2)})}
  const buffs=[];(slots||[]).forEach(s2=>{(s2.autoBuffs||[]).forEach(b=>buffs.push(b))});
- (S.speedBuffs||[]).forEach(b=>{if(!b.sourceSlot||(slots||[]).some(x=>x.uid===b.sourceSlot))buffs.push(b)});
  for(const b of buffs){
   if(b.enabled===false)continue;
   let rate=0;try{rate=buffRateAt(b)}catch(e){rate=0}
@@ -3205,7 +3205,7 @@ function rev2Profile(slots,target,withTriggers){
    pushIv(b.start||0,b.duration==null?60:(b.start||0)+b.duration,rate,b.name);continue}
   if(!withTriggers)continue;
   if(b.autoTrigger==="skillEnd"||b.autoTrigger==="ultEvent"){
-   const ts=(b.sourceSlot===sl.uid)?(trig[b.name+"|"+(b.sourceSlot||"")]||[]):[];
+   const tm=trigMaps[b.sourceSlot];const ts=tm?(tm[b.name+"|"+(b.sourceSlot||"")]||[]):[];
    if(!ts.length){unknown.push(b.name);continue}
    for(const t of ts)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
   if(b.triggerTimes&&b.triggerTimes.length){for(const t of b.triggerTimes)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
@@ -3215,7 +3215,7 @@ function rev2Profile(slots,target,withTriggers){
 function rev2Scenarios(ch){
  const target=rev2BuildSlot(ch);
  const slots=[target];
- (S.party||[]).forEach(s2=>{if(s2&&!s2.empty)slots.push(s2)});
+ (REV2.party||[]).forEach(pp=>{const pc=DB.find(c=>c.name===pp.name);if(pc&&pc.name!==ch.name)slots.push(rev2BuildSlotLv(pc,pp))});
  return{m1:slots,m2:slots,target}}
 function rev2Profiles(ch){
  const{target,m1,m2}=rev2Scenarios(ch);
@@ -3303,6 +3303,7 @@ function rev2Collect(){
  REV2.act={};
  $$("[data-actocc]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc]=REV2.act[nd.dataset.actocc]||{m1:{},m2:{}};c.occ=parseInt(nd.value)});
  $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=nd.value});
+ $$("[data-partylv]").forEach(nd=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];if(pp)pp[f]=parseInt(nd.value)});
  for(const k of["m1","m2"]){const K=k.toUpperCase();REV2[k].offset=$("#revOff"+K).value}
  rev2Save()}
 function rev2RenderCharList(filter){
@@ -3312,6 +3313,15 @@ function rev2RenderCharList(filter){
  const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
  list.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
  $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.act={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
+function rev2RenderPartyList(filter){
+ const list=$("#revPartyList");if(!list)return;
+ const q=(filter||"").trim();
+ if(!q){list.innerHTML="";return}
+ const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
+ list.innerHTML=hits.map(c=>`<button class="small" data-revparty="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
+ $$("#revPartyList [data-revparty]").forEach(b=>b.onclick=()=>{const nm=b.dataset.revparty;
+  if(nm!==REV2.charName&&!(REV2.party||[]).some(pp=>pp.name===nm)){(REV2.party=REV2.party||[]).push({name:nm,arousal:0,skillLv:1,ultLv:1,itemLv:1})}
+  REV2.results=null;rev2Save();renderReverse()})}
 function renderReverse(){
  const el=$("#tab-reverse");if(!el)return;
  const ch=rev2Char();
@@ -3335,7 +3345,7 @@ function renderReverse(){
    if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
   }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">モーション比・逆算</h2>
- <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリがキャラ自身のデータから特定します（入力欄はありません）。特徴点はモーション開始点です。</div>
+ <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリが、選んだキャラと「計測に使った編成」のデータから特定します（%の入力欄はありません）。特徴点はモーション開始点です。</div>
  <label>キャラクター</label>
  <input id="revCharSearch" style="width:100%" placeholder="キャラ名を入力して検索" value="${esc(REV2.charName)}" autocomplete="off">
  <div id="revCharList" style="margin-top:4px"></div>
@@ -3351,6 +3361,17 @@ function renderReverse(){
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
  </select></div>
  ${profHtml}
+ <div class="card"><b>計測に使った編成（他のキャラ）</b>
+  <div class="small mut" style="margin-top:2px">単体のときは選ばなくてよいです。2体以上のときは、計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
+  ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
+   <div class="grid g2" style="margin-top:4px">
+    <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
+    <div><label>特技レベル</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(pp.skillLv,10)}</select></div>
+    <div><label>奥義レベル</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(pp.ultLv,10)}</select></div>
+    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${lvOpts(pp.itemLv,5)}</select></div>
+   </div></div>`).join("")}
+  <div style="margin-top:8px"><label>キャラを追加</label><input id="revPartySearch" style="width:100%" placeholder="キャラ名を入力して検索" autocomplete="off"><div id="revPartyList" style="margin-top:4px"></div></div>
+ </div>
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
   <div class="small mut">行動速度: ${esc(k==="m1"?profText1:profText2)}</div>
   <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
@@ -3377,6 +3398,9 @@ function renderReverse(){
  $$("[data-actocc]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
  ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
  $$("[data-acttime]").forEach(nd=>nd.onchange=()=>{rev2Collect();rev2Save()});
+ const psIn=$("#revPartySearch");if(psIn)psIn.oninput=()=>rev2RenderPartyList(psIn.value);
+ $$("[data-partylv]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
+ $$("[data-partydel]").forEach(nd=>nd.onclick=()=>{rev2Collect();(REV2.party||[]).splice(+nd.dataset.partydel,1);REV2.results=null;rev2Save();renderReverse()});
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
  const ap=$("#revApply");if(ap)ap.onclick=()=>rev2Apply()}
