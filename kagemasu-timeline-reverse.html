@@ -251,7 +251,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 <div id="detail"></div>
 <div class="charPicker" id="charPicker"></div>
 <div class="toast" id="toast"></div>
-<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;window.__EMBEDDED_REVERSE__=null;window.__EMBEDDED_REV2__={"charName":"イータ[静謐なる乙女]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1,"pattern":"B","mode":"single","sel":{},"act":{"s2":{"occ":0,"occ2":4,"m1":{"a":58.6,"b":40},"m2":{"a":57,"b":44.3}},"s1":{"occ":1,"occ2":5,"m1":{"a":53,"b":34.3},"m2":{"a":52.5,"b":39.7}},"normal":{"occ":2,"occ2":6,"m1":{"a":49.7,"b":31.1},"m2":{"a":50.2,"b":35.8}}},"party":[{"name":"ベータ[魔人化第二席]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1}],"m1":{"offset":60,"times":{}},"m2":{"offset":60,"times":{}},"results":null};</script>
+<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;window.__EMBEDDED_REVERSE__=null;window.__EMBEDDED_REV2__={"charName":"イータ[静謐なる乙女]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1,"pattern":"B","mode":"single","sel":{},"act":{"s2":{"occ":0,"occ2":4,"m1":{"a":58.6,"b":40},"m2":{"a":57,"b":44.3}},"s1":{"occ":1,"occ2":5,"m1":{"a":53,"b":34.3},"m2":{"a":52.5,"b":39.7}},"normal":{"occ":2,"occ2":6,"m1":{"a":49.7,"b":31.1},"m2":{"a":50.2,"b":35.8}}},"party":[{"name":"ベータ[魔人化第二席]","arousal":1,"skillLv":10,"ultLv":1,"itemLv":5}],"m1":{"offset":60,"times":{}},"m2":{"offset":60,"times":{}},"results":null};</script>
 <script>
 "use strict";
 /* ============ 基本ユーティリティ ============ */
@@ -3090,7 +3090,14 @@ const LS_REV2="kagemasuTL.reverseCalc.v2";
 function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",mode:"single",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
-try{if(!localStorage.getItem(LS_REV2)&&window.__EMBEDDED_REV2__)REV2=Object.assign(rev2Default(),window.__EMBEDDED_REV2__)}catch(e){}
+try{const E=window.__EMBEDDED_REV2__;if(E){if(!localStorage.getItem(LS_REV2)){REV2=Object.assign(rev2Default(),E)}else{
+if(!REV2.charName)REV2.charName=E.charName;
+for(const ty of Object.keys(E.act||{})){const ea=E.act[ty],ca=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};
+if(ca.occ==null&&ea.occ!=null)ca.occ=ea.occ;if(ca.occ2==null&&ea.occ2!=null)ca.occ2=ea.occ2;
+for(const k of["m1","m2"]){ca[k]=ca[k]||{};for(const ab of["a","b"]){const cv=ca[k][ab];if((cv==null||cv===""||isNaN(cv))&&typeof ea[k][ab]==="number")ca[k][ab]=ea[k][ab]}}}
+for(const k of["m1","m2"]){if((REV2[k].offset===""||REV2[k].offset==null)&&typeof E[k].offset==="number")REV2[k].offset=E[k].offset}
+if(!(REV2.party&&REV2.party.length)&&(E.party||[]).length)REV2.party=E.party;
+}}}catch(e){}
 if(REV2.act)for(const ty of Object.keys(REV2.act)){const c=REV2.act[ty];if(c&&c.occ2===undefined){c.m1={};c.m2={}}}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(REV2),"reverseCalc2")}
