@@ -2198,25 +2198,38 @@ async function fetchSgKage(manual){
 }
 function renderDb(){
  const el=$("#tab-db");
- el.innerHTML=`<div class="card"><h2 style="margin-top:0">キャラクターデータ一覧（${DB.length}件・${esc(dbInfo.msg)}）</h2>
- <div class="row"><input id="dbSearch" placeholder="検索" style="flex:1;min-width:160px"><button class="small" id="dbFetch">sg-kageから再取得</button></div>
- <div class="mut small"><b>キャラクター情報（属性・ロール・特技1/2・奥義・通常攻撃・魔道具・特性・コンボ）はsg-kage（https://sg-kage.github.io/kage_character/）から全${DB.length}件取得済み</b>です。未確認なのはAltema由来の<b>行動順だけ</b>で、${ALTEMA_ORDER_COUNT}/${ALTEMA_ORDER_TOTAL}件取得済み・残り${ALTEMA_ORDER_MISSING}件は確認できなかったため「未取得・未確認」と表示し推測補完しません（貼り付け解析/手動編集で補完可。うちイータ[静謐なる乙女]は動画で確認できたため手入力の行動順を登録済みで、Altema自体は未確認のままです）。魔道具はsg-kageの2種（魔道具1=専用魔道具／魔道具2=SS+専用魔道具）で、無いキャラは「なし」と表示します。行動順・行動速度・行動間隔・周期は別項目。sg-kageのarousalは魔力覚醒情報であり行動順ではありません。</div>
- <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>キャラ情報取得元</th><th>属性</th><th>ロール</th><th>特技1</th><th>特技2</th><th>奥義</th><th>通常攻撃</th><th>魔道具1（専用）</th><th>魔道具2（SS+）</th><th>行動順取得元</th><th>初回行動</th><th>ループ行動</th><th>弱点（説明文抽出）</th><th>行動速度バフ（説明文抽出）</th><th>行動間隔</th><th>周期</th></tr></thead>
+ const fmtT=(bt,wt,k)=>{const w=(wt&&wt[k])||{pre:0,post:0};return `${w.pre} / ${bt&&bt[k]!=null?bt[k]:"-"} / ${w.post}`};
+ const rowFor=c=>{
+  const name=c.name,t=CHAR_TIMINGS[name];
+  const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
+  const il=t&&t.itemLevels&&t.itemLevels[0]!=null?clamp(parseInt(t.itemLevels[0])||1,1,5):1;
+  const stub={charName:name};applyDefaultTimings(stub);
+  let bt=stub.baseTimes,wt=stub.waits;
+  const mEdited=!!(t&&t.manualTimings);
+  if(mEdited){bt=t.baseTimes||bt;wt=t.waits||wt}
+  const arOpts=[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ar?" selected":""}>${v}</option>`).join("");
+  const ilOpts=[1,2,3,4,5].map(v=>`<option value="${v}"${v===il?" selected":""}>Lv${v}</option>`).join("");
+  return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td><select data-dbil="${esc(name)}">${ilOpts}</select></td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">全キャラ デフォルト一覧（${DB.length}件）</h2>
+ <div class="row"><input id="dbSearch" placeholder="キャラ名で検索" style="flex:1;min-width:160px"></div>
+ <div class="mut small" style="margin-top:6px">覚醒Lvと魔道具Lvは、キャラを編成に入れたときの初期値として登録されます。モーションは「前待機 / モーション / 後待機（秒）」です。</div>
+ <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>状態</th></tr></thead>
  <tbody id="dbBody"></tbody></table></div></div>`;
  const draw=()=>{const q=$("#dbSearch").value.trim();
-  const hits=DB.filter(c=>!q||c.name.includes(q)).slice(0,300);
-  $("#dbBody").innerHTML=hits.map(c=>{const sp=extractFromText([c.skill1?.normal,c.skill2?.normal,c.ultimate?.normal,c.item1?.normal,c.item2?.normal,...(c.traits||[]).map(t=>t.normal||"")].join(" "),"",null).buffs;
-   const wk=[["特技1",c.skill1],["特技2",c.skill2],["奥義",c.ultimate],["魔道具1",c.item1],["魔道具2",c.item2]].flatMap(([lb,o])=>extractFromText(o?.normal||"",lb,null,{level:10,sourceKind:lb==="特技1"?"s1":lb==="特技2"?"s2":lb==="奥義"?"ult":"item2"}).weaks.map(w=>lb+": "+w.duration+"秒間/威力"+w.rate+"%"));
-   return `<tr><td>${esc(c.name)}</td><td><span class="badge ${c.source==="manual"||(c.manualFields&&c.manualFields.length)?"manual":"auto"}">${esc(evidenceText(c))}</span>${c.evidenceNote?`<div class="small mut">出典補足: ${esc(c.evidenceNote)}</div>`:""}</td><td>${esc(c.attribute)}</td><td>${esc(c.role)}</td>
-   <td>${esc(c.skill1?.title||"（記載なし）")}</td><td>${esc(c.skill2?.title||"（記載なし）")}</td><td>${esc(c.ultimate?.title||"（記載なし）")}</td>
-   <td>${esc(c.normalAttack?c.normalAttack.slice(0,60):"（記載なし）")}</td><td>${esc(c.item1?.title||"なし")}</td><td>${esc(c.item2?.title||"なし")}</td>
-   <td>${c.orderSource==="unknown"?'<span class="badge unknown">未取得・未確認</span>':esc(orderSourceLabel(c.orderSource))}${c.altemaUrl?` <a href="${esc(c.altemaUrl)}" target="_blank" rel="noopener">Altema</a>`:""}</td>
-   <td>${esc(charOrderText(c,c.initial))}</td>
-   <td>${esc(charOrderText(c,c.loop))}</td>
-   <td>${wk.length?esc(wk.join("、")):"なし"}</td><td>${sp.length?sp.map(b=>"+"+b.rate+"%").join(","):"記載なし（速度バフなし）"}</td>
-   <td>${c.loop?"基本周期5秒換算":"行動順未確認のため算出不可"}</td><td>${c.loop?(c.loop.length*5)+"秒（基本周期5秒換算）":"行動順未確認のため算出不可"}</td></tr>`}).join("")};
+  const hits=DB.filter(c=>!q||c.name.includes(q)||(c.display||"").includes(q));
+  $("#dbBody").innerHTML=hits.map(rowFor).join("");
+  $$("#dbBody [data-dbar]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbar,"ar",parseInt(s.value)));
+  $$("#dbBody [data-dbil]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbil,"il",parseInt(s.value)))};
  $("#dbSearch").oninput=draw;draw();
- $("#dbFetch").onclick=()=>fetchSgKage(true);
+}
+function dbSetDefault(name,kind,val){
+ let t=CHAR_TIMINGS[name];
+ if(!t){const stub={charName:name};applyDefaultTimings(stub);
+  t=CHAR_TIMINGS[name]={manualTimings:false,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),buffOffsets:JSON.parse(JSON.stringify(stub.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else t.itemLevels=[clamp(val||1,1,5),clamp(val||1,1,5)];
+ try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
+ if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
+ renderDb();
 }
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
