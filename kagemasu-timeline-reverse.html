@@ -3299,6 +3299,13 @@ function rev2Apply(){
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  S.party.forEach(sl=>{if(!sl.empty&&sl.charName===ch.name){applyCharTimings(sl);saveCharTimings(sl)}});
  recompute();toast(ch.name+" の逆算結果を初期値に登録し、タイムラインに反映しました（埋め込み初期値は変更していません）")}
+function revParseTime(v){
+ const t=String(v??"").trim();if(!t)return"";
+ if(!t.includes(":")){const n=parseFloat(t);return isNaN(n)?t:String(n)}
+ const parts=t.split(":").map(x=>parseFloat(x));
+ if(parts.some(isNaN))return t;
+ let sec=0;for(const n of parts)sec=sec*60+n;
+ return String(Math.round(sec*1000)/1000)}
 function rev2Collect(){
  if(!$("#revCharSearch"))return;
  const sc=$("#revCharSearch");const ex=DB.find(c=>c.name===sc.value.trim());if(ex)REV2.charName=ex.name;
@@ -3309,9 +3316,9 @@ function rev2Collect(){
  {const iv=parseInt($("#revItemLv").value);REV2.itemLv=isNaN(iv)?1:iv}
  REV2.act={};
  $$("[data-actocc]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc]=REV2.act[nd.dataset.actocc]||{m1:{},m2:{}};c.occ=parseInt(nd.value)});
- $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=nd.value});
+ $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=revParseTime(nd.value)});
  $$("[data-partylv]").forEach(nd=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];if(pp)pp[f]=parseInt(nd.value)});
- for(const k of["m1","m2"]){const K=k.toUpperCase();REV2[k].offset=$("#revOff"+K).value}
+ for(const k of["m1","m2"]){const K=k.toUpperCase();REV2[k].offset=revParseTime($("#revOff"+K).value)}
  rev2Save()}
 function rev2RenderCharList(filter){
  const list=$("#revCharList");if(!list)return;
@@ -3384,15 +3391,15 @@ function renderReverse(){
  ${profHtml}
  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
   <div class="small">${k==="m1"?periodText1:periodText2}<br>内訳: ${k==="m1"?detailText1:detailText2}</div>
-  <label>タイマーの初期値</label><input type="number" id="revOff${k.toUpperCase()}" step="0.01" value="${esc(REV2[k].offset)}" style="width:100%">
+  <label>タイマーの初期値</label><input type="text" inputmode="decimal" id="revOff${k.toUpperCase()}" value="${esc(REV2[k].offset)}" placeholder="58.36 または 00:00:58.4" style="width:100%">
   ${k==="m2"?partyBlock:""}
  </div>`).join("")}
  ${["s1","s2","normal"].map(ty=>{const pos=rev2SelPos(points,seq,ty);const cfg=(REV2.act||{})[ty]||{};return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>${pos!=null?`
   <div style="margin-top:6px"><label>何回目の${esc(rev2TypeLabel(ty))}か</label><select data-actocc="${ty}" style="width:100%">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1).map(pt=>opt(pt.pos,pos,pt.label)).join("")}</select></div>
   <div class="small mut" style="margin-top:4px">区間: ${esc(points[pos].label)} → ${esc(points[pos+1].label)}</div>
   ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
-   <label>${esc(points[pos].label)} のタイマー値</label><input type="number" data-acttime="${ty}:${k}:a" step="0.01" value="${esc((cfg[k]||{}).a??"")}" style="width:100%">
-   <label>${esc(points[pos+1].label)} のタイマー値</label><input type="number" data-acttime="${ty}:${k}:b" step="0.01" value="${esc((cfg[k]||{}).b??"")}" style="width:100%"></div>`).join("")}`:`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
+   <label>${esc(points[pos].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:a" value="${esc((cfg[k]||{}).a??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">
+   <label>${esc(points[pos+1].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:b" value="${esc((cfg[k]||{}).b??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%"></div>`).join("")}`:`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
  <div class="row" style="margin-top:10px">
   <button class="primary" id="revCalc">逆算を実行</button>
  </div>
