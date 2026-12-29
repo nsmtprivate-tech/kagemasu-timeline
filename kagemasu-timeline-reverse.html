@@ -3092,11 +3092,10 @@ let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 try{const E=window.__EMBEDDED_REV2__;if(E){if(!localStorage.getItem(LS_REV2)){REV2=Object.assign(rev2Default(),E)}else{
 if(!REV2.charName)REV2.charName=E.charName;
-for(const ty of Object.keys(E.act||{})){const ea=E.act[ty],ca=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};
-if(ca.occ==null&&ea.occ!=null)ca.occ=ea.occ;if(ca.occ2==null&&ea.occ2!=null)ca.occ2=ea.occ2;
-for(const k of["m1","m2"]){ca[k]=ca[k]||{};for(const ab of["a","b"]){const cv=ca[k][ab];if((cv==null||cv===""||isNaN(cv))&&typeof ea[k][ab]==="number")ca[k][ab]=ea[k][ab]}}}
-for(const k of["m1","m2"]){if((REV2[k].offset===""||REV2[k].offset==null)&&typeof E[k].offset==="number")REV2[k].offset=E[k].offset}
-if(!(REV2.party&&REV2.party.length)&&(E.party||[]).length)REV2.party=E.party;
+REV2.act=REV2.act||{};
+for(const ty of Object.keys(E.act||{}))REV2.act[ty]=JSON.parse(JSON.stringify(E.act[ty]));
+for(const k of["m1","m2"]){if(typeof E[k].offset==="number")REV2[k].offset=E[k].offset}
+if((E.party||[]).length)REV2.party=JSON.parse(JSON.stringify(E.party));
 }}}catch(e){}
 if(REV2.act)for(const ty of Object.keys(REV2.act)){const c=REV2.act[ty];if(c&&c.occ2===undefined){c.m1={};c.m2={}}}
 function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
