@@ -90,6 +90,11 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .waitbox.purple{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#a78bfa}
 .waitbox.normal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
 .waitbox.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
+.block.cancelled.blue{background-image:repeating-linear-gradient(45deg,rgba(59,130,246,.35),rgba(59,130,246,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");outline:1px solid rgba(96,165,250,.9)}
+.waitbox.cancelled.blue{background-image:repeating-linear-gradient(45deg,rgba(59,130,246,.35),rgba(59,130,246,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:rgba(96,165,250,.9)}
+.buffline{position:absolute;background:#9aa3ad;opacity:.85;z-index:6;cursor:grab;touch-action:none}
+.col .buffline{left:0;right:0;height:2px}
+.htrack .buffline{top:0;bottom:0;width:2px}
 .waitbox.cancelled{opacity:.85;text-decoration:line-through;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:rgba(251,113,133,.9)}
 .block.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#38bdf8}
 .block.cancelled{opacity:.9;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");outline:1px solid rgba(251,113,133,.9)}
@@ -506,7 +511,7 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "リリ[魔人化聖女]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "ゼータ[主特別メニュー]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "シャドウ[魔人化実力者]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.37,pre:0.1,post:1.53}),s2:Object.freeze({motion:3.04,pre:0,post:1.96}),normal:Object.freeze({motion:1.34,pre:0.29,post:3.67}),back:Object.freeze({motion:1.34,pre:0.29,post:3.67}),custom:Object.freeze({motion:1.34,pre:0.29,post:3.67})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+ "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.37,pre:0.1,post:1.53}),s2:Object.freeze({motion:3.04,pre:0,post:1.96}),normal:Object.freeze({motion:1.34,pre:0.29,post:3.67}),back:Object.freeze({motion:1.34,pre:0.29,post:3.67}),custom:Object.freeze({motion:1.34,pre:0.29,post:3.67})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s2:1.77}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
@@ -682,7 +687,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-11"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-12"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -1115,10 +1120,29 @@ function speedLabel(b){
  if(b.rawRate>100)return `速度+100%上限（合計${r1(b.rawRate)}%${breakdown?"："+breakdown:""}）`;
  return `速度+${r1(b.rate)}%${breakdown?"（"+breakdown+"）":""}`;
 }
+function buffPosCalc(b,slot,v){
+ const M0=b.base||0,ov=S.blockOverrides[b.key]||{};
+ const mReal=ov.durationOverride!=null?ov.durationOverride:M0;
+ const P0=(slot.waits&&slot.waits[b.type])?(slot.waits[b.type].post||0):0;
+ const wFull=P0*(1-Math.min(b.waitRate||0,100)/100);
+ let pos;
+ if(v<=M0)pos=b.start+(M0>0?v*(mReal/M0):0);
+ else pos=b.start+mReal+(P0>0&&wFull>0?(v-M0)*(wFull/P0):0);
+ return{pos,mReal,wFull,P0,M0};
+}
+function buffPosFor(b,slot){
+ if(b.type!=="s1"&&b.type!=="s2"&&b.type!=="normal")return null;
+ const v=dbBuffIconVal(slot.charName,b.type);if(v==null)return null;
+ return{v,...buffPosCalc(b,slot,v)};
+}
 function waitBoxHTML(b,slot,phase,style){const dur=phase==="pre"?b.preWait:b.wait;if(!dur||dur<=0.001)return"";
  const typeLabel={s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ"}[b.type]||b.name;
  const cancelled=(phase==="pre"&&b.cancelPhase==="pre")||(phase==="post"&&b.cancelPhase==="post");
- return `<div class="waitbox ${b.cls||b.type} ${cancelled?"cancelled":""}" data-block="${b.key}" style="${style}" title="${esc(b.name)} ${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?"（キャンセル）":""}">${typeLabel} ${phase==="pre"?"前待機":"後待機"}${dur>=0.6?" "+fmt(dur)+"秒":""}${cancelled?" ✕キャンセル":""}</div>`}
+ let blue=false,line="";
+ if(phase==="post"){const bp=buffPosFor(b,slot);
+  if(bp){if(cancelled&&b.waitCancelledBy&&bp.pos<b.waitCancelledBy.time-1e-9)blue=true;
+   if(bp.pos>=b.end-1e-9&&bp.pos<b.end+dur-1e-9)line=`<div class="buffline" data-buffline="${esc(slot.charName)}:${b.type}" data-blseg="w" style="${S.view==="h"?"left":"top"}:${((bp.pos-b.end)/dur*100).toFixed(2)}%" title="バフ・デバフが付く位置（ドラッグで調整）"></div>`}}
+ return `<div class="waitbox ${b.cls||b.type} ${cancelled?"cancelled":""}${blue?" blue":""}" data-block="${b.key}" style="${style}" title="${esc(b.name)} ${typeLabel} ${phase==="pre"?"前待機":"後待機"} ${fmt(dur)}秒${cancelled?"（キャンセル）":""}">${typeLabel} ${phase==="pre"?"前待機":"後待機"}${dur>=0.6?" "+fmt(dur)+"秒":""}${cancelled?" ✕キャンセル":""}${line}</div>`}
 function blockHTML(b,slot,style){
  if(b.cancelPhase==="pre")return"";
  const sel=S.selected&&S.selected.kind==="block"&&S.selected.key===b.key;
@@ -1126,11 +1150,14 @@ function blockHTML(b,slot,style){
  const hasWeak=(slot.weakDefs||[]).some(d=>d.sourceType===b.type);
  const diaCls=b.cls==="teal"?(hasWeak?"orange":"") : b.cls==="purple"?"red" : (hasWeak?"orange":"none");
  const spd=speedLabel(b);
- return `<div class="block ${b.cls||b.type} ${b.cancelPhase==="motion"?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
+ const bp=buffPosFor(b,slot);
+ const blueM=b.cancelPhase==="motion"&&bp&&bp.pos<b.end-1e-9;
+ const lineM=bp&&bp.pos<b.end-1e-9?`<div class="buffline" data-buffline="${esc(slot.charName)}:${b.type}" data-blseg="m" style="${S.view==="h"?"left":"top"}:${(b.dur>0?(bp.pos-b.start)/b.dur*100:0).toFixed(2)}%" title="バフ・デバフが付く位置（ドラッグで調整）"></div>`:"";
+ return `<div class="block ${b.cls||b.type} ${b.cancelPhase==="motion"?"cancelled":""}${blueM?" blue":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
   <div class="nm">${esc(b.name)}${plus}${b.cancelledBy?" ✕":""}</div>
   <div class="tm">${timeLabel(b.dstart!=null?b.dstart:b.start)} - ${fmt(b.dur)}秒+待機${fmt(b.wait||0)}秒${b.phaseStart?`<span class="phase ${b.phase==="初回"?"first":""}">${b.phase}</span>`:""}${b.manual?'<span class="phase">手動</span>':""}</div>
   <div class="spd">${spd?esc(spd):"速度+0%（バフなし）"}</div>
-  <div class="dia ${diaCls}"></div><div class="rz" data-rz="${b.key}"></div></div>`;
+  <div class="dia ${diaCls}"></div>${lineM}<div class="rz" data-rz="${b.key}"></div></div>`;
 }
 function growRowHTML(s,i){
  normalizeLevels(s);
@@ -1297,7 +1324,7 @@ function bindTLEvents(){
    const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.style.transform="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
    const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;recompute()};
    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
- const _tlI=$("#tlInner");if(_tlI){let _tap0=null;_tlI.addEventListener("pointerdown",ev=>{_tap0={x:ev.clientX,y:ev.clientY}},true);_tlI.addEventListener("pointerup",ev=>{if(!_lineSel||!_tap0)return;const dx=ev.clientX-_tap0.x,dy=ev.clientY-_tap0.y;_tap0=null;if(dx*dx+dy*dy>100)return;const col=ev.target.closest&&ev.target.closest(".col");if(!col||ev.target.closest(".scLine,.scTag,.ultMark"))return;const obj=_lineSel.startsWith("sc:")?S.scs.find(x=>x.id===_lineSel.slice(3)):S.ultimates.find(x=>x.id===_lineSel.slice(4));if(!obj)return;ev.stopPropagation();ev.preventDefault();const r=col.getBoundingClientRect();obj.time=clamp(r2((ev.clientY-r.top)/S.zoom),0,S.duration);recompute()},true)}
+ const _tlI=$("#tlInner");if(_tlI){let _tap0=null;_tlI.addEventListener("pointerdown",ev=>{_tap0={x:ev.clientX,y:ev.clientY}},true);_tlI.addEventListener("pointerup",ev=>{if(!_lineSel||!_tap0)return;const dx=ev.clientX-_tap0.x,dy=ev.clientY-_tap0.y;_tap0=null;if(dx*dx+dy*dy>100)return;const col=ev.target.closest&&ev.target.closest(".col");if(!col||ev.target.closest(".scLine,.scTag,.ultMark,.buffline"))return;const obj=_lineSel.startsWith("sc:")?S.scs.find(x=>x.id===_lineSel.slice(3)):S.ultimates.find(x=>x.id===_lineSel.slice(4));if(!obj)return;ev.stopPropagation();ev.preventDefault();const r=col.getBoundingClientRect();obj.time=clamp(r2((ev.clientY-r.top)/S.zoom),0,S.duration);recompute()},true)}
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
@@ -1307,6 +1334,33 @@ function bindTLEvents(){
  $$("#tlInner [data-equiplv]").forEach(sel=>sel.onchange=()=>{const[i,idx]=sel.dataset.equiplv.split(":").map(Number);
    const s=S.party[i];if(s&&s.equip&&s.equip[idx]){s.equip[idx].level=parseInt(sel.value);saveCharTimings(s);extractEffects(s);recompute();
    const pt=$("#tab-party");if(pt&&pt.classList&&pt.classList.contains("active"))renderParty()}});
+ $$("#tlInner .buffline").forEach(el=>{
+  el.addEventListener("pointerdown",ev=>{
+   ev.stopPropagation();ev.preventDefault();
+   const ds=el.dataset.buffline,ix=ds.lastIndexOf(":");const charName=ds.slice(0,ix),kind=ds.slice(ix+1);
+   const host=el.closest(".block,.waitbox");const fb=host?findBlock(host.dataset.block):null;if(!fb)return;
+   const bp0=buffPosFor(fb,fb.slot);if(!bp0)return;
+   const startPos=bp0.pos,y0=ev.clientY,x0=ev.clientX;let curV=bp0.v,moved=false;
+   try{el.setPointerCapture(ev.pointerId)}catch(e){}
+   const move=e2=>{
+     const d=(S.view==="v"?(e2.clientY-y0):(e2.clientX-x0))/S.zoom;
+     if(Math.abs(d)<0.005)return;moved=true;
+     const pos=clamp(startPos+d,fb.start,fb.start+bp0.mReal+bp0.wFull);
+     let v;if(pos<=fb.start+bp0.mReal)v=bp0.M0>0?(pos-fb.start)*(bp0.M0/bp0.mReal):0;
+     else v=bp0.M0+(bp0.P0>0&&bp0.wFull>0?(pos-fb.start-bp0.mReal)*(bp0.P0/bp0.wFull):0);
+     curV=Math.round(clamp(v,0,10)*100)/100;
+     $$("#tlInner .buffline").forEach(l=>{
+       if(l.dataset.buffline!==ds)return;
+       const lh=l.closest(".block,.waitbox");const lb=lh?findBlock(lh.dataset.block):null;if(!lb)return;
+       const lp=buffPosCalc(lb,lb.slot,curV);const seg=l.dataset.blseg;
+       if(seg==="m"){if(lp.pos<lb.end-1e-9){l.style.display="";l.style[S.view==="h"?"left":"top"]=(lb.dur>0?(lp.pos-lb.start)/lb.dur*100:0)+"%" }else l.style.display="none"}
+       else{if(lp.pos>=lb.end-1e-9&&lp.pos<lb.end+lb.wait-1e-9){l.style.display="";l.style[S.view==="h"?"left":"top"]=(lb.wait>0?(lp.pos-lb.end)/lb.wait*100:0)+"%"}else l.style.display="none"}
+     });
+   };
+   const cleanup=()=>{document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
+   const up=()=>{cleanup();if(moved){dbSetDefault(charName,"bi",curV,kind);recompute()}};
+   document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);
+  });});
  $$("#tlInner [data-weak]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();select({kind:"weak",id:el.dataset.weak})});
  $$("#tlInner [data-ult]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();_lineSel="ult:"+el.dataset.ult;renderScBar()});
  $$("#tlInner [data-sc]").forEach(el=>el.onclick=ev=>{ev.stopPropagation();_lineSel="sc:"+el.dataset.sc;renderScBar()});
@@ -2231,8 +2285,8 @@ function renderDb(){
   <label style="margin:0">属性 <select id="dbAttr"><option value="">すべて</option>${attrs.map(a=>`<option value="${esc(a)}"${DBF.attr===a?" selected":""}>${esc(a)}</option>`).join("")}</select></label>
   <label style="margin:0">ロール <select id="dbRole"><option value="">すべて</option>${roles.map(r=>`<option value="${esc(r)}"${DBF.role===r?" selected":""}>${esc(r)}</option>`).join("")}</select></label>
  </div>
- <div class="mut small" style="margin-top:6px">覚醒Lv・魔道具Lv・開始オフセットは、キャラを編成に入れたときの初期値として登録されます。開始オフセットは、そのキャラの最初の行動がタイマー開始より何秒前に出るかで、タイムライン計算に常に反映されます。モーションは「前待機 / モーション / 後待機（秒）」です。バフ（秒）は、その行動のモーションが始まってからバフのアイコンが追加されるまでの秒数（行動速度0％換算）で、長方形の長さには使いません。</div>
- <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>開始オフセット（秒）</th><th>特技1バフ（秒）</th><th>特技2バフ（秒）</th><th>通常攻撃バフ（秒）</th><th>状態</th></tr></thead>
+ <div class="mut small" style="margin-top:6px">覚醒Lv・魔道具Lv・開始オフセットは、キャラを編成に入れたときの初期値として登録されます。開始オフセットは、そのキャラの最初の行動がタイマー開始より何秒前に出るかで、タイムライン計算に常に反映されます。モーションは「前待機 / モーション / 後待機（秒）」です。バフ・デバフ（秒）は、その行動のモーションが始まってからバフやデバフのアイコンが追加されるまでの秒数（行動速度0％換算）で、長方形の長さには使いません。タイムラインでは、その位置に灰色の線が引かれ、ドラッグで調整できます。</div>
+ <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>開始オフセット（秒）</th><th>特技1バフ・デバフ（秒）</th><th>特技2バフ・デバフ（秒）</th><th>通常攻撃バフ・デバフ（秒）</th><th>状態</th></tr></thead>
  <tbody id="dbBody"></tbody></table></div></div>`;
  const draw=()=>{const q=$("#dbSearch").value.trim();DBF.q=q;
   const partyNames=new Set(S.party.filter(s=>s&&!s.empty).map(s=>s.charName));
@@ -2254,7 +2308,7 @@ function renderDb(){
  draw();
 }
 let DBF={q:"",party:false,edited:false,attr:"",role:""};
-function dbBuffIconVal(name,k){const t=CHAR_TIMINGS[name];if(t&&t.buffIconTimes&&t.buffIconTimes[k]!=null)return parseFloat(t.buffIconTimes[k])||0;const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.speedBuffOffsets&&d.speedBuffOffsets[k]!=null)return parseFloat(d.speedBuffOffsets[k])||0;return null}
+function dbBuffIconVal(name,k){const t=CHAR_TIMINGS[name];if(t&&t.buffIconTimes&&t.buffIconTimes[k]!=null)return parseFloat(t.buffIconTimes[k])||0;const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes&&d.buffIconTimes[k]!=null)return parseFloat(d.buffIconTimes[k])||0;return null}
 function dbMotionValues(name){
  const stub={charName:name};applyDefaultTimings(stub);
  let bt=stub.baseTimes,wt=stub.waits;const t=CHAR_TIMINGS[name];
@@ -2266,7 +2320,7 @@ function dbSetDefault(name,kind,val,idx){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);
   t=CHAR_TIMINGS[name]={manualTimings:false,startOffset:stub.startOffset||0,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
- if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.speedBuffOffsets)["s1","s2","normal"].forEach(k2=>{if(d.speedBuffOffsets[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.speedBuffOffsets[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(val||1,1,5);t.itemLevels=arr}
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(val||1,1,5);t.itemLevels=arr}
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  if(kind!=="bi"){S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
