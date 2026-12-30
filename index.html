@@ -511,7 +511,7 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "リリ[魔人化聖女]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "ゼータ[主特別メニュー]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "シャドウ[魔人化実力者]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.37,pre:0.1,post:1.53}),s2:Object.freeze({motion:3.04,pre:0,post:1.96}),normal:Object.freeze({motion:1.34,pre:0.29,post:3.67}),back:Object.freeze({motion:1.34,pre:0.29,post:3.67}),custom:Object.freeze({motion:1.34,pre:0.29,post:3.67})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s2:1.77}),weakOffsets:Object.freeze({})})
+ "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.37,pre:0.1,post:1.53}),s2:Object.freeze({motion:3.04,pre:0,post:1.96}),normal:Object.freeze({motion:1.34,pre:0.29,post:3.67}),back:Object.freeze({motion:1.34,pre:0.29,post:3.67}),custom:Object.freeze({motion:1.34,pre:0.29,post:3.67})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:2.33,s2:1.77}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
@@ -687,7 +687,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-12"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-13"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
