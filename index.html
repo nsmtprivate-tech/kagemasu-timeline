@@ -687,7 +687,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-13"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-14"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -1324,7 +1324,7 @@ function bindTLEvents(){
    const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.style.transform="";document.removeEventListener("pointermove",move);document.removeEventListener("pointerup",up);document.removeEventListener("pointercancel",cleanup)};
    const up=()=>{cleanup();_lineSel=(isSc?"sc:":"ult:")+obj.id;recompute()};
    document.addEventListener("pointermove",move);document.addEventListener("pointerup",up);document.addEventListener("pointercancel",cleanup);ev.stopPropagation()})});
- const _tlI=$("#tlInner");if(_tlI){let _tap0=null;_tlI.addEventListener("pointerdown",ev=>{_tap0={x:ev.clientX,y:ev.clientY}},true);_tlI.addEventListener("pointerup",ev=>{if(!_lineSel||!_tap0)return;const dx=ev.clientX-_tap0.x,dy=ev.clientY-_tap0.y;_tap0=null;if(dx*dx+dy*dy>100)return;const col=ev.target.closest&&ev.target.closest(".col");if(!col||ev.target.closest(".scLine,.scTag,.ultMark,.buffline"))return;const obj=_lineSel.startsWith("sc:")?S.scs.find(x=>x.id===_lineSel.slice(3)):S.ultimates.find(x=>x.id===_lineSel.slice(4));if(!obj)return;ev.stopPropagation();ev.preventDefault();const r=col.getBoundingClientRect();obj.time=clamp(r2((ev.clientY-r.top)/S.zoom),0,S.duration);recompute()},true)}
+ const _tlI=$("#tlInner");if(_tlI){let _tap0=null;_tlI.addEventListener("pointerdown",ev=>{_tap0={x:ev.clientX,y:ev.clientY}},true);_tlI.addEventListener("pointerup",ev=>{if(!_lineSel||!_tap0)return;const dx=ev.clientX-_tap0.x,dy=ev.clientY-_tap0.y;_tap0=null;if(dx*dx+dy*dy>100)return;const col=ev.target.closest&&ev.target.closest(".col");if(!col||ev.target.closest(".scLine,.scTag,.ultMark,.buffline,.block,.waitbox"))return;const obj=_lineSel.startsWith("sc:")?S.scs.find(x=>x.id===_lineSel.slice(3)):S.ultimates.find(x=>x.id===_lineSel.slice(4));if(!obj)return;ev.stopPropagation();ev.preventDefault();const r=col.getBoundingClientRect();obj.time=clamp(r2((ev.clientY-r.top)/S.zoom),0,S.duration);recompute()},true)}
  $$("#tlInner [data-grow]").forEach(sel=>sel.onchange=()=>{const[i,path]=[parseInt(sel.dataset.grow.split(":")[0]),sel.dataset.grow.split(":").slice(1).join(":")];
    const s=S.party[i];if(!s||s.empty)return;
    if(path==="arousal")setArousal(s,sel.value);else setPath(s,path,parseInt(sel.value));
@@ -1424,7 +1424,7 @@ ${scCount?`<span class="small">現在${scCount}回配置中 — 置くと追加�
 <div class="fgrid" style="margin-top:8px">
 <div><label>行動名（手動変更可）</label><input id="dName" value="${esc(b.name)}" style="width:100%"></div>
 ${numField("開始時刻（経過秒）","dStart",b.start)}${numField("終了時刻（経過秒）","dEnd",b.end)}
-${numField("モーション時間（秒）","dBase",b.base)}${numField("実際のモーション時間（秒・手動固定）","dDur",b.dur)}
+${numField("モーション時間（秒）","dBase",b.base)}${numField("実際のモーション時間（秒・手動固定）","dDur",b.dur)}${(b.type==="s1"||b.type==="s2"||b.type==="normal")?numField("バフ・デバフが付くタイミング（秒）","dBuff",dbBuffIconVal(slot.charName,b.type),0.01):""}
 <div><label>適用行動速度</label><input value="+${r1(b.rate)}%" readonly></div>
 <div><label>色</label><input type="color" id="dColor" value="${ov.color||"#3b1470"}" style="width:100%"></div>
 </div>
@@ -1439,7 +1439,7 @@ $("#dApply").onclick=()=>{const o=S.blockOverrides[b.key]=S.blockOverrides[b.key
 o.name=$("#dName").value;o.pinnedStart=Math.max(0,parseFloat($("#dStart").value)||0);
 const endV=parseFloat($("#dEnd").value),durV=parseFloat($("#dDur").value);
 o.durationOverride=Math.max(0.1,r1(isNaN(endV)?durV:endV-o.pinnedStart));
-o.baseTime=parseFloat($("#dBase").value)||b.base;o.color=$("#dColor").value;recompute();renderDetail();toast("手動固定しました（再計算で上書きされません）")};
+o.baseTime=parseFloat($("#dBase").value)||b.base;o.color=$("#dColor").value;const dB=$("#dBuff");if(dB&&(b.type==="s1"||b.type==="s2"||b.type==="normal")){const raw=dB.value.trim();dbSetDefault(slot.charName,"bi",raw===""?NaN:parseFloat(raw),b.type)}recompute();renderDetail();toast("手動固定しました（再計算で上書きされません）")};
 $("#dReset").onclick=()=>{delete S.blockOverrides[b.key];recompute();renderDetail()};
 $("#dDelete").onclick=()=>{S.blockOverrides[b.key]={deleted:true};S.selected=null;recompute();renderDetail()};
 $("#dAddWeak").onclick=()=>{slot.weakDefs.push({sourceType:b.type,trigger:b.type,label:b.name,rate:100,duration:null,manual:true});recompute();renderDetail();toast("弱点付与を追加（継続時間は弱点タブで入力）")};
