@@ -687,7 +687,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-15"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-16"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -1057,9 +1057,10 @@ function simulateAll(){
  }
  /* 開始前オフセットの反映: 図の位置（start/end）は共通の時計のまま変えず、
     表示用の開始・終了（dstart/dend）にだけ、そのキャラのオフセットを反映する。
-    タイマー値の表示は 60 + オフセット - 経過秒 になる。 */
+    表示の時計はゲーム内タイマー（60から0）で、60 + オフセット は実質60として扱う。
+    そのため表示用の経過（start - オフセット）は0未満にせず、最初の行動は60.00から表示される。 */
  activeParty().forEach(s=>{const off=s.startOffset||0;const r=sim[s.uid];if(!r||!r.blocks)return;
-   r.blocks.forEach(b=>{b.dstart=b.start-off;b.dend=b.end-off})});
+   r.blocks.forEach(b=>{b.dstart=Math.max(0,b.start-off);b.dend=Math.max(0,b.end-off)})});
  return sim;
 }
 /* ============ 弱点イベント生成＋重複判定 ============ */
@@ -2610,10 +2611,10 @@ async function runTests(){
       "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.speedBuffOffsets.s2);
    const etaOffSlot=slotFromChar(etaO,"イータ");
    etaOffSlot.arousal=1;etaOffSlot.skillLv={skill:10,trait:1,ult:1};extractEffects(etaOffSlot);
-   ok("イータ[静謐なる乙女] 開始前オフセット0.8秒（図の位置は経過0秒から、表示タイマー値は特技1の1回目が55.73）",
+   ok("イータ[静謐なる乙女] 開始前オフセット0.8秒（図の位置は経過0秒から、表示は60.80を実質60として扱い、最初の行動が60.00・特技1の1回目が55.73）",
       etaOffSlot.startOffset===0.8&&(()=>{const keep=S.party;S.party=[etaOffSlot];const sm=simulateAll();S.party=keep;
         const bs=(sm[etaOffSlot.uid]||{blocks:[]}).blocks;const b1=bs.find(x=>x.type==="s1");
-        return bs.length>0&&bs[0].start===0&&Math.abs(bs[0].dstart-(-0.8))<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.73)<0.011})(),
+        return bs.length>0&&bs[0].start===0&&bs[0].dstart===0&&!!b1&&Math.abs((60-b1.dstart)-55.73)<0.011})(),
       "offset "+etaOffSlot.startOffset);
    ok("ブロックの長さ変更はデフォルトでロック（チェックを入れたときだけ許可）",
       (()=>{renderScBar();return !!$("#lenUnlock")})()&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
