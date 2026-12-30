@@ -8,7 +8,7 @@
 :root{--bg:#0a0a14;--bg2:#10101d;--panel:#141424;--panel2:#1c1c30;--line:#2b2b44;--txt:#f2f1fa;--mut:#9a97b8;--acc:#7c5cff;--acc2:#a78bfa;--orange:#f59e0b;--yellow:#facc15;--red:#f43f5e;--green:#22e584;--cyan:#2dd4ee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;font-size:14px}
-body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+body{display:flex;flex-direction:column;min-height:100dvh;overflow-x:hidden}
 button,input,select,textarea{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;min-height:36px}
 button{cursor:pointer;background:#1e1e33}button:hover{border-color:var(--acc2)}button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.on{background:var(--acc);color:#fff;border-color:var(--acc)}button.danger{border-color:#7f1d2d;color:#fda4af}button.small{padding:3px 8px;min-height:28px;font-size:12px}
@@ -181,7 +181,7 @@ video{max-width:100%;border-radius:10px;background:#000}
 #scBar #resetActionsBar{margin-left:auto;flex:0 0 auto}
 @media(max-width:600px){#scBar{flex-wrap:wrap}#scBar label[data-partwrap]{order:99}#scBar #resetActionsBar{order:100}}
 #scBar .scItem{display:inline-flex;align-items:center;gap:3px;border:1px solid #8a6d1f;border-radius:6px;padding:2px 5px}
-body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary{display:none!important}
+body.tlOnly .tlHead,body.tlOnly .modeRow,body.tlOnly .buffRow,body.tlOnly #detail,body.tlOnly #tlSummary,body.tlOnly #tab-party,body.tlOnly #tlCard{display:none!important}
 body.tlOnly .ctrlRow>*{display:none!important}
 body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 .block .spd{font-weight:700}
@@ -219,15 +219,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 </div>
 <div id="scBar"></div>
 <section class="tab active" id="tab-tl">
- <div id="tlScroll"><div id="scrollStrip" title="スクロール専用">↕ スクロール</div><div id="tlInner"></div></div>
- <div id="tlSummary"></div>
-</section>
-<div id="drawer"><div class="scrim" id="drawerScrim"></div><div class="panel">
- <div class="dHead"><b style="font-size:16px">メニュー</b><span class="mut">編成・設定・保存などの補助機能</span>
-  <span style="flex:1"></span><button class="small primary" id="quickSave">保存</button>
-  <button class="small" id="drawerClose">タイムラインに戻る ×</button></div>
- <nav class="tabs" id="tabs"></nav>
- <div class="card" style="margin-top:6px"><div class="row">
+ <div class="card" id="tlCard" style="margin-top:6px"><div class="row">
   <label style="margin:0">編成名 <input id="teamName" style="width:min(340px,70vw)"></label>
   <button class="small" id="viewV">縦表示</button><button class="small" id="viewH">横表示</button>
   <button class="small" id="timeMode">残り表示</button>
@@ -237,7 +229,16 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <button class="small" id="regen">自動再生成</button>
   <button class="small primary" id="goParty">キャラを変更する</button>
  </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
- <section class="tab" id="tab-party"></section>
+ <div id="tab-party" class="active"></div>
+ <div id="tlScroll"><div id="scrollStrip" title="スクロール専用">↕ スクロール</div><div id="tlInner"></div></div>
+ <div id="tlSummary"></div>
+</section>
+<div id="drawer"><div class="scrim" id="drawerScrim"></div><div class="panel">
+ <div class="dHead"><b style="font-size:16px">メニュー</b><span class="mut">編成・設定・保存などの補助機能</span>
+  <span style="flex:1"></span><button class="small primary" id="quickSave">保存</button>
+  <button class="small" id="drawerClose">タイムラインに戻る ×</button></div>
+ <nav class="tabs" id="tabs"></nav>
+ <section class="tab" id="tab-reverse"></section>
  <section class="tab" id="tab-speed"></section>
  <section class="tab" id="tab-weak"></section>
  <section class="tab" id="tab-events"></section>
@@ -251,7 +252,7 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
 <div id="detail"></div>
 <div class="charPicker" id="charPicker"></div>
 <div class="toast" id="toast"></div>
-<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;</script>
+<script>window.__EMBEDDED_STATE__=null;window.__EMBEDDED_TIMINGS__=null;window.__EMBEDDED_OVERRIDES__=null;window.__EMBEDDED_USERCHARS__=null;window.__EMBEDDED_REVERSE__=null;window.__EMBEDDED_REV2__={"charName":"イータ[静謐なる乙女]","arousal":0,"skillLv":1,"ultLv":1,"itemLv":1,"pattern":"B","mode":"single","sel":{},"act":{"s2":{"occ":0,"occ2":4,"m1":{"a":58.6,"b":40},"m2":{"a":57,"b":44.3}},"s1":{"occ":1,"occ2":5,"m1":{"a":53,"b":34.3},"m2":{"a":52.5,"b":39.7}},"normal":{"occ":2,"occ2":6,"m1":{"a":49.7,"b":31.1},"m2":{"a":50.2,"b":35.8}}},"party":[{"name":"ベータ[魔人化第二席]","arousal":1,"skillLv":10,"ultLv":1,"itemLv":5}],"m1":{"offset":60,"times":{}},"m2":{"offset":60,"times":{}},"results":null};</script>
 <script>
 "use strict";
 /* ============ 基本ユーティリティ ============ */
@@ -496,22 +497,22 @@ let DB=finalizeDb(EMBEDDED_DB.slice()); let dbInfo={source:"embedded",count:DB.l
    リリ[魔人化聖女]: 救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒。
    ゼータ[主特別メニュー]: 特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒。
    シャドウ[魔人化実力者]: 特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒。
-   イータ[静謐なる乙女]: 特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒（行動速度バフ発生はモーション開始後1.64秒）、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒。
+   イータ[静謐なる乙女]: 特技1前待機0.328秒・モーション2.649秒・後待機0.002秒、特技2前待機1.237秒・モーション0.998秒・後待機2.459秒（行動速度バフオフセットはモーション開始後1.64秒）、通常攻撃前待機2.266秒・モーション2.415秒・後待機1.078秒。
    その他: モーション3秒・待機合計2秒（前後1秒ずつ）。 */
-const DEFAULT_TIMING={motion:3,pre:1,post:1,buffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
+const DEFAULT_TIMING={motion:3,pre:1,post:1,speedBuffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
 const CHAR_DEFAULT_TIMINGS=Object.freeze({
- "イプシロン＆ベータ[阿吽の好敵手]":Object.freeze({motion:3.2,pre:0,post:1.8,buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
- "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "ゼータ[主特別メニュー]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "シャドウ[魔人化実力者]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),buffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
- "イータ[静謐なる乙女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.392,pre:0,post:1.665}),s2:Object.freeze({motion:2.998,pre:0,post:2.072}),normal:Object.freeze({motion:2.066,pre:0,post:3.003}),back:Object.freeze({motion:2.066,pre:0,post:3.003}),custom:Object.freeze({motion:2.066,pre:0,post:3.003})}),buffOffsets:Object.freeze({s1:0,s2:1.64,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+ "イプシロン＆ベータ[阿吽の好敵手]":Object.freeze({motion:3.2,pre:0,post:1.8,speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
+ "リリ[魔人化聖女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
+ "ゼータ[主特別メニュー]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
+ "シャドウ[魔人化実力者]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
+ "イータ[静謐なる乙女]":Object.freeze({actions:Object.freeze({s1:Object.freeze({motion:2.9,pre:0.42,post:1.68}),s2:Object.freeze({motion:2.4,pre:0,post:2.6}),normal:Object.freeze({motion:1.7,pre:0.38,post:2.92}),back:Object.freeze({motion:1.7,pre:0.38,post:2.92}),custom:Object.freeze({motion:1.7,pre:0.38,post:2.92})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.64,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
  const d=defaultTimingsFor(slot);
  const keys=["s1","s2","normal","back","custom"];
  slot.baseTimes={};slot.waits={};keys.forEach(k=>{const a=(d.actions&&d.actions[k])||d;slot.baseTimes[k]=a.motion;slot.waits[k]={pre:a.pre,post:a.post}});
- slot.waitBase=slot.waits.s1.pre+slot.waits.s1.post;slot.buffOffsets={...d.buffOffsets};slot.weakOffsets={...(d.weakOffsets||{})};return slot;
+ slot.waitBase=slot.waits.s1.pre+slot.waits.s1.post;slot.speedBuffOffsets={...d.speedBuffOffsets};slot.weakOffsets={...(d.weakOffsets||{})};return slot;
 }
 function resetTimingsToDefault(slot){applyDefaultTimings(slot);slot.manualTimings=false;saveCharTimings(slot);return slot}
 function slotFromChar(ch,displayName){
@@ -580,8 +581,8 @@ function normalizeLevels(slot){
  return slot.skillLv;
 }
 /* 現在のモデル（台湾理論式の形）: 1行動=モーション(baseTimes)+待機（前待機+後待機）×(1-合計上昇率)。
-   行動速度は待機だけを短縮し、+100%で待機0。待機時間は行動開始時点で付いているバフで決まり、
-   行動途中で発動したバフはその行動の前後待機には効かず次の行動から効く。
+   行動速度は待機だけを短縮し、+100%で待機0。待機は、行動がスタートした時点で付いているバフで決まる。
+   行動の途中で発動したバフはその行動には効かず、次の行動から効く。途中で切れたバフは、その行動が終わるまで効く。
    同じバフの重なりは加算し、適用上限は+100%。バフは発動から持続時間を数えて切れる。
    イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、
    動画で検証済みとは言えない。旧保存データの移行では手動で変えた値を尊重する。 */
@@ -597,8 +598,8 @@ function normalizeTimes(slot){
      const v=parseFloat(bt[k]);slot.baseTimes[k]=isNaN(v)?3:clamp(v,0,10)});
    slot.waitBase=Math.max(0,parseFloat(slot.waitBase)||0);
  }
- if(!slot.buffOffsets)slot.buffOffsets={};
- keys.forEach(k=>{slot.buffOffsets[k]=clamp(parseFloat(slot.buffOffsets[k])||0,0,10)});
+ if(!slot.speedBuffOffsets)slot.speedBuffOffsets={};
+ keys.forEach(k=>{slot.speedBuffOffsets[k]=clamp(parseFloat(slot.speedBuffOffsets[k])||0,0,10)});
  if(!slot.weakOffsets)slot.weakOffsets={};
  keys.forEach(k=>{const v=parseFloat(slot.weakOffsets[k]);if(isNaN(v))delete slot.weakOffsets[k];else slot.weakOffsets[k]=clamp(v,0,10)});
  if(!slot.waits)slot.waits={};
@@ -610,11 +611,11 @@ function normalizeTimes(slot){
 const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};
 function loadCharTimings(){try{CHAR_TIMINGS=JSON.parse(localStorage.getItem(LS_TIMINGS)||"{}")}catch(e){CHAR_TIMINGS={}}}
 function saveCharTimings(slot){if(!slot||slot.empty||!slot.charName)return;normalizeTimes(slot);
- CHAR_TIMINGS[slot.charName]={manualTimings:!!slot.manualTimings,baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),buffOffsets:JSON.parse(JSON.stringify(slot.buffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1]};
+ CHAR_TIMINGS[slot.charName]={manualTimings:!!slot.manualTimings,baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(slot.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1]};
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");}
 function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot;
- const t=CHAR_TIMINGS[slot.charName];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.buffOffsets=JSON.parse(JSON.stringify(t.buffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
+ const t=CHAR_TIMINGS[slot.charName];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.speedBuffOffsets=JSON.parse(JSON.stringify(t.speedBuffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
   if(t.arousal!=null)slot.arousal=clamp(parseInt(t.arousal)||0,0,5);
   if(t.skillLv)slot.skillLv=JSON.parse(JSON.stringify(t.skillLv));
   normalizeLevels(slot);normalizeEquip(slot);
@@ -742,7 +743,7 @@ function defaultState(){
     周期＝モーション＋待機×（1−合計上昇率）で計算し、
     説明文から自動抽出した固定/WAVE開始バフは有効。待機オフセットは無く全員残り60秒から開始。
     動画に合わせるのは体裁と初回/ループの区切り表示のみで、数値は数式に従う。 */
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」を行動速度バフオフセットとは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
  return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
@@ -954,19 +955,41 @@ function speedAt(slot,t,excludeOwnTriggerAt){ /* 単純加算・上限100% */
    if(stacks){const r=buffRateAt(b)*stacks;sum+=r;src.push(b.name+" +"+r+"%");parts.push({name:b.name,rate:r})}}
  return{raw:sum,applied:Math.min(sum,100),sources:src,parts};
 }
-function waitDuration(slot,waitStart,type,phase,fixedRate){
+function consumeWait(slot,t0,baseWait,excludeAt){
+ /* 旧方式の待機計算（現在のタイムライン計算では使わない） */
+ let t=t0,remain=baseWait,guard=0,rawSum=0;
+ while(remain>1e-9&&guard++<400){
+  const sp=speedAt(slot,t,excludeAt);
+  const f=1-Math.min(sp.applied,100)/100;
+  if(f<=0){remain=0;break} /* 100%では待機はその時点で終わる */
+  let next=Infinity;
+  for(const b of allBuffs()){if(!targetMatches(b,slot))continue;
+   for(const iv of buffIntervals(b)){
+    if(excludeAt!=null&&(b.autoTrigger==="skillEnd"||b.autoTrigger==="ultEvent")&&Math.abs((iv.trigger??iv.start)-excludeAt)<1e-9)continue;
+    if(iv.start>t+1e-9&&iv.start<next)next=iv.start;
+    if(iv.end>t+1e-9&&iv.end<next)next=iv.end;
+   }}
+  const cap=isFinite(next)?(next-t)/f:Infinity; /* この区間で消費できる待機量（速いほど実時間あたり多く進む） */
+  const use=Math.min(remain,cap),dt=use*f;
+  rawSum+=dt*sp.raw;t+=dt;remain-=use;
+ }
+ const wait=t-t0;
+ return{wait,effRate:baseWait>0?(1-wait/baseWait)*100:0,effRawRate:wait>0?rawSum/wait:0};
+}
+function waitDuration(slot,waitStart,type,phase,fixedRate,excludeAt){
  normalizeTimes(slot);const wb=(slot.waits[type]||slot.waits.custom||{pre:1,post:1})[phase==="post"?"post":"pre"];
- const sp=fixedRate||speedAt(slot,waitStart);
  if(S.formula==="manual")return{wait:wb,waitRate:0,waitRawRate:0};
- if(wb<=0)return{wait:0,waitRate:sp.applied,waitRawRate:sp.raw};
- return{wait:wb*(1-Math.min(sp.applied,100)/100),waitRate:sp.applied,waitRawRate:sp.raw};
+ if(fixedRate)return{wait:wb<=0?0:wb*(1-Math.min(fixedRate.applied,100)/100),waitRate:fixedRate.applied,waitRawRate:fixedRate.raw};
+ if(wb<=0){const sp0=speedAt(slot,waitStart,excludeAt);return{wait:0,waitRate:sp0.applied,waitRawRate:sp0.raw}}
+ const c=consumeWait(slot,waitStart,wb,excludeAt);
+ return{wait:c.wait,waitRate:c.effRate,waitRawRate:c.effRawRate};
 }
 function actualDuration(slot,type,startT,baseOverride){
  normalizeTimes(slot);
  const base=baseOverride!=null?baseOverride:(slot.baseTimes[type]??3); /* モーション時間（速度で縮まない） */
- const sp=speedAt(slot,startT,startT); /* 行動開始時点のバフで前後待機を決める。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
- const pre=waitDuration(slot,startT,type,"pre",sp);
- const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp);
+ const sp=speedAt(slot,startT,startT); /* 行動開始時点の速度。この行動の前待機・後待機はこの速度で計算する。途中で出た効果はこの行動には含めず次の行動から。途中で切れた効果はこの行動が終わるまで含める。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
+ const pre=waitDuration(slot,startT,type,"pre",sp,startT);
+ const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp,startT);
  return{dur:base,base,waitBase:(slot.waits[type]?.pre||0)+(slot.waits[type]?.post||0),preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
    rate:sp.applied,rawRate:sp.raw,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
    sources:sp.sources,speedParts:sp.parts};
@@ -1003,7 +1026,7 @@ function simulateSlot(slot){
   if(cev){end=cev.time;cancelledBy=cev;cancelPhase="motion"}}
   const phaseStart=idx===0||(slot.initial&&idx===slot.initial.length)||(slot.loop&&slot.initial&&idx>slot.initial.length&&(idx-slot.initial.length)%slot.loop.length===0);
   const cls=a.type==="normal"?"normal":a.type==="back"?"back":((a.type+":"+(a.name||""))===firstKey?"teal":"purple");
-  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機も行動開始時点の速度で確定済み */
+  let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機は実時間で消費済みの calc.wait を使う */
   let waitCancelledBy=null;const cevPost=!cancelledBy&&cancels.find(c=>c.time>end+1e-9&&c.time<end+w.wait-1e-9);
   if(cevPost){waitCancelledBy=cevPost;cancelPhase="post";w={...w,wait:cevPost.time-end}}
   blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||actionName(slot,a),phase,start,end,dur:end-start,
@@ -1017,14 +1040,14 @@ function simulateSlot(slot){
  return{blocks,unknownOrder:false};
 }
 function deriveAutoTriggers(sim){
- /* 特技バフ=該当特技のモーション開始時刻+バフ発生オフセット（キャンセルされた行動は除く）、
+ /* 特技バフ=該当特技のモーション開始時刻+行動速度バフオフセット（キャンセルされた行動は除く）、
     奥義バフ=登録済み奥義イベント時刻。手動 triggerTimes があるバフは対象外。 */
  const map={};
  activeParty().forEach(slot=>{(slot.autoBuffs||[]).forEach(b=>{
    if(!b.autoTrigger||b.enabled===false||(b.triggerTimes&&b.triggerTimes.length))return;
    let times=[];
    if(b.autoTrigger==="skillEnd"&&sim[slot.uid])
-     times=sim[slot.uid].blocks.filter(x=>(x.type===b.sourceKind||x.name===slot.skillNames[b.sourceKind])&&!x.cancelledBy).map(x=>x.start+((slot.buffOffsets||{})[b.sourceKind]||0));
+     times=sim[slot.uid].blocks.filter(x=>(x.type===b.sourceKind||x.name===slot.skillNames[b.sourceKind])&&!x.cancelledBy).map(x=>x.start+((slot.speedBuffOffsets||{})[b.sourceKind]||0));
    else if(b.autoTrigger==="ultEvent")
      times=S.ultimates.filter(u=>u.slotUid===slot.uid).map(u=>u.time);
    else if(b.autoTrigger==="scEvent")
@@ -1038,8 +1061,8 @@ function sameTriggerMap(a,b){
  return ka.every(k=>b[k]&&a[k].length===b[k].length&&a[k].every((v,i)=>Math.abs(v-b[k][i])<1e-9));
 }
 function simulateAll(){
- /* 発動時刻→行動時間→次の発動時刻 の相互依存を反復で解く（開始時点の速度で
-    行動時間が決まるため通常は数回で収束）。収束しない場合も上限回数で打ち切る。 */
+ /* 発動時刻→行動時間→次の発動時刻 の相互依存を反復で解く（発動時刻が
+    行動時間で変わるため通常は数回で収束）。収束しない場合も上限回数で打ち切る。 */
  let map={},sim=null;
  for(let i=0;i<16;i++){
    AUTO_TRIGGER_TIMES=map; sim={}; activeParty().forEach(s=>sim[s.uid]=simulateSlot(s));
@@ -1087,7 +1110,7 @@ function judgeWeak(evs){
 }
 /* ============ タイムライン描画 ============ */
 let SIM={},WEAK=[];
-function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-buffoffset]").forEach(inp=>{const[i,k]=inp.dataset.buffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}});$$("[data-weakoffset]").forEach(inp=>{const[i,k]=inp.dataset.weakoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);if(inp.value==="")delete sl.weakOffsets[k];else sl.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
+function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-speedbuffoffset]").forEach(inp=>{const[i,k]=inp.dataset.speedbuffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.speedBuffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}});$$("[data-weakoffset]").forEach(inp=>{const[i,k]=inp.dataset.weakoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);if(inp.value==="")delete sl.weakOffsets[k];else sl.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
 function recompute(){SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
 function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
@@ -1242,7 +1265,7 @@ function renderTL(){renderScBar();
 function renderSummary(){
  const valid=WEAK.filter(e=>e.status==="valid"),inv=WEAK.filter(e=>e.status==="invalid"),unk=WEAK.filter(e=>e.status==="unknown");
  const total=valid.reduce((a,e)=>a+(e.end-e.time),0);
- const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　1行動=モーション+待機×(1−合計上昇率)（行動開始時点判定・上限100%）`;
+ const el=$("#tlSummary");if(el)el.textContent=`弱点 有効${valid.length}件・合計${fmt(total)}秒／無効（重複）${inv.length}件／継続未確認${unk.length}件　1行動=モーション+待機×(1−合計上昇率)（待機は途中の速度変化を反映・上限100%）`;
 }
 let _lineSel=null;
 function lineOptions(){const o=[];S.scs.forEach((sc,i)=>o.push({v:"sc:"+sc.id,label:`ストライクコンボ${i+1} 残り${fmt(cd(sc.time))}秒`}));
@@ -1350,7 +1373,7 @@ ${srcBadge(b.manual?"manual":"auto")}${b.cancelledBy?`<span class="badge invalid
 <div class="dSub">${esc(slot.displayName)} ／ ${fmt(cd(b.start))} − ${fmt(cd(b.end))}秒（持続 ${fmt(b.dur)}秒）</div>
 ${descText?`<div class="dEffect">効果: ${esc(descText)}</div>`:`<div class="dEffect mut">効果文なし（カスタム行動等）</div>`}
 ${hitLines(b,slot,descText).map(l=>`<div class="hit">${l}</div>`).join("")}
-<div class="small mut" style="margin-top:6px">モーション${fmt(b.base)}秒＋待機${fmt(b.wait||0)}秒（基本待機${fmt(b.waitBase??2)}秒・行動開始時点の速度 +${r1(b.waitRate??b.rate)}%${(b.waitRawRate??b.rawRate)>100?"（合計"+r1(b.waitRawRate??b.rawRate)+"%→上限100%）":""}）＝周期${fmt(b.cycle??b.dur)}秒／行動開始時の速度 +${r1(b.rate)}%／発生元: ${esc(b.sources.join("、")||"なし")}<br>待機は行動開始時点で付いているバフにより(1−合計上昇率)で短縮します。行動途中で発動したバフは次の行動から効き、行動途中で切れるバフはその行動には効き続けます。${slot.exampleNote?"<br>"+esc(slot.exampleNote):""}</div>
+<div class="small mut" style="margin-top:6px">モーション${fmt(b.base)}秒＋待機${fmt(b.wait||0)}秒（基本待機${fmt(b.waitBase??2)}秒・後待機の実効速度 +${r1(b.waitRate??b.rate)}%${(b.waitRawRate??b.rawRate)>100?"（合計"+r1(b.waitRawRate??b.rawRate)+"%→上限100%）":""}）＝周期${fmt(b.cycle??b.dur)}秒／行動開始時の速度 +${r1(b.rate)}%／発生元: ${esc(b.sources.join("、")||"なし")}<br>待機は、行動がスタートした時点で付いているバフで計算します。途中で発動したバフは次の行動から効き、途中で切れたバフはその行動が終わるまで効きます。${slot.exampleNote?"<br>"+esc(slot.exampleNote):""}</div>
 <div class="placeRow"><span>奥義「${esc(slot.skillNames.ult)}+」を</span>
 <button class="placeBtn" id="dPlaceUlt">この終了時に置く</button>
 ${ultCount?`<span class="small">現在${ultCount}回配置中 — 置くと追加されます</span>`:""}
@@ -1733,6 +1756,7 @@ function renderParty(){
  $$("#tab-party [data-openpicker]").forEach(b=>b.onclick=()=>openCharPicker(parseInt(b.dataset.openpicker)));
  $("#fetchDb2").onclick=()=>fetchSgKage(true);
  S.party.forEach((s,i)=>bindSlotCard(s,i));
+ const tnP=$("#teamName");if(tnP)tnP.onchange=e=>{S.name=e.target.value;autosave()};
 }
 function slotCard(s,i){
  if(s.empty)return `<div class="card"><div class="row"><b>${i+1}. なし（空き枠）</b>
@@ -1746,7 +1770,7 @@ function slotCard(s,i){
    <div class="row"><span class="mut small">モーション</span><input type="number" step="0.1" min="0" max="10" value="${s.baseTimes[k]}" data-btnum="${i}:${k}" style="width:70px"><span class="mut small">秒（0〜10）</span></div>
    <div class="row"><span class="mut small">前待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].pre}" data-wait="${i}:${k}:pre" style="width:70px">
    <span class="mut small">後待機</span><input type="number" step="0.1" min="0" max="5" value="${s.waits[k].post}" data-wait="${i}:${k}:post" style="width:70px"><span class="mut small">秒（0〜5）</span></div>
-   <div class="row"><span class="mut small">バフ発生</span><input type="number" step="0.1" min="0" max="10" value="${s.buffOffsets[k]||0}" data-buffoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒</span></div>${(s.weakDefs||[]).some(d=>(d.trigger||d.sourceType)===k)?`<div class="row"><span class="mut small">弱点付与</span><input type="number" step="0.1" min="0" max="10" value="${s.weakOffsets&&s.weakOffsets[k]!=null?s.weakOffsets[k]:""}" placeholder="未設定" data-weakoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒（空欄=現在の弱点タイミング設定）</span></div>`:""}</div>`;
+   <div class="row"><span class="mut small">行動速度バフオフセット</span><input type="number" step="0.1" min="0" max="10" value="${s.speedBuffOffsets[k]||0}" data-speedbuffoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒</span></div>${(s.weakDefs||[]).some(d=>(d.trigger||d.sourceType)===k)?`<div class="row"><span class="mut small">弱点付与</span><input type="number" step="0.1" min="0" max="10" value="${s.weakOffsets&&s.weakOffsets[k]!=null?s.weakOffsets[k]:""}" placeholder="未設定" data-weakoffset="${i}:${k}" style="width:70px"><span class="mut small">モーション開始後 秒（空欄=現在の弱点タイミング設定）</span></div>`:""}</div>`;
  const lvSel=(path,label,min,max)=>`<div><label>${label}</label><select data-lv="${i}:${path}">${Array.from({length:max-min+1},(_,k)=>min+k).map(v=>`<option value="${v}" ${getPath(s,path)===v?"selected":""}>${v}</option>`).join("")}</select></div>`;
  const equipCard=[0,1].map(idx=>{
    if(idx>=itemSlotCount(s))return `<div class="small mut" style="margin-top:4px">魔道具2枠目: 未開放（覚醒「魔道具」段階で開放。開放時の初期装備はそのキャラのSS+${s.desc.item2.title?"「"+esc(s.desc.item2.title)+"」":"（なし）"}）</div>`;
@@ -1767,7 +1791,7 @@ function slotCard(s,i){
    <div><label>種族</label><input value="${esc(s.race)}" data-f="${i}:race"></div>
    <div><label>グループ/固有属性（制服等）</label><input value="${esc(s.group)}" data-f="${i}:group"></div>
   </div>
-  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（0〜10秒）、前待機・後待機（各0〜5秒）、バフ発生（モーション開始後0〜10秒）を設定できます。弱点を付与する特技には「弱点付与（モーション開始後0〜10秒）」も表示され、バフ発生とは別に設定できます（空欄の場合は現在の弱点タイミング設定を使用）。入力した値はこのキャラ専用に保存され、編成から外しても消えません。誤って変更した場合は「初期値に戻す」で、このキャラのモーション・前後待機・バフ発生・弱点付与タイミングをHTMLに登録された初期値へ戻せます（編成・覚醒・レベル・魔道具は変わりません）。</div><div class="row" style="margin:4px 0"><button class="small" data-resettimings="${i}">行動時間を初期値に戻す</button><span class="mut small">初期値: モーション${defaultTimingsFor(s).motion}秒・前待機${defaultTimingsFor(s).pre}秒・後待機${defaultTimingsFor(s).post}秒</span></div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
+  <h3>行動時間（キャラごとに保存・HTML更新後も保持）</h3><div class="mut small">特技1・特技2・通常攻撃ごとにモーション（0〜10秒）、前待機・後待機（各0〜5秒）、行動速度バフオフセット（モーション開始後0〜10秒）を設定できます。弱点を付与する特技には「弱点付与（モーション開始後0〜10秒）」も表示され、行動速度バフオフセットとは別に設定できます（空欄の場合は現在の弱点タイミング設定を使用）。入力した値はこのキャラ専用に保存され、編成から外しても消えません。誤って変更した場合は「初期値に戻す」で、このキャラのモーション・前後待機・行動速度バフオフセット・弱点付与タイミングをHTMLに登録された初期値へ戻せます（編成・覚醒・レベル・魔道具は変わりません）。</div><div class="row" style="margin:4px 0"><button class="small" data-resettimings="${i}">行動時間を初期値に戻す</button><span class="mut small">初期値: モーション${defaultTimingsFor(s).motion}秒・前待機${defaultTimingsFor(s).pre}秒・後待機${defaultTimingsFor(s).post}秒</span></div>${s.exampleNote?`<div class="mut small">${esc(s.exampleNote)}</div>`:""}
   <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}
 </div>
   <h3>育成（メイン画面のキャラ名横とも連動）</h3><div class="fgrid">
@@ -1844,8 +1868,8 @@ function bindSlotCard(s,i){
    s.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  $$(`[data-wait^="${i}:"]`).forEach(inp=>inp.oninput=()=>{const[,k,ph]=inp.dataset.wait.split(":");
    normalizeTimes(s);s.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5);s.manualTimings=true;saveCharTimings(s);recompute()});
- $$("[data-buffoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.buffoffset.split(":")[1];
-   normalizeTimes(s);s.buffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
+ $$("[data-speedbuffoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.speedbuffoffset.split(":")[1];
+   normalizeTimes(s);s.speedBuffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  $$("[data-weakoffset^=\""+i+":\"]").forEach(inp=>inp.oninput=()=>{const k=inp.dataset.weakoffset.split(":")[1];
    normalizeTimes(s);if(inp.value==="")delete s.weakOffsets[k];else s.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10);s.manualTimings=true;saveCharTimings(s);recompute()});
  const rb=q(`[data-resettimings="${i}"]`);if(rb)rb.onclick=()=>{resetTimingsToDefault(s);recompute();renderParty();toast(s.displayName+"の行動時間を初期値に戻しました")};
@@ -1914,11 +1938,11 @@ function renderSpeed(){
  const el=$("#tab-speed");const auto=[];activeParty().forEach(s=>(s.autoBuffs||[]).forEach(b=>auto.push(b)));
  el.innerHTML=`<div class="card"><h2 style="margin-top:0">行動速度の計算</h2>
   <div class="row"><label style="margin:0">計算式</label><select id="formula">
-   <option value="hypo" ${S.formula==="hypo"?"selected":""}>モーション+待機×(1−合計上昇率)（行動開始時点判定）</option>
+   <option value="hypo" ${S.formula==="hypo"?"selected":""}>モーション+待機×(1−合計上昇率)（行動開始時点のバフで計算）</option>
    <option value="manual" ${S.formula==="manual"?"selected":""}>手動（速度を待機に反映しない）</option></select>
   <label style="margin:0">待機の判定</label><select id="speedMode">
-   <option value="start" selected>行動開始時点で付いているバフで決める</option></select></div>
-  <p class="mut small">1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。</p>
+   <option value="start" selected>行動がスタートした時点で効いている効果をその行動に入れる</option></select></div>
+  <p class="mut small">1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。</p>
   <h3>実測比較</h3><div class="row">モーション<input type="number" id="cmpBase" value="3.2" step="0.1">秒 基本待機<input type="number" id="cmpWait" value="1.8" step="0.1">秒 速度+<input type="number" id="cmpRate" value="90" step="1">%
    実測周期<input type="number" id="cmpReal" value="3.38" step="0.01">秒 <button class="small" id="cmpBtn">比較</button> <span id="cmpOut"></span></div>
   <h3>現在の適用速度（経過0秒時点）</h3><div class="row">${activeParty().map(s=>{const sp=speedAt(s,0);return `<span class="badge">${esc(s.displayName)}: +${r1(sp.applied)}%${sp.raw>100?"（合計"+r1(sp.raw)+"%）":""}</span>`}).join("")}</div></div>
@@ -1926,7 +1950,7 @@ function renderSpeed(){
   <div class="tblwrap"><table><tr><th>発生元</th><th>発動条件</th><th>効果対象（自動判定）</th><th>上昇量</th><th>効果/再発動</th><th>発動時刻</th><th>区分</th><th>操作</th></tr>
   ${auto.map(b=>buffRow(b,false)).join("")}${S.speedBuffs.map(b=>buffRow(b,true)).join("")||""}
   ${!auto.length&&!S.speedBuffs.length?'<tr><td colspan="8" class="mut">バフなし。下のプリセット／手動追加から登録できます。</td></tr>':""}</table></div>
-  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+バフ発生オフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動開始時点で付いていないバフ（同時刻発動を含む）はその行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。奥義発動時の効果は、自分の奥義ラインを置くとその時刻から自動連動します（置いていない間は未発動）。ストライクコンボ発動時の効果は、SCラインを置くとその時刻から自動連動します（置いていない間は未発動）。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ・枷解除・女神の加護・ねっ子・生存人数・戦闘不能・HP条件等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成に組み込むと、編成画面とタイムライン画面に「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
+  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+行動速度バフオフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動の途中で発動したバフは、その行動には適用されず次の行動から適用されます。行動開始と同時刻に発動した特技・奥義バフも、その行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。奥義発動時の効果は、自分の奥義ラインを置くとその時刻から自動連動します（置いていない間は未発動）。ストライクコンボ発動時の効果は、SCラインを置くとその時刻から自動連動します（置いていない間は未発動）。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ・枷解除・女神の加護・ねっ子・生存人数・戦闘不能・HP条件等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成に組み込むと、編成画面とタイムライン画面に「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
   <div class="card"><h2 style="margin-top:0">バフ追加（プリセット／時間帯指定の手動補正）</h2>
   <div class="row">${SPEED_PRESETS.map((p,i)=>`<button class="small" data-preset="${i}">${esc(p.name)}</button>`).join("")}</div>
   <div class="fgrid" style="margin-top:8px">
@@ -2142,7 +2166,7 @@ const st=$("#dbStatus");if(st)st.textContent=dbInfo.msg;
 /* 初期例示編成を実データから組み直す（体裁・区切りは動画、数値は待機時間モデル） */
 function rebuildExampleParty(){
 const find=n=>DB.find(c=>c.name===n)||EMBEDDED_DB.find(c=>c.name===n);
- const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」をバフ発生とは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
+ const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」を行動速度バフオフセットとは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
 const mk=(ch,disp)=>{const sl=slotFromChar(ch,disp);sl.exampleNote=NOTE;return sl};
 const shCh=find("シャドウ[陰に潜み、陰を狩る者]"),liCh=find("リリ[魔人化聖女]"),epCh=find("イプシロン＆ベータ[阿吽の好敵手]");
 if(!shCh||!liCh||!epCh)return;
@@ -2196,25 +2220,71 @@ async function fetchSgKage(manual){
 }
 function renderDb(){
  const el=$("#tab-db");
- el.innerHTML=`<div class="card"><h2 style="margin-top:0">キャラクターデータ一覧（${DB.length}件・${esc(dbInfo.msg)}）</h2>
- <div class="row"><input id="dbSearch" placeholder="検索" style="flex:1;min-width:160px"><button class="small" id="dbFetch">sg-kageから再取得</button></div>
- <div class="mut small"><b>キャラクター情報（属性・ロール・特技1/2・奥義・通常攻撃・魔道具・特性・コンボ）はsg-kage（https://sg-kage.github.io/kage_character/）から全${DB.length}件取得済み</b>です。未確認なのはAltema由来の<b>行動順だけ</b>で、${ALTEMA_ORDER_COUNT}/${ALTEMA_ORDER_TOTAL}件取得済み・残り${ALTEMA_ORDER_MISSING}件は確認できなかったため「未取得・未確認」と表示し推測補完しません（貼り付け解析/手動編集で補完可。うちイータ[静謐なる乙女]は動画で確認できたため手入力の行動順を登録済みで、Altema自体は未確認のままです）。魔道具はsg-kageの2種（魔道具1=専用魔道具／魔道具2=SS+専用魔道具）で、無いキャラは「なし」と表示します。行動順・行動速度・行動間隔・周期は別項目。sg-kageのarousalは魔力覚醒情報であり行動順ではありません。</div>
- <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>キャラ情報取得元</th><th>属性</th><th>ロール</th><th>特技1</th><th>特技2</th><th>奥義</th><th>通常攻撃</th><th>魔道具1（専用）</th><th>魔道具2（SS+）</th><th>行動順取得元</th><th>初回行動</th><th>ループ行動</th><th>弱点（説明文抽出）</th><th>行動速度バフ（説明文抽出）</th><th>行動間隔</th><th>周期</th></tr></thead>
+ const fmtT=(bt,wt,k)=>{const w=(wt&&wt[k])||{pre:0,post:0};return `${w.pre} / ${bt&&bt[k]!=null?bt[k]:"-"} / ${w.post}`};
+ const rowFor=c=>{
+  const name=c.name,t=CHAR_TIMINGS[name];
+  const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
+  const mv=dbMotionValues(name);
+  const bt=mv.bt,wt=mv.wt;
+  const mEdited=mv.edited;
+  const arOpts=[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ar?" selected":""}>${v}</option>`).join("");
+  const items=[];
+  if(c.item1&&c.item1.title)items.push({title:c.item1.title,kind:"専用",idx:0});
+  if(c.item2&&c.item2.title)items.push({title:c.item2.title,kind:"SS+",idx:1});
+  const ilAt=idx=>t&&t.itemLevels&&t.itemLevels[idx]!=null?clamp(parseInt(t.itemLevels[idx])||1,1,5):1;
+  const ilCell=items.length?items.map(it=>`<div>${esc(it.title)}（${it.kind}） <select data-dbil="${esc(name)}" data-idx="${it.idx}">${[1,2,3,4,5].map(v=>`<option value="${v}"${v===ilAt(it.idx)?" selected":""}>Lv${v}</option>`).join("")}</select></div>`).join(""):"―";
+  return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td>${ilCell}</td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
+ const attrs=[...new Set(DB.map(c=>c.attribute).filter(Boolean))];
+ const roles=[...new Set(DB.map(c=>c.role).filter(Boolean))];
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">全キャラ デフォルト一覧（${DB.length}件）</h2>
+ <div class="row"><input id="dbSearch" placeholder="キャラ名で検索" style="flex:1;min-width:160px"></div>
+ <div class="row" style="margin-top:6px">
+  <label style="margin:0"><input type="checkbox" id="dbPartyOnly" ${DBF.party?"checked":""}> 編成中のキャラのみ</label>
+  <label style="margin:0"><input type="checkbox" id="dbEditedOnly" ${DBF.edited?"checked":""}> モーションを編集したキャラのみ</label>
+  <label style="margin:0">属性 <select id="dbAttr"><option value="">すべて</option>${attrs.map(a=>`<option value="${esc(a)}"${DBF.attr===a?" selected":""}>${esc(a)}</option>`).join("")}</select></label>
+  <label style="margin:0">ロール <select id="dbRole"><option value="">すべて</option>${roles.map(r=>`<option value="${esc(r)}"${DBF.role===r?" selected":""}>${esc(r)}</option>`).join("")}</select></label>
+ </div>
+ <div class="mut small" style="margin-top:6px">覚醒Lvと魔道具Lvは、キャラを編成に入れたときの初期値として登録されます。モーションは「前待機 / モーション / 後待機（秒）」です。</div>
+ <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>状態</th></tr></thead>
  <tbody id="dbBody"></tbody></table></div></div>`;
- const draw=()=>{const q=$("#dbSearch").value.trim();
-  const hits=DB.filter(c=>!q||c.name.includes(q)).slice(0,300);
-  $("#dbBody").innerHTML=hits.map(c=>{const sp=extractFromText([c.skill1?.normal,c.skill2?.normal,c.ultimate?.normal,c.item1?.normal,c.item2?.normal,...(c.traits||[]).map(t=>t.normal||"")].join(" "),"",null).buffs;
-   const wk=[["特技1",c.skill1],["特技2",c.skill2],["奥義",c.ultimate],["魔道具1",c.item1],["魔道具2",c.item2]].flatMap(([lb,o])=>extractFromText(o?.normal||"",lb,null,{level:10,sourceKind:lb==="特技1"?"s1":lb==="特技2"?"s2":lb==="奥義"?"ult":"item2"}).weaks.map(w=>lb+": "+w.duration+"秒間/威力"+w.rate+"%"));
-   return `<tr><td>${esc(c.name)}</td><td><span class="badge ${c.source==="manual"||(c.manualFields&&c.manualFields.length)?"manual":"auto"}">${esc(evidenceText(c))}</span>${c.evidenceNote?`<div class="small mut">出典補足: ${esc(c.evidenceNote)}</div>`:""}</td><td>${esc(c.attribute)}</td><td>${esc(c.role)}</td>
-   <td>${esc(c.skill1?.title||"（記載なし）")}</td><td>${esc(c.skill2?.title||"（記載なし）")}</td><td>${esc(c.ultimate?.title||"（記載なし）")}</td>
-   <td>${esc(c.normalAttack?c.normalAttack.slice(0,60):"（記載なし）")}</td><td>${esc(c.item1?.title||"なし")}</td><td>${esc(c.item2?.title||"なし")}</td>
-   <td>${c.orderSource==="unknown"?'<span class="badge unknown">未取得・未確認</span>':esc(orderSourceLabel(c.orderSource))}${c.altemaUrl?` <a href="${esc(c.altemaUrl)}" target="_blank" rel="noopener">Altema</a>`:""}</td>
-   <td>${esc(charOrderText(c,c.initial))}</td>
-   <td>${esc(charOrderText(c,c.loop))}</td>
-   <td>${wk.length?esc(wk.join("、")):"なし"}</td><td>${sp.length?sp.map(b=>"+"+b.rate+"%").join(","):"記載なし（速度バフなし）"}</td>
-   <td>${c.loop?"基本周期5秒換算":"行動順未確認のため算出不可"}</td><td>${c.loop?(c.loop.length*5)+"秒（基本周期5秒換算）":"行動順未確認のため算出不可"}</td></tr>`}).join("")};
- $("#dbSearch").oninput=draw;draw();
- $("#dbFetch").onclick=()=>fetchSgKage(true);
+ const draw=()=>{const q=$("#dbSearch").value.trim();DBF.q=q;
+  const partyNames=new Set(S.party.filter(s=>s&&!s.empty).map(s=>s.charName));
+  const hits=DB.filter(c=>(!q||c.name.includes(q)||(c.display||"").includes(q))
+   &&(!DBF.party||partyNames.has(c.name))
+   &&(!DBF.edited||dbMotionValues(c.name).edited)
+   &&(!DBF.attr||c.attribute===DBF.attr)
+   &&(!DBF.role||c.role===DBF.role));
+  $("#dbBody").innerHTML=hits.map(rowFor).join("");
+  $$("#dbBody [data-dbar]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbar,"ar",parseInt(s.value)));
+  $$("#dbBody [data-dbil]").forEach(s=>s.onchange=()=>dbSetDefault(s.dataset.dbil,"il",parseInt(s.value),parseInt(s.dataset.idx||"0")))};
+ $("#dbSearch").value=DBF.q;
+ $("#dbSearch").oninput=draw;
+ $("#dbPartyOnly").onchange=e=>{DBF.party=e.target.checked;draw()};
+ $("#dbEditedOnly").onchange=e=>{DBF.edited=e.target.checked;draw()};
+ $("#dbAttr").onchange=e=>{DBF.attr=e.target.value;draw()};
+ $("#dbRole").onchange=e=>{DBF.role=e.target.value;draw()};
+ draw();
+}
+let DBF={q:"",party:false,edited:false,attr:"",role:""};
+function dbMotionValues(name){
+ const stub={charName:name};applyDefaultTimings(stub);
+ let bt=stub.baseTimes,wt=stub.waits;const t=CHAR_TIMINGS[name];
+ if(t&&t.manualTimings){bt=t.baseTimes||bt;wt=t.waits||wt}
+ const edited=["s1","s2","normal","back","custom"].some(k=>bt[k]!==3||(wt[k]||{}).pre!==1||(wt[k]||{}).post!==1);
+ return{bt,wt,edited};
+}
+function dbSetDefault(name,kind,val,idx){
+ let t=CHAR_TIMINGS[name];
+ if(!t){const stub={charName:name};applyDefaultTimings(stub);
+  t=CHAR_TIMINGS[name]={manualTimings:false,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(val||1,1,5);t.itemLevels=arr}
+ try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
+ if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
+ S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
+ recompute();
+ renderParty();
+ const dbSel=$$("#dbBody [data-dbar],#dbBody [data-dbil]");
+ for(const s2 of dbSel){if((s2.dataset.dbar||s2.dataset.dbil)===name){const tr=s2.closest("tr");if(tr&&tr.lastElementChild)tr.lastElementChild.innerHTML=`覚醒・魔道具：登録済み<br>モーション：${dbMotionValues(name).edited?"編集済み":"デフォルト"}`;break}}
 }
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
@@ -2232,6 +2302,7 @@ function downloadEmbeddedHTML(){
  html=html.replace(/window\.__EMBEDDED_TIMINGS__=[^;]*;/,"window.__EMBEDDED_TIMINGS__="+escJson(CHAR_TIMINGS)+";");
  html=html.replace(/window\.__EMBEDDED_OVERRIDES__=[^;]*;/,"window.__EMBEDDED_OVERRIDES__="+escJson(CHAR_OVERRIDES)+";");
  html=html.replace(/window\.__EMBEDDED_USERCHARS__=[^;]*;/,"window.__EMBEDDED_USERCHARS__="+escJson(USER_CHARS)+";");
+ html=html.replace(/window\.__EMBEDDED_REVERSE__=[^;]*;/,"window.__EMBEDDED_REVERSE__="+escJson(REV)+";");
  const blob=new Blob([html],{type:"text/html"});const a=document.createElement("a");
  a.href=URL.createObjectURL(blob);a.download="kagemasu-timeline-saved.html";a.click();
  setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("設定入りHTMLを保存しました。そのファイルを開くと編成が復元されます")}
@@ -2488,12 +2559,12 @@ async function runTests(){
       !!etaO&&etaO.orderSource==="manual"&&etaO.initial?.map(a=>a.type).join(",")==="s2,s1,normal,normal"&&etaO.loop?.map(a=>a.type).join(",")==="s2,s1,normal,normal"&&etaO.evidenceNote.includes("Altema未確認"),
       etaO?charOrderText(etaO,etaO.initial)+" ／ "+charOrderText(etaO,etaO.loop):"なし");
    const etaSlot=slotFromChar(etaO,"イータ");
-   ok("イータ[静謐なる乙女] 初期値（特技2 0/2.998/2.072・特技1 0/3.392/1.665・通常 0/2.066/3.003・特技2バフ発生+1.64秒）",
+   ok("イータ[静謐なる乙女] 初期値（特技2 0/2.998/2.072・特技1 0/3.392/1.665・通常 0/2.066/3.003・特技2行動速度バフオフセット+1.64秒）",
       etaSlot.baseTimes.s2===2.998&&etaSlot.waits.s2.pre===0&&etaSlot.waits.s2.post===2.072&&
       etaSlot.baseTimes.s1===3.392&&etaSlot.waits.s1.pre===0&&etaSlot.waits.s1.post===1.665&&
       etaSlot.baseTimes.normal===2.066&&etaSlot.waits.normal.pre===0&&etaSlot.waits.normal.post===3.003&&
-      etaSlot.buffOffsets.s2===1.64,
-      "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.buffOffsets.s2);
+      etaSlot.speedBuffOffsets.s2===1.64,
+      "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.speedBuffOffsets.s2);
    /* 魔道具枠: 覚醒0では1枠のみ・初期装備は専用魔道具（SS+は未装備） */
    const shSlot=slotFromChar(dbAll.find(c=>c.name==="シャドウ[陰に潜み、陰を狩る者]"),"テスト");
    const slime=()=>shSlot.autoBuffs.find(b=>b.name.includes("陰のスライムバール"));
@@ -2698,7 +2769,7 @@ async function runTests(){
   ok("初期例示 初期値登録（シャドウ3+2／リリ救い前0.2+3.3+後1.6／禁令前0.4+2.7+後2.0／通常5.1+0／イプシロン＆ベータ3.2+1.8・弱点はモーション開始+2秒）",
      S.party.slice(0,3).every(sl=>sl.baseTimes.s1===3&&sl.waitBase===2)&&
      S.party[3].baseTimes.s1===3.3&&S.party[3].waits.s1.pre===0.2&&S.party[3].waits.s1.post===1.6&&S.party[3].baseTimes.s2===2.7&&S.party[3].waits.s2.pre===0.4&&S.party[3].waits.s2.post===2&&S.party[3].baseTimes.normal===5.1&&S.party[3].waits.normal.post===0&&
-     S.party[4].baseTimes.s1===3.2&&S.party[4].waits.s1.pre===0&&S.party[4].waits.s1.post===1.8&&S.party[4].buffOffsets.s1===0&&S.party[4].weakOffsets.s1===2,
+     S.party[4].baseTimes.s1===3.2&&S.party[4].waits.s1.pre===0&&S.party[4].waits.s1.post===1.8&&S.party[4].speedBuffOffsets.s1===0&&S.party[4].weakOffsets.s1===2,
      S.party.map(sl=>[sl.baseTimes.s1,sl.baseTimes.s2,sl.baseTimes.normal].join("/")+"+待機"+sl.waitBase).join(" "));
   const weakEv0=collectWeakEvents(simulateAll()).find(e=>e.slotUid===S.party[4].uid);
   S.party[4].weakOffsets.s1=1.5;
@@ -2707,16 +2778,16 @@ async function runTests(){
   ok("弱点付与タイミング特技別設定（モーション開始後○秒）が弱点レーンに反映",
      !!weakEv0&&Math.abs(weakEv0.time-2)<0.001&&!!weakEv1&&Math.abs(weakEv1.time-1.5)<0.001,
      "初期"+(weakEv0?fmt(weakEv0.time):"なし")+"秒→変更後"+(weakEv1?fmt(weakEv1.time):"なし")+"秒");
-  const resetSlot=S.party[4];resetSlot.baseTimes.s1=9;resetSlot.waits.s1={pre:3,post:3};resetSlot.buffOffsets.s1=5;resetSlot.weakOffsets.s1=7;
+  const resetSlot=S.party[4];resetSlot.baseTimes.s1=9;resetSlot.waits.s1={pre:3,post:3};resetSlot.speedBuffOffsets.s1=5;resetSlot.weakOffsets.s1=7;
   resetTimingsToDefault(resetSlot);
   ok("行動時間リセットで初期値に戻る（イプシロン＆ベータ3.2+1.8・弱点+2秒）",
-     resetSlot.baseTimes.s1===3.2&&resetSlot.waits.s1.pre===0&&resetSlot.waits.s1.post===1.8&&resetSlot.buffOffsets.s1===0&&resetSlot.weakOffsets.s1===2,
+     resetSlot.baseTimes.s1===3.2&&resetSlot.waits.s1.pre===0&&resetSlot.waits.s1.post===1.8&&resetSlot.speedBuffOffsets.s1===0&&resetSlot.weakOffsets.s1===2,
      resetSlot.baseTimes.s1+"+"+(resetSlot.waits.s1.pre+resetSlot.waits.s1.post)+" 弱点+"+resetSlot.weakOffsets.s1);
   ok("初期例示 自動抽出バフが有効（無効化していない）",S.party.every(sl=>(sl.autoBuffs||[]).every(b=>b.enabled!==false))&&S.party.some(sl=>(sl.autoBuffs||[]).length),
      S.party.map(sl=>(sl.autoBuffs||[]).filter(b=>b.enabled!==false).length).join(","));
-  const formulaOk=S.party.every((sl,i)=>sims[i].blocks.slice(0,6).every(b=>Math.abs(b.wait-((sl.waits[b.type]?.post??1)*(1-Math.min(b.waitRate,100)/100)))<0.001&&Math.abs(b.cycle-(b.preWait+b.base+b.wait))<0.001&&b.waitRate===b.rate));
-  ok("初期例示 全行動 周期＝モーション+待機×(1−行動開始時点の適用率)（上限100%）",formulaOk,
-     sims.map(x=>x.blocks[0].name+":周期"+fmt(x.blocks[0].cycle)+"秒/行動開始時+"+r1(x.blocks[0].waitRate)+"%").join(", "));
+  const formulaOk=S.party.every((sl,i)=>sims[i].blocks.slice(0,6).every(b=>Math.abs(b.wait-((sl.waits[b.type]?.post??1)*(1-Math.min(b.waitRate,100)/100)))<0.001&&Math.abs(b.cycle-(b.preWait+b.base+b.wait))<0.001));
+  ok("初期例示 全行動 周期＝モーション+前待機+後待機（待機は行動開始時点のバフで計算。後待機＝基本待機×(1−後待機の実効上昇率)、上限100%）",formulaOk,
+     sims.map(x=>x.blocks[0].name+":周期"+fmt(x.blocks[0].cycle)+"秒/後待機の実効+"+r1(x.blocks[0].waitRate)+"%").join(", "));
   /* 特技/奥義由来バフは開始時点で適用されず、発動後に自動連動する。
      初期例示（覚醒0・各Lv1）: リリ[魔人化聖女]は最初から魔道具2枠で死のヴェール（SS+）装備のため
      WAVE開始時から味方全体+30%／リリ奥義+25（未発動）／イプシロン＆ベータ特技1+20（モーション開始時、弱点付与の2秒前） */
@@ -3065,7 +3136,7 @@ function renderTest(){
   <li><b>キャラクターDB</b>: sg-kage（https://sg-kage.github.io/kage_character/）のall_characters_ja.bin（212キャラ分、属性・ロール・特技1/2・奥義・通常攻撃・魔道具1/2・特性・コンボ）をHTML内に埋め込み、起動時に復号して全員選択可能です（fetch不要）。未確認なのはAltema由来の行動順57件のみです（うちイータ[静謐なる乙女]は動画確認の手入力行動順を登録済み。Altema自体は未確認のまま）。将来の更新は「キャラDB一覧」のローカルファイル取込（.bin/JSON）かsg-kage再取得（https://sg-kage.github.io/kage_character/characters/all_characters_ja.bin）で可能です。再取得に失敗した場合は埋め込みDBで動作し、その旨を表示します。行動順はこのDBに無く、arousalは魔力覚醒情報として扱います。</li>
   <li><b>行動順</b>: Altema「スキルの発動順」を212キャラ中155件収集し、HTML内に統合済みです。キャラ選択時に初回/ループが自動反映されます。残り57件は確認できなかったため未取得で、未確認表示＋Altema貼り付け解析/手動編集です（推測補完しません）。初期例示編成は動画観察の区切り表示で、行動の並びはAltema順序と一致します。</li>
   <li><b>Altema</b>: 個別ページ「スキルの発動順」はCORSで直接取得できない場合があります。その場合は取得試行の失敗を表示し、テキスト/HTML貼り付け解析＋手動編集＋未確認表示で代替します。全キャラの行動順を推測で補完しません。</li>
-  <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は行動開始時点で付いているバフで決まります。WAVE開始時から付いている永続バフは初回行動の待機にも効きますが、初回行動の途中や同時刻に発動したバフはその行動には効かず次の行動から効きます。行動途中で切れるバフはその行動の待機には行動開始時点の判定どおり効き続け、次の行動から外れます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
+  <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.392秒・後待機1.665秒、特技2前待機0秒・モーション2.998秒・後待機2.072秒、通常攻撃前待機0秒・モーション2.066秒・後待機3.003秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
   <li><b>動画解析</b>: 自動画像認識は未実装です。フレーム送り＋再生速度換算＋アノテーション登録の支援機能です。</li>
   <li><b>手動編集の保持</b>: 手動固定したブロック・弱点・行動順は再計算やデータ更新で上書きしません。連動する後続時刻・弱点判定は再計算します。</li>
   <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。奥義発動時の効果は自分の奥義ラインの時刻に、ストライクコンボ発動時の効果はSCラインの時刻に自動連動します。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成すると「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
@@ -3080,8 +3151,533 @@ function renderTest(){
    $("#testOut").innerHTML="<table><tr><th>結果</th><th>項目</th><th>詳細</th></tr>"+
      R.map(r=>`<tr><td class="${r.pass?"pass":"fail"}">${r.pass?"合格":"不合格"}</td><td>${esc(r.name)}</td><td class="small">${esc(r.detail)}</td></tr>`).join("")+"</table>"};
 }
+/* ============ モーション比・逆算タブ v2（シンプルUI） ============
+   入力は最小限: キャラ・凸・特技Lv・奥義Lv・魔道具Lv・特徴点2つを選ぶ。
+   数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
+   行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
+const LS_REV2="kagemasuTL.reverseCalc.v2";
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",mode:"single",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},results:null}}
+let REV2=rev2Default();
+try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
+try{const E=window.__EMBEDDED_REV2__;if(E){if(!localStorage.getItem(LS_REV2)){REV2=Object.assign(rev2Default(),E)}else{
+if(!REV2.charName)REV2.charName=E.charName;
+REV2.act=REV2.act||{};
+for(const ty of Object.keys(E.act||{}))REV2.act[ty]=JSON.parse(JSON.stringify(E.act[ty]));
+for(const k of["m1","m2"]){if(typeof E[k].offset==="number")REV2[k].offset=E[k].offset}
+if((E.party||[]).length)REV2.party=JSON.parse(JSON.stringify(E.party));
+}}}catch(e){}
+if(REV2.act)for(const ty of Object.keys(REV2.act)){const c=REV2.act[ty];if(c&&c.occ2===undefined){c.m1={};c.m2={}}}
+function rev2Save(){try{localStorage.setItem(LS_REV2,JSON.stringify(REV2))}catch(e){}
+ if(typeof idbSet==="function")idbSet(JSON.stringify(REV2),"reverseCalc2")}
+function rev2Char(){return DB.find(c=>c.name===REV2.charName)||null}
+function revSeqFor(ch){
+ if(!ch)return[];
+ const seq=[];(ch.initial||[]).forEach(a=>seq.push(a));(ch.loop||[]).forEach(a=>seq.push(a));
+ if(!seq.length)return[];
+ return seq.map((a,i)=>{const nm=a.name||(a.type==="s1"?ch.skill1&&ch.skill1.title:a.type==="s2"?ch.skill2&&ch.skill2.title:a.type==="normal"?"通常攻撃":a.type);
+  const tl=({s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ",custom:"カスタム"})[a.type]||a.type;
+  return{idx:i,type:a.type,typeLabel:tl,name:nm||a.type,label:(i+1)+". "+tl+((nm&&nm!==tl)?" "+nm:"")}})}
+function revCurrentTimings(charName){
+ const sl=S.party.find(x=>!x.empty&&x.charName===charName);
+ if(sl){normalizeTimes(sl);return{baseTimes:JSON.parse(JSON.stringify(sl.baseTimes)),waits:JSON.parse(JSON.stringify(sl.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(sl.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(sl.weakOffsets||{})),manual:!!sl.manualTimings}}
+ const ch=DB.find(c=>c.name===charName);if(!ch)return null;
+ const tmp=slotFromChar(ch,ch.display||ch.name);normalizeTimes(tmp);
+ return{baseTimes:tmp.baseTimes,waits:tmp.waits,speedBuffOffsets:tmp.speedBuffOffsets||{},weakOffsets:tmp.weakOffsets||{},manual:!!tmp.manualTimings}}
+/* バフ区間: events=[{rel,rate,delta}] rel=相対時刻。実効速度=累積(上限100/下限0) */
+function revRateAt(cond,baseRate,t){
+ let r=baseRate||0;const evs=(cond.events||[]).slice().sort((a,b)=>a.rel-b.rel);
+ for(const e of evs){if(t>=e.rel-1e-9)r+=(e.rate||0)*(e.delta||0);else break}
+ return clamp(r,0,100)}
+function revNextChange(cond,t){
+ let nxt=Infinity;for(const e of(cond.events||[])){if(e.rel>t+1e-9&&e.rel<nxt)nxt=e.rel}return nxt}
+/* 基準待機量B（速度0%換算）を startT から消費するのに掛かる実時間 */
+function revConsumeWait(B,startT,cond,baseRate){
+ if(B<=0)return 0;let remain=B,t=startT,real=0,guard=0;
+ while(remain>1e-12&&guard++<1000){
+  const r=revRateAt(cond,baseRate,t)/100;
+  if(r>=1)return real; /* 100%では待機がなくなる（0秒で消費される） */
+  const nxt=revNextChange(cond,t);const segLen=(nxt===Infinity?Infinity:nxt-t);
+  const cap=segLen/(1-r);
+  if(remain<=cap){real+=remain*(1-r);remain=0}
+  else{real+=segLen;remain-=cap;t=nxt}}
+ return real}
+/* 特徴点の並び: 初回＋ループを3周分まで展開。各点は「どの行動の・何回目か」が分かる表示にする */
+function rev2Points(ch){
+ const seq=revSeqFor(ch);if(!seq.length)return{seq,points:[]};
+ const a=(ch.initial||[]).length,b=(ch.loop||[]).length;
+ const total=b>0?a+b*3:a;
+ const points=[];
+ for(let pos=0;pos<total;pos++){
+  const si=pos<a?pos:a+(pos-a)%b;
+  const cyc=pos<a?0:Math.floor((pos-a)/b)+1;
+  points.push({pos,seqIdx:si,cycle:cyc,label:(pos<a?"初回 ":cyc+"周目 ")+seq[si].typeLabel+((seq[si].name&&seq[si].name!==seq[si].typeLabel)?" "+seq[si].name:"")})}
+ return{seq,points}}
+function rev2Types(seq){const seen=[],set=new Set();for(const a of seq){if(!set.has(a.type)){set.add(a.type);seen.push(a.type)}}return seen}
+function rev2TypeLabel(t){return({s1:"特技1",s2:"特技2",normal:"通常攻撃",back:"バックステップ",custom:"カスタム"})[t]||t}
+function rev2SelPos(points,seq,ty){
+ const cands=points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos<points.length-1);
+ if(!cands.length)return null;
+ const sel=(REV2.act&&REV2.act[ty]&&REV2.act[ty].occ!=null)?REV2.act[ty].occ:(REV2.sel?REV2.sel[ty]:null);
+ const f=cands.find(pt=>pt.pos===sel);
+ return f?f.pos:cands[0].pos}
+function rev2SelPos2(points,seq,ty){
+ const p1=rev2SelPos(points,seq,ty);if(p1==null)return null;
+ const cands=points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos>p1);
+ if(!cands.length)return null;
+ const sel=(REV2.act&&REV2.act[ty])?REV2.act[ty].occ2:null;
+ const f=cands.find(pt=>pt.pos===sel);
+ return f?f.pos:cands[0].pos}
+function rev2NeededPoints(points,seq){const set=new Set();for(const ty of rev2Types(seq)){const pos=rev2SelPos(points,seq,ty);if(pos!=null){set.add(pos);set.add(pos+1)}}return[...set].sort((a,b)=>a-b)}
+function rev2BuildSlotLv(ch,lv){
+ const slot=slotFromChar(ch,ch.display||ch.name);
+ slot.arousal=lv.arousal;
+ slot.skillLv={skill:lv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:lv.ultLv};
+ if(lv.itemLv===0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
+ else{(slot.equip||[]).forEach(e=>{if(e)e.level=lv.itemLv});
+ slot.itemLv={i1:lv.itemLv,i2:lv.itemLv}}
+ extractEffects(slot);
+ return slot}
+function rev2BuildSlot(ch){return rev2BuildSlotLv(ch,REV2)}
+/* そのスロット単体を現在の初期値で進め、特技バフの発動時刻（モーション終了時刻）を求める */
+function rev2SimulateTriggers(slot){
+ const trig={};
+ const ch=DB.find(c=>c.name===slot.charName);if(!ch)return trig;
+ const seq=revSeqFor(ch);if(!seq.length)return trig;
+ const cur=revCurrentTimings(slot.charName);if(!cur)return trig;
+ const buffs=(slot.autoBuffs||[]).filter(b=>b.enabled!==false&&!b.unreflected&&(()=>{try{return targetMatches(b,slot)}catch(e){return false}})());
+ const events=[];
+ for(const b of buffs){
+  if(b.conditionType==="wave"||b.conditionType==="fixed"){
+   const s=b.start||0;events.push({rel:s,rate:buffRateAt(b),delta:1});
+   if(b.duration!=null)events.push({rel:s+b.duration,rate:buffRateAt(b),delta:-1})}}
+ const cond={events};
+ const a=(ch.initial||[]).length,loopLen=(ch.loop||[]).length;
+ let t=0;
+ for(let step=0;step<80&&t<60;step++){
+  const si=step<a?step:(loopLen>0?a+(step-a)%loopLen:step);
+  const item=seq[si];if(!item)break;
+  const type=item.type,M=cur.baseTimes[type]??3;
+  const pre=cur.waits[type]?cur.waits[type].pre:1,post=cur.waits[type]?cur.waits[type].post:1;
+  t+=revConsumeWait(pre,t,cond,0);
+  const motionEnd=t+M;t=motionEnd;
+  if(type==="s1"||type==="s2"){
+   for(const b of buffs){
+    if(b.autoTrigger!=="skillEnd")continue;
+    if(b.sourceKind&&b.sourceKind!==type)continue;
+    const key=b.name+"|"+(b.sourceSlot||"");
+    (trig[key]=trig[key]||[]).push(r3(motionEnd));
+    events.push({rel:motionEnd,rate:buffRateAt(b),delta:1});
+    if(b.duration!=null)events.push({rel:motionEnd+b.duration,rate:buffRateAt(b),delta:-1})}}
+  t+=revConsumeWait(post,t,cond,0)}
+ return trig}
+/* シナリオ（計測条件）の編成から、対象キャラの実効速度の推移（events）を作る */
+function rev2Profile(slots,target,withTriggers){
+ const events=[];const detail=[];const unknown=[];
+ const pushIv=(start,end,rate,name)=>{if(!(rate>0))return;if(start>=60)return;const e2=Math.min(end,60);events.push({rel:start,rate,delta:1});if(e2>start)events.push({rel:e2,rate,delta:-1});detail.push({name:name||"",rate,start,end:e2})};
+ const sl=target;if(!sl)return{events,unreflected:unknown,detail,unknown};
+ const trigMaps={};if(withTriggers){(slots||[]).forEach(s2=>{trigMaps[s2.uid]=rev2SimulateTriggers(s2)})}
+ const buffs=[];(slots||[]).forEach(s2=>{(s2.autoBuffs||[]).forEach(b=>buffs.push(b))});
+ for(const b of buffs){
+  if(b.enabled===false)continue;
+  let rate=0;try{rate=buffRateAt(b)}catch(e){rate=0}
+  if(!(rate>0))continue;
+  let applies=null;
+  if(b.targetType==="slots"||b.targetType==="cond"||b.targetType==="others")applies=null;
+  else{try{applies=targetMatches(b,sl)}catch(e){applies=null}}
+  if(applies===false)continue;
+  if(applies===null){unknown.push(b.name);continue}
+  if(b.unreflected||b.state==="unknown"){unknown.push(b.name);continue}
+  if(b.conditionType==="wave"||b.conditionType==="fixed"||b.conditionType==="time"||b.conditionType==="manual"){
+   pushIv(b.start||0,b.duration==null?60:(b.start||0)+b.duration,rate,b.name);continue}
+  if(!withTriggers)continue;
+  if(b.autoTrigger==="skillEnd"||b.autoTrigger==="ultEvent"){
+   const tm=trigMaps[b.sourceSlot];const ts=tm?(tm[b.name+"|"+(b.sourceSlot||"")]||[]):[];
+   if(!ts.length){unknown.push(b.name);continue}
+   for(const t of ts)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
+  if(b.triggerTimes&&b.triggerTimes.length){for(const t of b.triggerTimes)pushIv(t,b.duration==null?60:t+b.duration,rate,b.name);continue}
+  unknown.push(b.name)}
+ events.sort((x,y)=>x.rel-y.rel);
+ return{events,unreflected:unknown,detail,unknown}}
+function rev2Scenarios(ch){
+ const target=rev2BuildSlot(ch);
+ const slots=[target];
+(REV2.party||[]).forEach(pp=>{const pc=DB.find(c=>c.name===pp.name);if(pc&&pc.name!==ch.name)slots.push(rev2BuildSlotLv(pc,pp))});
+ return{m1:slots,m2:slots,target}}
+function rev2Profiles(ch){
+ const{target,m2}=rev2Scenarios(ch);
+ const full=rev2Profile(m2,target,true);
+ const pf1=REV2.pattern==="B"?rev2Profile([target],target,true):{events:[],detail:[],unknown:full.unknown,unreflected:full.unreflected};
+ return{target,pf1,pf2:full}}
+function rev2DetailText(prof){
+ if(!prof.detail||!prof.detail.length)return"なし（0%）";
+ return prof.detail.slice().sort((a,b)=>a.start-b.start).map(d=>esc(d.name)+" +"+d.rate+"%（"+fmt(d.start)+"秒〜"+(d.end===Infinity?"終わりまで":fmt(d.end)+"秒")+"）").join(" ／ ")}
+function rev2PeriodText(prof){
+ const pts=[0,...new Set((prof.events||[]).map(e=>e.rel).filter(x=>x>0&&x<60))].sort((a,b)=>a-b);
+ const segs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=i+1<pts.length?pts[i+1]:60;if(b>a)segs.push([a,b])}
+ if(!segs.length)segs.push([0,60]);
+ return segs.map(([a,b])=>fmt(a)+"秒から"+fmt(b)+"秒まで 行動速度+"+revRateAt(prof,0,a)+"%").join("<br>")}
+function rev2ProfileText(prof){
+ if(!prof.events.length)return"0%";
+ const pts=[0].concat([...new Set(prof.events.map(e=>e.rel))].filter(x=>x>0)).sort((a,b)=>a-b);
+ return pts.map(t=>{const r=revRateAt(prof,0,t);return (t===0?"":fmt(t)+"秒〜 ")+"+"+r+"%"}).join(" ／ ")}
+/* モーション開始のタイマー値が入っている場合の計算: 特徴点のずれ（モーション開始→特徴点）を開始の値から求め、
+   全行動のモーション・前待機・後待機を計測1・計測2の全点から同時に解く */
+function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
+ const types=rev2Types(seq);
+ if(!types.length||types.some(t=>!["s1","s2","normal"].includes(t)))return null;
+ let anyS=false,missing=false;
+ const cfg={};
+ for(const ty of types){const c=(REV2.act||{})[ty]||{};
+  const v={s:parseFloat(c.m1&&c.m1.s),a1:parseFloat(c.m1&&c.m1.a),b1:parseFloat(c.m1&&c.m1.b),a2:parseFloat(c.m2&&c.m2.a),b2:parseFloat(c.m2&&c.m2.b)};
+  if(!isNaN(v.s))anyS=true;
+  if([v.s,v.a1,v.b1,v.a2,v.b2].some(x=>isNaN(x)))missing=true;
+  cfg[ty]=v}
+ if(!anyS)return null;
+ if(missing)return{error:"モーション開始のタイマー値を使うには、特技1・特技2・通常攻撃すべての「モーションが始まる瞬間のタイマー値」と特徴点の値が必要です"};
+ const delta={},meas={m1:{},m2:{}},posOf={};
+ let maxPos=0;
+ for(const ty of types){
+  const d=cfg[ty].s-cfg[ty].a1;
+  if(!(d>0))return{error:rev2TypeLabel(ty)+": モーション開始のタイマー値は、1つ目の特徴点のタイマー値より大きい値にしてください（タイマーは減っていくため）"};
+  delta[ty]=d;
+  const pos=rev2SelPos(points,seq,ty),pos2=rev2SelPos2(points,seq,ty);
+  if(pos==null||pos2==null)return{error:rev2TypeLabel(ty)+": 同じ行動の2つ目の点がありません"};
+  posOf[ty]={pos,pos2};maxPos=Math.max(maxPos,pos2);
+  meas.m1[pos]=off1-cfg[ty].a1;meas.m1[pos2]=off1-cfg[ty].b1;
+  meas.m2[pos]=off2-cfg[ty].a2;meas.m2[pos2]=off2-cfg[ty].b2}
+ const target=rev2BuildSlot(ch);
+ const dyn=[];
+ (target.autoBuffs||[]).forEach(b=>{
+  if(b.enabled===false||b.unreflected||b.autoTrigger!=="skillEnd")return;
+  let applies=null;try{applies=targetMatches(b,target)}catch(e){applies=null}
+  if(applies===false)return;
+  let rate=0;try{rate=buffRateAt(b)}catch(e){rate=0}
+  if(!(rate>0))return;
+  dyn.push({name:b.name,sourceKind:b.sourceKind||null,rate,duration:(b.duration==null?null:b.duration)})});
+ const dynNames=new Set(dyn.map(d=>d.name));
+ const statEv=prof=>{const ev=[];(prof.detail||[]).forEach(d=>{if(dynNames.has(d.name))return;
+  ev.push({rel:d.start,rate:d.rate,delta:1});ev.push({rel:d.end,rate:d.rate,delta:-1})});return ev};
+ const sim=(prof,isM2,P)=>{
+  const ev=statEv(prof);let t=0;const pred={};
+  for(let pos=0;pos<=maxPos;pos++){
+   const ty=seq[points[pos].seqIdx].type;
+   t+=revConsumeWait(P.pre[ty],t,{events:ev},0);
+   const start=t;
+   const mm=isM2?meas.m2:meas.m1;
+   if(mm[pos]!=null)pred[pos]=start+delta[ty];
+   t+=P.M[ty];
+   for(const d of dyn){if(d.sourceKind&&d.sourceKind!==ty)continue;
+    const tr=start+((cur.speedBuffOffsets||{})[ty]||0);
+    ev.push({rel:tr,rate:d.rate,delta:1});if(d.duration!=null)ev.push({rel:tr+d.duration,rate:d.rate,delta:-1})}
+   t+=revConsumeWait(P.post[ty],t,{events:ev},0)}
+  return pred};
+ const sse=P=>{let s=0;
+  for(const[prof,isM2,mm]of[[prof1,false,meas.m1],[prof2,true,meas.m2]]){
+   const pred=sim(prof,isM2,P);
+   for(const pos of Object.keys(mm)){const d=pred[pos]-mm[pos];s+=d*d}}
+  return s};
+ const keys=[];
+ for(const ty of types){keys.push(["M",ty,10],["pre",ty,10],["post",ty,10])}
+ const getP=(P,kind,ty)=>P[kind][ty];
+ const setP=(P,kind,ty,v)=>{P[kind][ty]=v};
+ const mkInit=useCur=>{
+  const P={M:{},pre:{},post:{}};
+  for(const ty of types){P.M[ty]=useCur?(cur.baseTimes[ty]??3):2;
+   P.pre[ty]=useCur?(cur.waits[ty]?cur.waits[ty].pre:1):1;
+   P.post[ty]=useCur?(cur.waits[ty]?cur.waits[ty].post:1):1}
+  return P};
+ let best=null;
+ const search=P0=>{
+  let P=JSON.parse(JSON.stringify(P0)),bv=sse(P);
+  const steps={};keys.forEach(([kind,ty])=>steps[kind+(ty||"")]=0.4);
+  for(let round=0;round<300;round++){
+   let improved=false;
+   for(const[kind,ty,hi]of keys){const sk=kind+(ty||"");
+    for(const sgn of[1,-1]){
+     const old=getP(P,kind,ty);const nv=Math.max(0,Math.min(hi,old+sgn*steps[sk]));
+     if(nv===old)continue;
+     setP(P,kind,ty,nv);const v=sse(P);
+     if(v<bv-1e-12){bv=v;improved=true}else setP(P,kind,ty,old)}}
+   if(!improved){let small=true;for(const k of Object.keys(steps)){steps[k]/=2;if(steps[k]>0.002)small=false}if(small)break}}
+  return{P,bv}};
+ for(const useCur of[true,false]){
+  const r=search(mkInit(useCur));
+  if(!best||r.bv<best.bv)best=r}
+ for(let i=0;i<2;i++){const r=search(best.P);if(r.bv<best.bv-1e-12)best=r;else break}
+ /* ガウス・ニュートン法で仕上げ（座標降下では止まる所を詰める） */
+ const residVec=P=>{const out=[];
+  for(const[prof,isM2,mm]of[[prof1,false,meas.m1],[prof2,true,meas.m2]]){
+   const pred=sim(prof,isM2,P);
+   for(let pos=0;pos<=maxPos;pos++){if(mm[pos]!=null)out.push(pred[pos]-mm[pos])}}
+  return out};
+ const solveLin=(A,b)=>{
+  const n=b.length,M2=A.map((row,i)=>[...row,b[i]]);
+  for(let c=0;c<n;c++){
+   let piv=c;for(let r=c+1;r<n;r++)if(Math.abs(M2[r][c])>Math.abs(M2[piv][c]))piv=r;
+   if(Math.abs(M2[piv][c])<1e-12)return null;
+   [M2[c],M2[piv]]=[M2[piv],M2[c]];
+   for(let r=0;r<n;r++){if(r===c)continue;const f=M2[r][c]/M2[c][c];
+    for(let k=c;k<=n;k++)M2[r][k]-=f*M2[c][k]}}
+  return M2.map((row,i)=>row[n]/row[i])};
+ {
+  let xv=keys.map(([kind,ty])=>getP(best.P,kind,ty));
+  const unflat=v=>{const P=JSON.parse(JSON.stringify(best.P));keys.forEach(([kind,ty],i)=>setP(P,kind,ty,v[i]));return P};
+  let rv=residVec(best.P),bv=rv.reduce((s,x)=>s+x*x,0);
+  for(let it=0;it<60;it++){
+   const n=keys.length,m=rv.length,h=0.01,J=[];
+   for(let j=0;j<n;j++){const x2=xv.slice();x2[j]+=h;const r2=residVec(unflat(x2));J.push(r2.map((v,i)=>(v-rv[i])/h))}
+   const A=[],g=new Array(n).fill(0);
+   for(let i=0;i<n;i++){A.push(new Array(n).fill(0));
+    for(let j=0;j<n;j++){let s=0;for(let k=0;k<m;k++)s+=J[i][k]*J[j][k];A[i][j]=s}
+    let s=0;for(let k=0;k<m;k++)s+=J[i][k]*rv[k];g[i]=s}
+   for(let i=0;i<n;i++)A[i][i]+=1e-6;
+   const dx=solveLin(A,g.map(x=>-x));if(!dx)break;
+   let improved=false;
+   for(const scale of[1,0.5,0.25]){
+    const xn=xv.map((x,i)=>Math.max(0,Math.min(keys[i][2],x+dx[i]*scale)));
+    const rn=residVec(unflat(xn)),vn=rn.reduce((s,x)=>s+x*x,0);
+    if(vn<bv-1e-12){xv=xn;rv=rn;bv=vn;improved=true;break}}
+   if(!improved)break}
+  best={P:unflat(xv),bv}}
+ const P=best.P;
+ const pred1=sim(prof1,false,P),pred2=sim(prof2,true,P);
+ let maxResid=0;const residOf={};
+ for(const ty of types){let mr=0;
+  for(const[mm,pred]of[[meas.m1,pred1],[meas.m2,pred2]]){
+   for(const pos of[posOf[ty].pos,posOf[ty].pos2])mr=Math.max(mr,Math.abs(pred[pos]-mm[pos]))}
+  residOf[ty]=mr;maxResid=Math.max(maxResid,mr)}
+ if(maxResid>0.25)return{error:"モーション開始のタイマー値を使った計算では、計測の点が合いませんでした（最大のずれ "+fmt(maxResid)+" 秒）"};
+ const byType={},spans=[];
+ for(const ty of types){
+  byType[ty]={M:r3(P.M[ty]),pre:r3(P.pre[ty]),post:r3(P.post[ty]),solved:true};
+  spans.push({type:ty,label:points[posOf[ty].pos].label+" → "+points[posOf[ty].pos2].label,
+   D1:r3(cfg[ty].a1-cfg[ty].b1),D2:r3(cfg[ty].a2-cfg[ty].b2),M:r3(P.M[ty]),B:r3(P.pre[ty]+P.post[ty]),resid:r3(residOf[ty])})}
+ const deltaOut={};for(const ty of types)deltaOut[ty]=r3(delta[ty]);
+ return{byType,spans,info:{maxResid:r3(maxResid),delta:deltaOut}}}
+function rev2Compute(){
+ const ch=rev2Char();const out={errors:[],unreflected:[],byType:{},spans:[]};
+ if(!ch){out.errors.push("キャラクターが選択されていません");return out}
+ const{seq,points}=rev2Points(ch);out.seq=seq;out.points=points;
+ if(!seq.length){out.errors.push("このキャラは行動サイクル（初回/ループ）がHTML内データに無いため、逆算できません（推測で補完しません）");return out}
+ const{pf1:prof1,pf2:prof2}=rev2Profiles(ch);
+ out.prof1=prof1;out.prof2=prof2;
+ out.unreflected=[...new Set([...prof1.unreflected,...prof2.unreflected])];
+ out.pattern=REV2.pattern==="B"?"B":"A";
+ const profEq=(a,b)=>a.length===b.length&&a.every((x,i)=>Math.abs(x.rel-b[i].rel)<1e-9&&x.rate===b[i].rate&&x.delta===b[i].delta);
+ if(profEq(prof1.events,prof2.events)){out.errors.push("2つの計測の行動速度が同じです");return out}
+ const off1=parseFloat(REV2.m1&&REV2.m1.offset),off2=parseFloat(REV2.m2&&REV2.m2.offset);
+ if(isNaN(off1)||isNaN(off2)){out.errors.push("入力が不足しています（計測1・計測2のタイマーの初期値）");return out}
+ const cur=revCurrentTimings(ch.name);out.cur=cur;
+ const joint=rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur);
+ if(joint){
+  if(joint.error){out.errors.push(joint.error);return out}
+  Object.assign(out.byType,joint.byType);out.spans.push(...joint.spans);out.joint=joint.info;out.ok=true;return out}
+ const n=seq.length;
+ const curM=si=>cur.baseTimes[seq[si].type]??3;
+ const curB=si=>{const t=seq[si].type,nt=seq[(si+1)%n].type;return(cur.waits[t]?cur.waits[t].post:1)+(cur.waits[nt]?cur.waits[nt].pre:1)};
+ const startEst=(prof,pos,known)=>{if(known!=null)return known;let t=0;for(let q=0;q<pos;q++){const si=points[q].seqIdx;t+=curM(si);t+=revConsumeWait(curB(si),t,prof,0)}return t};
+ const impliedM=(prof,start,D,B)=>{let m=D;for(let it=0;it<5;it++){m=D-revConsumeWait(B,start+m,prof,0)}return m};
+ let anySolved=false;
+ for(const ty of["s1","s2","normal"]){
+  const cfg=(REV2.act||{})[ty];if(!cfg)continue;
+  const pos=rev2SelPos(points,seq,ty);if(pos==null)continue;
+  const pos2=rev2SelPos2(points,seq,ty);
+  if(pos2==null){out.errors.push(rev2TypeLabel(ty)+": 同じ行動の2つ目の点がありません");continue}
+  const a1=parseFloat(cfg.m1&&cfg.m1.a),b1=parseFloat(cfg.m1&&cfg.m1.b),a2=parseFloat(cfg.m2&&cfg.m2.a),b2=parseFloat(cfg.m2&&cfg.m2.b);
+  if([a1,b1,a2,b2].some(v=>isNaN(v))){out.errors.push(rev2TypeLabel(ty)+": 特徴点の時間の入力が不足しています");continue}
+  const D1=a1-b1,D2=a2-b2;
+  if(!(D1>0)||!(D2>0)){out.errors.push(rev2TypeLabel(ty)+": タイマー値の前後が逆になっています");continue}
+  const s1=startEst(prof1,pos,off1-a1),s2=startEst(prof2,pos,off2-a2);
+  const cw=cur.waits[ty]||{pre:1,post:1},cTot=(cw.post||0)+(cw.pre||0);
+  const postR=cTot>0?cw.post/cTot:0.5,preR=cTot>0?cw.pre/cTot:0.5;
+  const spanDur=(prof,st,M,B)=>{
+   let t=st;
+   for(let i=pos;i<pos2;i++){
+    const a=seq[points[i].seqIdx].type,nt=seq[points[i+1].seqIdx].type;
+    t+=(a===ty)?M:(cur.baseTimes[a]??3);
+    const post=(a===ty)?B*postR:(cur.waits[a]?cur.waits[a].post:1);
+    const pre=(nt===ty)?B*preR:(cur.waits[nt]?cur.waits[nt].pre:1);
+    t+=revConsumeWait(post+pre,t,prof,0)}
+   return t-st};
+  const impliedM2=(prof,st,D,B)=>{
+   if(spanDur(prof,st,0,B)>D+0.01)return -1;
+   let lo=0,hi=D;
+   for(let it=0;it<40;it++){const mid=(lo+hi)/2;if(spanDur(prof,st,mid,B)<D)lo=mid;else hi=mid}
+   return (lo+hi)/2};
+  let best=null;
+  for(let step=0.5;step>=0.03125;step/=2){
+   const from=best?Math.max(0,best.B-step*2):0,to=best?best.B+step*2:Math.min(D1,D2);
+   for(let b=from;b<=to+1e-9;b+=step){
+    const mm1=impliedM2(prof1,s1,D1,b),mm2=impliedM2(prof2,s2,D2,b);
+    if(mm1<0||mm2<0)continue;
+    const d=Math.abs(mm1-mm2);
+    if(!best||d<best.d)best={B:b,M:(mm1+mm2)/2,d}}}
+  if(!best||best.d>0.2){out.errors.push(rev2TypeLabel(ty)+": 2条件の式が両立しません（計測値か、アプリが特定した行動速度が実測と合っていません）");continue}
+  const M=best.M,B=best.B;
+  const e=out.byType[ty]=out.byType[ty]||{};e.M=r3(M);e.post=r3(B*postR);e.pre=r3(B*preR);e.solved=true;
+  out.spans.push({type:ty,label:points[pos].label+" → "+points[pos2].label,D1:r3(D1),D2:r3(D2),M:r3(M),B:r3(B),resid:r3(best.d)});
+  anySolved=true}
+ out.ok=anySolved&&out.errors.length===0;
+ return out}
+function rev2Apply(){
+ const ch=rev2Char();if(!ch)return;
+ const res=REV2.results;if(!res||!res.ok){toast("先に逆算を実行してください");return}
+ const cur=revCurrentTimings(ch.name)||{baseTimes:{s1:3,s2:3,normal:3,back:3,custom:3},waits:{s1:{pre:1,post:1},s2:{pre:1,post:1},normal:{pre:1,post:1},back:{pre:1,post:1},custom:{pre:1,post:1}},speedBuffOffsets:{},weakOffsets:{}};
+ const baseTimes=JSON.parse(JSON.stringify(cur.baseTimes)),waits=JSON.parse(JSON.stringify(cur.waits));
+ for(const[type,agg]of Object.entries(res.byType||{})){
+  if(agg.M!=null)baseTimes[type]=clamp(agg.M,0,10);
+  if(agg.pre!=null||agg.post!=null)waits[type]={pre:clamp(agg.pre!=null?agg.pre:(waits[type]?waits[type].pre:0),0,5),post:clamp(agg.post!=null?agg.post:(waits[type]?waits[type].post:0),0,5)}}
+ CHAR_TIMINGS[ch.name]={manualTimings:true,baseTimes,waits,speedBuffOffsets:cur.speedBuffOffsets||{},weakOffsets:cur.weakOffsets||{},
+  arousal:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].arousal)||0,
+  skillLv:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].skillLv)||{skill:1,trait:1,ult:1},
+  itemLevels:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].itemLevels)||[1,1]};
+ try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
+ if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
+ S.party.forEach(sl=>{if(!sl.empty&&sl.charName===ch.name){applyCharTimings(sl);saveCharTimings(sl)}});
+ recompute();toast(ch.name+" の逆算結果を初期値に登録し、タイムラインに反映しました（埋め込み初期値は変更していません）")}
+function revParseTime(v){
+ const t=String(v??"").trim();if(!t)return"";
+ if(!t.includes(":")){const n=parseFloat(t);return isNaN(n)?t:String(n)}
+ const parts=t.split(":").map(x=>parseFloat(x));
+ if(parts.some(isNaN))return t;
+ let sec=0;for(const n of parts)sec=sec*60+n;
+ return String(Math.round(sec*1000)/1000)}
+function rev2Collect(){
+ if(!$("#revCharSearch"))return;
+ const sc=$("#revCharSearch");const ex=DB.find(c=>c.name===sc.value.trim());if(ex)REV2.charName=ex.name;
+ REV2.pattern=($("#revPattern")&&$("#revPattern").value==="B")?"B":"A";
+ REV2.arousal=parseInt($("#revArousal").value)||0;
+ REV2.skillLv=parseInt($("#revSkillLv").value)||1;
+ REV2.ultLv=parseInt($("#revUltLv").value)||1;
+ {const iv=parseInt($("#revItemLv").value);REV2.itemLv=isNaN(iv)?1:iv}
+ REV2.act={};
+ $$("[data-actocc]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc]=REV2.act[nd.dataset.actocc]||{m1:{},m2:{}};c.occ=parseInt(nd.value)});
+ $$("[data-actocc2]").forEach(nd=>{const c=REV2.act[nd.dataset.actocc2]=REV2.act[nd.dataset.actocc2]||{m1:{},m2:{}};c.occ2=parseInt(nd.value)});
+ $$("[data-acttime]").forEach(nd=>{const[ty,k,ab]=nd.dataset.acttime.split(":");const c=REV2.act[ty]=REV2.act[ty]||{m1:{},m2:{}};c[k]=c[k]||{};c[k][ab]=revParseTime(nd.value)});
+ $$("[data-partylv]").forEach(nd=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];if(pp)pp[f]=parseInt(nd.value)});
+ for(const k of["m1","m2"]){const K=k.toUpperCase();REV2[k].offset=revParseTime($("#revOff"+K).value)}
+ rev2Save()}
+function rev2RenderCharList(filter){
+ const list=$("#revCharList");if(!list)return;
+ const q=(filter||"").trim();
+ if(!q){list.innerHTML="";return}
+ const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
+ list.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
+ $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.act={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
+function rev2RenderPartyList(filter){
+ const list=$("#revPartyList");if(!list)return;
+ const q=(filter||"").trim();
+ if(!q){list.innerHTML="";return}
+ const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
+ list.innerHTML=hits.map(c=>`<button class="small" data-revparty="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
+ $$("#revPartyList [data-revparty]").forEach(b=>b.onclick=()=>{const nm=b.dataset.revparty;
+  if(nm!==REV2.charName&&!(REV2.party||[]).some(pp=>pp.name===nm)){(REV2.party=REV2.party||[]).push({name:nm,arousal:0,skillLv:1,ultLv:1,itemLv:1})}
+  REV2.results=null;rev2Save();renderReverse()})}
+function renderReverse(){
+ const el=$("#tab-reverse");if(!el)return;
+ const ch=rev2Char();
+ const{seq,points}=ch?rev2Points(ch):{seq:[],points:[]};
+ const res=REV2.results;
+ const opt=(v,cur,label)=>`<option value="${v}" ${v===cur?"selected":""}>${label||v}</option>`;
+ const lvOpts=(cur,max)=>Array.from({length:max},(_,i)=>opt(i+1,cur)).join("");
+ let profHtml="";
+ let cardTitle1="計測1",cardTitle2="計測2",profText1="",profText2="",detailText1="なし（0%）",detailText2="なし（0%）",periodText1="",periodText2="";
+ if(ch){
+  try{
+   const{pf1,pf2}=rev2Profiles(ch);
+   const isA=REV2.pattern!=="B";
+   const pat=isA?"A":"B";
+   cardTitle1=isA?"計測1（単体・行動速度0%）":"計測1（単体・X1%）";
+   cardTitle2=isA?"計測2（掛け合わせ・X%）":"計測2（掛け合わせ・X2%）";
+   profText1=rev2ProfileText(pf1);profText2=rev2ProfileText(pf2);
+   detailText1=rev2DetailText(pf1);detailText2=rev2DetailText(pf2);
+   periodText1=rev2PeriodText(pf1);periodText2=rev2PeriodText(pf2);
+   var unkNames=[...new Set([...(pf1.unknown||[]),...(pf2.unknown||[])])];
+   profHtml=`<div style="font-size:1.3em;font-weight:bold;margin:12px 0 2px">パターン${pat}</div>${unkNames.length?`<div class="small">発生タイミング不明の効果: ${unkNames.map(x=>esc(x)).join("、")}（計算に計上できないため、行動速度X=0として計算しています）</div>`:""}`;
+   const un=[...new Set([...pf1.unreflected,...pf2.unreflected])];
+   if(un.length)profHtml+=`<div class="small mut" style="margin-top:2px">未反映の効果（発動時刻がデータから決まらないため計算に入れていません）: ${esc(un.join("、"))}</div>`;
+  }catch(e){profHtml=`<div class="small mut" style="margin-top:6px">行動速度の特定に失敗しました: ${esc(e.message||e)}</div>`}}
+ const partyBlock=` <div style="margin-top:10px;border-top:1px solid #999;padding-top:8px"><b>掛け合わせるキャラ</b>
+  <div class="small mut" style="margin-top:2px">計測に使った他のキャラを選び、そのキャラの凸・特技レベル・奥義レベル・魔道具レベルを合わせてください。その情報から行動速度を特定します。</div>
+  ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
+   <div class="grid g2" style="margin-top:4px">
+    <div><label>凸（覚醒段階）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,pp.arousal)).join("")}</select></div>
+    <div><label>特技レベル</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(pp.skillLv,10)}</select></div>
+    <div><label>奥義レベル</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(pp.ultLv,10)}</select></div>
+    <div><label>魔道具レベル</label><select data-partylv="${i}:itemLv" style="width:100%">${opt(0,pp.itemLv,"なし")}${lvOpts(pp.itemLv,5)}</select></div>
+   </div></div>`).join("")}
+  <div style="margin-top:8px"><label>キャラを追加</label><input id="revPartySearch" style="width:100%" placeholder="キャラ名を入力して検索" autocomplete="off"><div id="revPartyList" style="margin-top:4px"></div></div>
+ </div>
+`;
+ el.innerHTML=`<div class="card"><h2 style="margin-top:0">モーション比・逆算</h2>
+ <div class="mut small">動画の計測値から、各行動の前待機・モーション・後待機を逆算し、初期値に登録するためのタブです。行動速度はアプリが、選んだキャラと「計測に使った編成」のデータから特定します（%の入力欄はありません）。特徴点はモーション開始点です。</div>
+ <label>キャラクター</label>
+ <input id="revCharSearch" style="width:100%" placeholder="キャラ名を入力して検索" value="${esc(REV2.charName)}" autocomplete="off">
+ <div id="revCharList" style="margin-top:4px"></div>
+ ${ch?`<div class="grid g2" style="margin-top:8px">
+  <div><label>凸（覚醒段階）</label><select id="revArousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,REV2.arousal)).join("")}</select></div>
+  <div><label>特技レベル</label><select id="revSkillLv" style="width:100%">${lvOpts(REV2.skillLv,10)}</select></div>
+  <div><label>奥義レベル</label><select id="revUltLv" style="width:100%">${lvOpts(REV2.ultLv,10)}</select></div>
+  <div><label>魔道具レベル</label><select id="revItemLv" style="width:100%">${opt(0,REV2.itemLv,"なし（装備していない）")}${lvOpts(REV2.itemLv,5)}</select></div>
+ </div>
+ <div class="small" style="margin-top:4px">行動サイクル: ${esc(seq.map(s=>s.name).join(" → "))}</div>
+ <div style="margin-top:10px"><label>パターン</label><select id="revPattern" style="width:100%">
+  <option value="A" ${REV2.pattern!=="B"?"selected":""}>パターンA（計測1は行動速度0%、計測2はX%）</option>
+  <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
+ </select></div>
+ ${profHtml}
+ ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div class="card"><b>${lb}</b>
+  <div class="small">${k==="m1"?periodText1:periodText2}<br>内訳: ${k==="m1"?detailText1:detailText2}</div>
+  <label>タイマーの初期値</label><input type="text" inputmode="decimal" id="revOff${k.toUpperCase()}" value="${esc(REV2[k].offset)}" placeholder="58.36 または 00:00:58.4" style="width:100%">
+  ${k==="m2"?partyBlock:""}
+ </div>`).join("")}
+ ${["s1","s2","normal"].map(ty=>{const pos=rev2SelPos(points,seq,ty);const pos2=pos!=null?rev2SelPos2(points,seq,ty):null;const cfg=(REV2.act||{})[ty]||{};return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>${pos!=null?(pos2!=null?`
+  <div style="margin-top:6px"><label>1つ目: 何回目の${esc(rev2TypeLabel(ty))}か</label><select data-actocc="${ty}" style="width:100%">${points.filter(pt=>seq[pt.seqIdx].type===ty&&points.some(q=>seq[q.seqIdx].type===ty&&q.pos>pt.pos)).map(pt=>opt(pt.pos,pos,pt.label)).join("")}</select></div>
+  <div style="margin-top:6px"><label>2つ目: 何回目の${esc(rev2TypeLabel(ty))}か</label><select data-actocc2="${ty}" style="width:100%">${points.filter(pt=>seq[pt.seqIdx].type===ty&&pt.pos>pos).map(pt=>opt(pt.pos,pos2,pt.label)).join("")}</select></div>
+  <div class="small mut" style="margin-top:4px">区間: ${esc(points[pos].label)} → ${esc(points[pos2].label)}</div>
+  ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
+   <label>${esc(points[pos].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:a" value="${esc((cfg[k]||{}).a??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">
+   <label>${esc(points[pos2].label)} のタイマー値</label><input type="text" inputmode="decimal" data-acttime="${ty}:${k}:b" value="${esc((cfg[k]||{}).b??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">${k==="m1"?`
+   <label>モーションが始まる瞬間のタイマー値（${esc(points[pos].label)}）</label><input type="text" inputmode="decimal" data-acttime="${ty}:m1:s" value="${esc((cfg.m1||{}).s??"")}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}`:`<div class="mut small" style="margin-top:4px">同じ行動の2つ目の点がありません</div>`):`<div class="mut small" style="margin-top:4px">行動サイクルに${esc(rev2TypeLabel(ty))}はありません</div>`}</div>`}).join("")}
+ <div class="row" style="margin-top:10px">
+  <button class="primary" id="revCalc">逆算を実行</button>
+ </div>
+ <div id="revResults">${res?rev2ResultsHTML(res):'<div class="mut small" style="margin-top:8px">まだ逆算していません。「逆算を実行」を押すと結果がここに出ます。</div>'}</div>
+ `:'<div class="mut small" style="margin-top:6px">キャラ名を入力し、候補から選んでください。</div>'}
+ </div>`;
+ const bind=(id,ev,fn)=>{const nd=document.querySelector(id);if(nd)nd[ev]=fn};
+ const scIn=$("#revCharSearch");
+ if(scIn){scIn.oninput=()=>rev2RenderCharList(scIn.value);
+  scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
+   if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.act={};REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
+ ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
+ $$("[data-actocc],[data-actocc2]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
+ ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
+ $$("[data-acttime]").forEach(nd=>nd.onchange=()=>{rev2Collect();rev2Save()});
+ const psIn=$("#revPartySearch");if(psIn)psIn.oninput=()=>rev2RenderPartyList(psIn.value);
+ $$("[data-partylv]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
+ $$("[data-partydel]").forEach(nd=>nd.onclick=()=>{rev2Collect();(REV2.party||[]).splice(+nd.dataset.partydel,1);REV2.results=null;rev2Save();renderReverse()});
+ bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
+ bind("#revApply","onclick",()=>rev2Apply());
+ const ap=$("#revApply");if(ap)ap.onclick=()=>rev2Apply()}
+function rev2ResultsHTML(res){
+ let h="";
+ if(res.errors&&res.errors.length)h+=`<div class="card" style="border-color:#a33"><b>不足・エラー</b><ul>${res.errors.map(e=>`<li>${esc(e)}</li>`).join("")}</ul></div>`;
+ if(res.unreflected&&res.unreflected.length)h+=`<div class="small mut" style="margin-top:4px">発生タイミング不明の効果: ${esc(res.unreflected.join("、"))}（計算に計上できないため、行動速度X=0として計算しています）</div>`;
+ if(res.spans&&res.spans.length){
+  h+=`<div class="card"><b>逆算結果（行動ごと）</b>
+  <div class="tblwrap"><table><tr><th>行動</th><th>区間</th><th>モーション(秒)</th><th>待機=後待機+次の前待機(秒)</th><th>残差(秒)</th></tr>
+  ${res.spans.map(sp=>`<tr><td>${esc(rev2TypeLabel(sp.type))}</td><td>${esc(sp.label)}</td><td>${fmt(sp.M)}</td><td>${fmt(sp.B)}</td><td>${fmt(sp.resid)}</td></tr>`).join("")}</table></div>
+  ${res.joint?`<div class="mut small">モーション開始のタイマー値から求めた特徴点のずれ（${Object.entries(res.joint.delta).map(([t,v])=>esc(rev2TypeLabel(t))+" "+fmt(v)+"秒").join("、")}）を使い、全点を同時に解いて前待機・後待機を決めています。最大のずれ: ${fmt(res.joint.maxResid)}秒</div>`:`<div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>`}
+  <h3>初期値への登録内容</h3>
+  <div class="tblwrap"><table><tr><th>行動</th><th>前待機(秒)</th><th>モーション(秒)</th><th>後待機(秒)</th></tr>
+  ${Object.entries(res.byType).map(([t,agg])=>`<tr><td>${esc(rev2TypeLabel(t))}</td><td>${agg.pre==null?"—":fmt(agg.pre)}</td><td>${agg.M==null?"—":fmt(agg.M)}</td><td>${agg.post==null?"—":fmt(agg.post)}</td></tr>`).join("")}</table></div>
+  ${res.ok?'<button class="primary" id="revApply" style="margin-top:8px">初期値に反映</button>':""}
+  </div>`}
+ return h}
+
 /* ============ 初期化 ============ */
-const TABS=[["tl","タイムライン"],["party","編成・キャラ設定"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
+const TABS=[["tl","タイムライン"],["reverse","モーション比・逆算"],["speed","行動速度"],["weak","弱点"],["events","奥義・SC"],["db","キャラDB一覧"],["edit","キャラ編集・追加"],["video","動画解析"],["fav","お気に入り編成管理"],["save","保存・データ"],["test","自己テスト・ヘルプ"]];
 function switchTab(id){
  const drawer=$("#drawer");
  if(id==="tl"){if(drawer)drawer.classList.remove("open");
@@ -3089,12 +3685,14 @@ function switchTab(id){
  if(drawer)drawer.classList.add("open");
  $$("section.tab").forEach(x=>x.classList.toggle("active",x.id==="tab-"+id||x.id==="tab-tl"));
  $$("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===id));
- ({party:renderParty,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,edit:renderEditPage,video:renderVideo,fav:renderFav,save:renderSave,test:renderTest}[id]||(()=>{}))();}
+ ({party:renderParty,reverse:renderReverse,speed:renderSpeed,weak:renderWeak,events:renderEvents,db:renderDb,edit:renderEditPage,video:renderVideo,fav:renderFav,save:renderSave,test:renderTest}[id]||(()=>{}))();}
 function renderAll(){recompute();const drawer=$("#drawer");if(drawer&&drawer.classList.contains("open")){const a=$$("section.tab.active").find(x=>x.id!=="tab-tl");if(a)switchTab(a.id.replace("tab-",""))}}
 function init(){
  $("#tabs").innerHTML=TABS.map(([id,label])=>`<button data-tab="${id}">${label}</button>`).join("");
  $$("#tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
  loadCharTimings();
+ if(window.__EMBEDDED_REVERSE__&&!localStorage.getItem(LS_REVERSE))REV=Object.assign(revDefault(),window.__EMBEDDED_REVERSE__);
+ idbGet(v=>{if(v){try{const o=JSON.parse(v);if(o&&typeof o==="object"&&!localStorage.getItem(LS_REVERSE))REV=Object.assign(revDefault(),o)}catch(e){}}},"reverseCalc");
  if(window.__EMBEDDED_OVERRIDES__)CHAR_OVERRIDES=Object.assign({},window.__EMBEDDED_OVERRIDES__,CHAR_OVERRIDES);
  if(window.__EMBEDDED_USERCHARS__&&!USER_CHARS.length)USER_CHARS=window.__EMBEDDED_USERCHARS__;
  idbGet(v=>{if(v){try{const o=JSON.parse(v);if(Array.isArray(o)&&o.length&&!USER_CHARS.length){USER_CHARS=o;rebuildDbFromBase();recompute()}}catch(e){}}},"userChars");
@@ -3110,7 +3708,7 @@ function init(){
  const fsb=$("#fsBtn");if(fsb)fsb.onclick=async()=>{try{autosave();const r=await fetch(location.href.split("?")[0]+"?v="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error(r.status);await r.text();location.replace(location.href.split("?")[0]+"?v="+Date.now())}catch(e){toast("最新版を取得できませんでした: "+e.message)}};
  const flb=$("#fullBtn");if(flb)flb.onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()};
  const fb=$("#foldBtn");if(fb)fb.onclick=()=>{S.tlOnly=!S.tlOnly;applyFold();autosave()};S.tlOnly=true;applyFold();
- $("#teamName").onchange=e=>{S.name=e.target.value;autosave()};
+ const tn0=$("#teamName");if(tn0)tn0.onchange=e=>{S.name=e.target.value;autosave()};
  $("#viewV").onclick=()=>{S.view="v";recompute()};$("#viewH").onclick=()=>{S.view="h";recompute()};
  $("#timeMode").onclick=()=>{S.timeMode=S.timeMode==="cd"?"elapsed":"cd";recompute()};
  $("#zoomIn").onclick=()=>{S.zoom=clamp(S.zoom+2,6,40);recompute()};
@@ -3128,16 +3726,16 @@ function init(){
  const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
  $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};
  $("#regen").onclick=()=>{recompute();toast("自動再生成しました（手動固定は保持）")};
- const gp=$("#goParty");if(gp)gp.onclick=()=>switchTab("party");
+ const gp=$("#goParty");if(gp)gp.onclick=()=>{const p=$("#tab-party");if(p)p.scrollIntoView({behavior:"smooth"})};
  const fsel=$("#focusSel");if(fsel)fsel.onchange=e=>{S.focus=e.target.value===""?null:parseInt(e.target.value);recompute()};
  const dsel=$("#durSel");if(dsel)dsel.onchange=e=>{S.duration=parseInt(e.target.value);recompute()};
  $("#quickSave").onclick=()=>{const sv=loadSaves();sv[uid("save")]={name:S.name,updated:new Date().toLocaleString("ja-JP"),state:serialize()};
    localStorage.setItem(LS_SAVES,JSON.stringify(sv));toast("保存しました")};
- switchTab("tl");recompute();
+ switchTab("tl");recompute();renderParty();
  loadEmbeddedBin(); /* 埋め込み212キャラを復号（fetch不要）。更新はメニューから取込/再取得 */
 }
 if(typeof document!=="undefined"&&document.getElementById("tabs"))init();
-if(typeof module!=="undefined"&&module.exports)module.exports={judgeWeak,cd,parseAltemaText,orderToText,EMBEDDED_DB,SPEED_PRESETS,resolveVars,resolveItemVars,extractFromText,parseTarget,parseCondition};
+if(typeof module!=="undefined"&&module.exports)module.exports={judgeWeak,cd,parseAltemaText,orderToText,EMBEDDED_DB,SPEED_PRESETS,resolveVars,resolveItemVars,extractFromText,parseTarget,parseCondition,revSolveInterval,revConsumeWait,revBaseFromReal,revSampleTest};
 </script>
 </body>
 </html>
