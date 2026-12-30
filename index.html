@@ -90,7 +90,7 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .waitbox.purple{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#a78bfa}
 .waitbox.normal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
 .waitbox.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
-.waitbox.cancelled{opacity:.85;text-decoration:line-through;background-color:transparent!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:rgba(251,113,133,.9)}
+.waitbox.cancelled{opacity:.85;text-decoration:line-through;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:rgba(251,113,133,.9)}
 .block.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#38bdf8}
 .block.cancelled{opacity:.9;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");outline:1px solid rgba(251,113,133,.9)}
 .block.cancelled .nm,.block.cancelled .tm,.block.cancelled .spd{text-decoration:line-through}
@@ -682,7 +682,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-09"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-10"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
