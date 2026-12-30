@@ -75,25 +75,25 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .col{position:absolute;top:0;bottom:0}
 .unknownBox{position:absolute;border:1px dashed #4a4a6a;border-radius:8px;color:#9a97b8;font-size:12px;background:#14142a;z-index:1}
 .block{position:absolute;left:2px;right:2px;border-radius:8px;padding:5px 8px;overflow:hidden;cursor:pointer;border:1px solid rgba(255,255,255,.10);touch-action:pan-x pan-y;user-select:none}
-.block .nm{font-weight:700;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
-.block .tm{font-size:11.5px;color:#c9c6e2;line-height:1.45;white-space:nowrap}
-.block .spd{font-size:10.5px;color:#7ef0d4;line-height:1.3;overflow-wrap:anywhere}
+.block .nm{font-weight:700;font-size:14px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#14142a}
+.block .tm{font-size:11.5px;color:#3d3d5c;line-height:1.45;white-space:nowrap}
+.block .spd{font-size:10.5px;color:#0b6e5d;line-height:1.3;overflow-wrap:anywhere}
 .block .phase{display:inline-block;font-size:10px;border-radius:3px;padding:0 5px;margin-left:6px;background:#2c2c44;color:#b9b6d4;vertical-align:1px}
 .block .phase.first{background:#0b5a52;color:#7ef0d4}
 .block .dia{position:absolute;right:9px;top:50%;width:10px;height:10px;transform:translateY(-50%) rotate(45deg);background:var(--cyan)}
 .block .dia.red{background:#38bdf8}.block .dia.orange{background:#f59e0b}.block .dia.none{display:none}
-.block.teal{background:transparent;border-color:#2dd4bf}
-.block.purple{background:transparent;border-color:#a78bfa}
-.block.normal{background:transparent;border-color:#94a3b8}
-.waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;color:#e8f6f3}
-.waitbox.teal{background:transparent;border-color:#2dd4bf}
-.waitbox.purple{background:transparent;border-color:#a78bfa}
-.waitbox.normal{background:transparent;border-color:#94a3b8}
-.waitbox.back{background:transparent;border-color:#94a3b8}
-.waitbox.cancelled{opacity:.85;text-decoration:line-through;background:transparent!important;border-color:rgba(251,113,133,.9)}
-.block.back{background:transparent;border-color:#38bdf8}
-.block.cancelled{opacity:.9;background:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
-.block.sel{outline:2px solid #fff;outline-offset:-1px;z-index:5}
+.block.teal{background:#fff;border-color:#2dd4bf}
+.block.purple{background:#fff;border-color:#a78bfa}
+.block.normal{background:#fff;border-color:#94a3b8}
+.waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;color:#14142a}
+.waitbox.teal{background:#fff;border-color:#2dd4bf}
+.waitbox.purple{background:#fff;border-color:#a78bfa}
+.waitbox.normal{background:#fff;border-color:#94a3b8}
+.waitbox.back{background:#fff;border-color:#94a3b8}
+.waitbox.cancelled{opacity:.85;text-decoration:line-through;background:#fff!important;border-color:rgba(251,113,133,.9)}
+.block.back{background:#fff;border-color:#38bdf8}
+.block.cancelled{opacity:.9;background:#fff!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
+.block.sel{outline:2px solid #7c5cff;outline-offset:-1px;z-index:5}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
 .ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#38bdf8 17px,#38bdf8 19px,transparent 19px);z-index:8;cursor:pointer}
 .ultMark span{pointer-events:auto;touch-action:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(10,10,20,.85);color:#fff;font-size:13px;border:2px solid #38bdf8;border-radius:8px;padding:11px 14px;white-space:nowrap;cursor:grab}
@@ -226,7 +226,6 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <button class="small" id="zoomIn">拡大</button><span id="zoomLabel" class="small mut"></span>
   <label style="margin:0">表示 <select id="focusSel"><option value="">5人チーム</option></select></label>
   <label style="margin:0">戦闘時間 <select id="durSel"><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></label>
-  <label style="margin:0"><input type="checkbox" id="lenUnlock"> ブロックの長さ変更を許可する</label>
   <button class="small" id="regen">自動再生成</button>
   <button class="small primary" id="goParty">キャラを変更する</button>
  </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定。「ブロックの長さ変更を許可する」にチェックを入れたときだけ有効）。キャラ名クリックでも編成変更を開けます。</div></div>
@@ -682,7 +681,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-06"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-07"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -1264,6 +1263,7 @@ function renderScBar(){const el=$("#scBar");if(!el)return;const act=activeParty(
     <button class="small danger" id="lineDel">削除</button>`:"")
   +(selObj&&_lineSel.startsWith("sc:")?act.map(x=>`<label data-partwrap title="${esc(x.displayName)}"><input type="checkbox" data-linepart value="${x.uid}"${(selObj.participants||[]).includes(x.uid)?" checked":""}>${S.party.indexOf(x)+1}</label>`).join(""):"")
   +(selObj&&_lineSel.startsWith("ult:")?`<select id="lineUltChar">${act.map(x=>`<option value="${x.uid}"${x.uid===selObj.slotUid?" selected":""}>${esc(x.displayName)}</option>`).join("")}</select>`:"")
+  +`<label style="margin:0;white-space:nowrap"><input type="checkbox" id="lenUnlock"${S.lenLock===false?" checked":""}> ブロックの長さ変更を許可する</label>`
   +`<button class="small" id="resetActionsBar" title="誤って動かした行動ボックスの手動移動を取り消し、元の設定に戻す（編成・設定・SC・奥義は保持）">行動リセット</button>`;
  const ab=$("#scAddBtn");if(ab)ab.onclick=()=>{const parts=act.slice(0,3).map(x=>x.uid);let _t=30;while(S.scs.some(x=>Math.abs(x.time-_t)<1)&&_t<58)_t+=2;const sc={id:uid("sc"),combo:parts.length,participants:parts,time:_t,weakEnabled:true,weakRate:100,weakDuration:null};S.scs.push(sc);_lineSel="sc:"+sc.id;recompute()};
  $$("[data-ultadd]").forEach(b=>b.onclick=()=>{const sl=act.find(x=>x.uid===b.dataset.ultadd);if(!sl)return;let _t=30;while(S.ultimates.some(x=>Math.abs(x.time-_t)<1)&&_t<58)_t+=2;const u={id:uid("ult"),slotUid:sl.uid,time:_t,name:sl.skillNames.ult};S.ultimates.push(u);_lineSel="ult:"+u.id;recompute()});
@@ -1272,6 +1272,7 @@ function renderScBar(){const el=$("#scBar");if(!el)return;const act=activeParty(
  const ld=$("#lineDel");if(ld)ld.onclick=()=>{if(!_lineSel)return;if(_lineSel.startsWith("sc:"))S.scs=S.scs.filter(x=>x.id!==_lineSel.slice(3));else S.ultimates=S.ultimates.filter(x=>x.id!==_lineSel.slice(4));_lineSel=null;recompute()};
  $$("[data-linepart]").forEach(c=>c.onchange=()=>{if(!selObj)return;selObj.participants=$$("[data-linepart]").filter(x=>x.checked).map(x=>x.value);selObj.combo=selObj.participants.length;if(!selObj.participants.length){S.scs=S.scs.filter(x=>x.id!==selObj.id);_lineSel=null}recompute()});
  const rb=$("#resetActionsBar");if(rb)rb.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
+ const lu3=$("#lenUnlock");if(lu3)lu3.onchange=e=>{S.lenLock=!e.target.checked;autosave()};
  const lc=$("#lineUltChar");if(lc)lc.onchange=()=>{if(selObj){selObj.slotUid=lc.value;const sl=act.find(x=>x.uid===lc.value);if(sl)selObj.name=sl.skillNames.ult;recompute()}};
 }
 /* クリック・ドラッグ */
@@ -2559,7 +2560,7 @@ async function runTests(){
         return bs.length>0&&bs[0].start===0&&Math.abs(bs[0].dstart-(-0.8))<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.73)<0.011})(),
       "offset "+etaOffSlot.startOffset);
    ok("ブロックの長さ変更はデフォルトでロック（チェックを入れたときだけ許可）",
-      !!$("#lenUnlock")&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
+      (()=>{renderScBar();return !!$("#lenUnlock")})()&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
         S.lenLock=false;recompute();const unlockedOn=$("#lenUnlock").checked===true;
         S.lenLock=keepLock;recompute();return lockedOff&&unlockedOn})(),
       "lenLock "+S.lenLock);
@@ -3725,7 +3726,7 @@ function init(){
  const xb=$("#closeBtn");if(xb)xb.onclick=()=>{if($("#drawer").classList.contains("open"))switchTab("tl");else closeDetail()};
  const rs=$("#resetStart");if(rs)rs.onclick=()=>{const sc=$("#tlScroll");if(sc)sc.scrollTo({top:0,left:0,behavior:"smooth"});closeDetail()};
  const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
- $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};  const luo=$("#lenUnlock");if(luo)luo.onchange=e=>{S.lenLock=!e.target.checked;autosave()};
+ $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};
  $("#regen").onclick=()=>{recompute();toast("自動再生成しました（手動固定は保持）")};
  const gp=$("#goParty");if(gp)gp.onclick=()=>{const p=$("#tab-party");if(p)p.scrollIntoView({behavior:"smooth"})};
  const fsel=$("#focusSel");if(fsel)fsel.onchange=e=>{S.focus=e.target.value===""?null:parseInt(e.target.value);recompute()};
