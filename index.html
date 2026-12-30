@@ -681,7 +681,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-04"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-05"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -1049,11 +1049,11 @@ function simulateAll(){
    map=next;
    if(i===15){AUTO_TRIGGER_TIMES=map;sim={};activeParty().forEach(s=>sim[s.uid]=simulateSlot(s))}
  }
- /* 開始前オフセットの反映: 各キャラのブロックをオフセットの分だけ前へずらし、
-    タイマー値（60-開始時刻）がゲーム内タイマーの実値と合うようにする。
-    行動の間隔と行動速度の計算は共通の時計のまま変えない。 */
- activeParty().forEach(s=>{const off=s.startOffset||0;const r=sim[s.uid];if(!off||!r||!r.blocks)return;
-   r.blocks.forEach(b=>{b.start-=off;b.end-=off;if(b.actionStart!=null)b.actionStart-=off})});
+ /* 開始前オフセットの反映: 図の位置（start/end）は共通の時計のまま変えず、
+    表示用の開始・終了（dstart/dend）にだけ、そのキャラのオフセットを反映する。
+    タイマー値の表示は 60 + オフセット - 経過秒 になる。 */
+ activeParty().forEach(s=>{const off=s.startOffset||0;const r=sim[s.uid];if(!r||!r.blocks)return;
+   r.blocks.forEach(b=>{b.dstart=b.start-off;b.dend=b.end-off})});
  return sim;
 }
 /* ============ 弱点イベント生成＋重複判定 ============ */
@@ -1127,7 +1127,7 @@ function blockHTML(b,slot,style){
  const spd=speedLabel(b);
  return `<div class="block ${b.cls||b.type} ${b.cancelPhase==="motion"?"cancelled":""} ${sel?"sel":""}" data-block="${b.key}" style="${style}${b.color?";background:"+esc(b.color):""}" title="${esc(b.name)}${spd?"／"+esc(spd)+"／発生元: "+esc((b.sources||[]).join("、")):""}">
   <div class="nm">${esc(b.name)}${plus}${b.cancelledBy?" ✕":""}</div>
-  <div class="tm">${timeLabel(b.start)} - ${fmt(b.dur)}秒+待機${fmt(b.wait||0)}秒${b.phaseStart?`<span class="phase ${b.phase==="初回"?"first":""}">${b.phase}</span>`:""}${b.manual?'<span class="phase">手動</span>':""}</div>
+  <div class="tm">${timeLabel(b.dstart!=null?b.dstart:b.start)} - ${fmt(b.dur)}秒+待機${fmt(b.wait||0)}秒${b.phaseStart?`<span class="phase ${b.phase==="初回"?"first":""}">${b.phase}</span>`:""}${b.manual?'<span class="phase">手動</span>':""}</div>
   <div class="spd">${spd?esc(spd):"速度+0%（バフなし）"}</div>
   <div class="dia ${diaCls}"></div><div class="rz" data-rz="${b.key}"></div></div>`;
 }
@@ -1329,7 +1329,7 @@ function select(sel){S.selected=sel;renderTL();renderDetail()}
 /* ============ 下部詳細パネル ============ */
 function numField(label,id,val,step){return `<div><label>${label}</label><input type="number" step="${step||0.1}" id="${id}" value="${val==null?"":r2(val)}"></div>`}
 function hitLines(b,slot,descText){
-const lines=[];const endCd=cd(b.end);
+const lines=[];const endCd=cd(b.dend!=null?b.dend:b.end);
 const wk=WEAK.filter(e=>e.id.startsWith(b.key));
 wk.forEach(e=>lines.push(`${fmt(cd(e.time))}秒 ― <span class="dia" style="background:#f59e0b"></span>弱点付与 威力${e.rate==null?"要確認":fmt(e.rate)+"%"}${e.duration!=null?`（${fmt(cd(e.end))}秒まで・${fmt(e.duration)}秒間）`:"（継続時間未確認）"} <span class="badge ${e.status==="valid"?"valid":e.status==="invalid"?"invalid":"unknown"}">${e.status==="valid"?"有効":e.status==="invalid"?"無効（重複）":"未確認"}</span>`));
 if(descText){
@@ -1353,7 +1353,7 @@ d.innerHTML=`<div class="dTitle">${esc(b.name)}${plus}
 <span class="badge" style="background:#123f3a;color:#7ef0d4;border-color:#0e5a54">${typeLabel}・${b.phase}</span>
 ${srcBadge(b.manual?"manual":"auto")}${b.cancelledBy?`<span class="badge invalid">キャンセル: ${esc(b.cancelledBy.label)}</span>`:""}
 <span style="flex:1"></span><button class="small" onclick="closeDetail()">×</button></div>
-<div class="dSub">${esc(slot.displayName)} ／ ${fmt(cd(b.start))} − ${fmt(cd(b.end))}秒（持続 ${fmt(b.dur)}秒）</div>
+<div class="dSub">${esc(slot.displayName)} ／ ${fmt(cd(b.dstart!=null?b.dstart:b.start))} − ${fmt(cd(b.dend!=null?b.dend:b.end))}秒（持続 ${fmt(b.dur)}秒）</div>
 ${descText?`<div class="dEffect">効果: ${esc(descText)}</div>`:`<div class="dEffect mut">効果文なし（カスタム行動等）</div>`}
 ${hitLines(b,slot,descText).map(l=>`<div class="hit">${l}</div>`).join("")}
 <div class="small mut" style="margin-top:6px">モーション${fmt(b.base)}秒＋待機${fmt(b.wait||0)}秒（基本待機${fmt(b.waitBase??2)}秒・後待機の実効速度 +${r1(b.waitRate??b.rate)}%${(b.waitRawRate??b.rawRate)>100?"（合計"+r1(b.waitRawRate??b.rawRate)+"%→上限100%）":""}）＝周期${fmt(b.cycle??b.dur)}秒／行動開始時の速度 +${r1(b.rate)}%／発生元: ${esc(b.sources.join("、")||"なし")}<br>待機は、行動がスタートした時点で付いているバフで計算します。途中で発動したバフは次の行動から効き、途中で切れたバフはその行動が終わるまで効きます。${slot.exampleNote?"<br>"+esc(slot.exampleNote):""}</div>
@@ -2552,10 +2552,10 @@ async function runTests(){
       "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.speedBuffOffsets.s2);
    const etaOffSlot=slotFromChar(etaO,"イータ");
    etaOffSlot.arousal=1;etaOffSlot.skillLv={skill:10,trait:1,ult:1};extractEffects(etaOffSlot);
-   ok("イータ[静謐なる乙女] 開始前オフセット0.8秒（単体タイムラインで特技1の1回目がタイマー55.73）",
+   ok("イータ[静謐なる乙女] 開始前オフセット0.8秒（図の位置は経過0秒から、表示タイマー値は特技1の1回目が55.73）",
       etaOffSlot.startOffset===0.8&&(()=>{const keep=S.party;S.party=[etaOffSlot];const sm=simulateAll();S.party=keep;
         const bs=(sm[etaOffSlot.uid]||{blocks:[]}).blocks;const b1=bs.find(x=>x.type==="s1");
-        return bs.length>0&&Math.abs(bs[0].start-(-0.8))<1e-9&&!!b1&&Math.abs((60-b1.start)-55.73)<0.011})(),
+        return bs.length>0&&bs[0].start===0&&Math.abs(bs[0].dstart-(-0.8))<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.73)<0.011})(),
       "offset "+etaOffSlot.startOffset);
    /* 魔道具枠: 覚醒0では1枠のみ・初期装備は専用魔道具（SS+は未装備） */
    const shSlot=slotFromChar(dbAll.find(c=>c.name==="シャドウ[陰に潜み、陰を狩る者]"),"テスト");
