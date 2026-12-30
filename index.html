@@ -82,17 +82,17 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block .phase.first{background:#0b5a52;color:#7ef0d4}
 .block .dia{position:absolute;right:9px;top:50%;width:10px;height:10px;transform:translateY(-50%) rotate(45deg);background:var(--cyan)}
 .block .dia.red{background:#38bdf8}.block .dia.orange{background:#f59e0b}.block .dia.none{display:none}
-.block.teal{background:linear-gradient(165deg,#07423f,#052e33);border-color:#0e5a54}
-.block.purple{background:linear-gradient(165deg,#2c1458,#1e0f42);border-color:#3d2078}
-.block.normal{background:linear-gradient(165deg,#22223a,#17172a);border-color:#2e2e4c}
+.block.teal{background:transparent;border-color:#2dd4bf}
+.block.purple{background:transparent;border-color:#a78bfa}
+.block.normal{background:transparent;border-color:#94a3b8}
 .waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;color:#e8f6f3}
-.waitbox.teal{background:rgba(20,120,110,.38);border-color:#2dd4bf}
-.waitbox.purple{background:rgba(110,70,200,.38);border-color:#a78bfa}
-.waitbox.normal{background:rgba(90,90,130,.38);border-color:#94a3b8}
-.waitbox.back{background:rgba(90,90,130,.38);border-color:#94a3b8}
-.waitbox.cancelled{opacity:.85;text-decoration:line-through;background:rgba(244,63,94,.30)!important;border-color:rgba(251,113,133,.9)}
-.block.back{background:linear-gradient(165deg,#1e3a5f,#12263f)}
-.block.cancelled{opacity:.9;background:rgba(190,60,80,.55)!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
+.waitbox.teal{background:transparent;border-color:#2dd4bf}
+.waitbox.purple{background:transparent;border-color:#a78bfa}
+.waitbox.normal{background:transparent;border-color:#94a3b8}
+.waitbox.back{background:transparent;border-color:#94a3b8}
+.waitbox.cancelled{opacity:.85;text-decoration:line-through;background:transparent!important;border-color:rgba(251,113,133,.9)}
+.block.back{background:transparent;border-color:#38bdf8}
+.block.cancelled{opacity:.9;background:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px);outline:1px solid rgba(251,113,133,.9)}
 .block.sel{outline:2px solid #fff;outline-offset:-1px;z-index:5}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
 .ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#38bdf8 17px,#38bdf8 19px,transparent 19px);z-index:8;cursor:pointer}
@@ -226,9 +226,10 @@ body.tlOnly .ctrlRow #resetActions{display:inline-block!important}
   <button class="small" id="zoomIn">拡大</button><span id="zoomLabel" class="small mut"></span>
   <label style="margin:0">表示 <select id="focusSel"><option value="">5人チーム</option></select></label>
   <label style="margin:0">戦闘時間 <select id="durSel"><option value="60">60秒</option><option value="90">90秒</option><option value="120">120秒</option></select></label>
+  <label style="margin:0"><input type="checkbox" id="lenUnlock"> ブロックの長さ変更を許可する</label>
   <button class="small" id="regen">自動再生成</button>
   <button class="small primary" id="goParty">キャラを変更する</button>
- </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定）。キャラ名クリックでも編成変更を開けます。</div></div>
+ </div><div class="mut small" style="margin-top:6px">ブロックをタップで下部に詳細。長押ししてからドラッグで開始時刻、下端（横表示は右端）を長押しドラッグで長さを変更（0.1秒単位・手動固定。「ブロックの長さ変更を許可する」にチェックを入れたときだけ有効）。キャラ名クリックでも編成変更を開けます。</div></div>
  <div id="tab-party" class="active"></div>
  <div id="tlScroll"><div id="scrollStrip" title="スクロール専用">↕ スクロール</div><div id="tlInner"></div></div>
  <div id="tlSummary"></div>
@@ -681,7 +682,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-05"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-06"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -747,7 +748,7 @@ function defaultState(){
  const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0.1秒・モーション3.37秒・後待機1.53秒、特技2前待機0秒・モーション3.04秒・後待機1.96秒、通常攻撃前待機0.29秒・モーション1.34秒・後待機3.67秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」を行動速度バフオフセットとは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。";
  party.forEach(sl=>{sl.exampleNote=NOTE});
  /* 魔力覚醒は初期0（スロット初期値のまま）。育成を上げると再抽出で反映される */
- return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,focus:null,
+ return {version:2,htmlVersion:HTML_VERSION,name:"シャドウ×3・リリ・イプシロン＆ベータ",view:"v",timeMode:"cd",zoom:26,showBuff:false,lenLock:true,focus:null,
   duration:60,tlOnly:true,formula:"hypo",speedMode:"start",weakTiming:"end",party,speedBuffs:[],ultimates:[],scs:[],
   manualWeak:[],
   weakOverrides:{},blockOverrides:{},annotations:[],selected:null};
@@ -1175,7 +1176,7 @@ function renderTL(){renderScBar();
  const vh=$("#viewH");if(vh)vh.className="small"+(S.view==="h"?" on":"");
  const tm=$("#timeMode");if(tm)tm.textContent=S.timeMode==="cd"?"残り表示":"経過表示";
  const zl=$("#zoomLabel");if(zl)zl.textContent=S.zoom+"px/秒";
- const sb=$("#showBuff");if(sb)sb.checked=!!S.showBuff;
+ const sb=$("#showBuff");if(sb)sb.checked=!!S.showBuff;  const lu=$("#lenUnlock");if(lu)lu.checked=S.lenLock===false;
  /* 動画形式ヘッダー同期 */
  const shortName=S.name.replace(/^例示編成[:：]\s*/,"").replace(/（全枠変更可能）$/,"");
  const mt=$("#modeTeamName");if(mt)mt.textContent=shortName;
@@ -1317,7 +1318,7 @@ function bindTLEvents(){
      const d=(S.view==="v"?(e2.clientY-startY):(e2.clientX-startX))/S.zoom;
      if(Math.abs(d)<=0.05)return;
      const ov=S.blockOverrides[key]=S.blockOverrides[key]||{};
-     if(resizing)ov.durationOverride=Math.max(0.1,r1(b.dur+d)); else ov.pinnedStart=Math.max(0,r1(b.start+d));
+     if(resizing){if(S.lenLock!==false)return;ov.durationOverride=Math.max(0.1,r1(b.dur+d))} else ov.pinnedStart=Math.max(0,r1(b.start+d));
      recompute();};
    const cleanup=()=>{clearTimeout(timer);el.style.touchAction="";el.removeEventListener("pointermove",move);el.removeEventListener("pointerup",up);el.removeEventListener("pointercancel",cleanup)};
    const up=()=>{cleanup();select({kind:"block",key})};
@@ -2557,6 +2558,11 @@ async function runTests(){
         const bs=(sm[etaOffSlot.uid]||{blocks:[]}).blocks;const b1=bs.find(x=>x.type==="s1");
         return bs.length>0&&bs[0].start===0&&Math.abs(bs[0].dstart-(-0.8))<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.73)<0.011})(),
       "offset "+etaOffSlot.startOffset);
+   ok("ブロックの長さ変更はデフォルトでロック（チェックを入れたときだけ許可）",
+      !!$("#lenUnlock")&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
+        S.lenLock=false;recompute();const unlockedOn=$("#lenUnlock").checked===true;
+        S.lenLock=keepLock;recompute();return lockedOff&&unlockedOn})(),
+      "lenLock "+S.lenLock);
    /* 魔道具枠: 覚醒0では1枠のみ・初期装備は専用魔道具（SS+は未装備） */
    const shSlot=slotFromChar(dbAll.find(c=>c.name==="シャドウ[陰に潜み、陰を狩る者]"),"テスト");
    const slime=()=>shSlot.autoBuffs.find(b=>b.name.includes("陰のスライムバール"));
@@ -3719,7 +3725,7 @@ function init(){
  const xb=$("#closeBtn");if(xb)xb.onclick=()=>{if($("#drawer").classList.contains("open"))switchTab("tl");else closeDetail()};
  const rs=$("#resetStart");if(rs)rs.onclick=()=>{const sc=$("#tlScroll");if(sc)sc.scrollTo({top:0,left:0,behavior:"smooth"});closeDetail()};
  const ra=$("#resetActions");if(ra)ra.onclick=()=>{S.blockOverrides={};S.selected=null;recompute();renderDetail();toast("行動リセットしました（編成・設定・SC・奥義は保持）")};
- $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};
+ $("#showBuff").onchange=e=>{S.showBuff=e.target.checked;recompute()};  const luo=$("#lenUnlock");if(luo)luo.onchange=e=>{S.lenLock=!e.target.checked;autosave()};
  $("#regen").onclick=()=>{recompute();toast("自動再生成しました（手動固定は保持）")};
  const gp=$("#goParty");if(gp)gp.onclick=()=>{const p=$("#tab-party");if(p)p.scrollIntoView({behavior:"smooth"})};
  const fsel=$("#focusSel");if(fsel)fsel.onchange=e=>{S.focus=e.target.value===""?null:parseInt(e.target.value);recompute()};
