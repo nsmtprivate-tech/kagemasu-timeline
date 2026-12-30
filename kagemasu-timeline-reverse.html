@@ -3345,8 +3345,6 @@ function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
   posOf[ty]={pos,pos2};maxPos=Math.max(maxPos,pos2);
   meas.m1[pos]=off1-cfg[ty].a1;meas.m1[pos2]=off1-cfg[ty].b1;
   meas.m2[pos]=off2-cfg[ty].a2;meas.m2[pos2]=off2-cfg[ty].b2}
- const pos2Sorted=types.map(t=>posOf[t].pos2).sort((a,b)=>a-b);
- const f1Pos=pos2Sorted[Math.floor(pos2Sorted.length/2)];
  const target=rev2BuildSlot(ch);
  const dyn=[];
  (target.autoBuffs||[]).forEach(b=>{
@@ -3359,9 +3357,8 @@ function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
  const dynNames=new Set(dyn.map(d=>d.name));
  const statEv=prof=>{const ev=[];(prof.detail||[]).forEach(d=>{if(dynNames.has(d.name))return;
   ev.push({rel:d.start,rate:d.rate,delta:1});ev.push({rel:d.end,rate:d.rate,delta:-1})});return ev};
- const hasParty=(rev2Scenarios(ch).m2||[]).length>1;
  const sim=(prof,isM2,P)=>{
-  const ev=statEv(prof);let t=isM2?P.f0:0;const pred={};
+  const ev=statEv(prof);let t=0;const pred={};
   for(let pos=0;pos<=maxPos;pos++){
    const ty=seq[points[pos].seqIdx].type;
    t+=revConsumeWait(P.pre[ty],t,{events:ev},0);
@@ -3372,8 +3369,7 @@ function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
    for(const d of dyn){if(d.sourceKind&&d.sourceKind!==ty)continue;
     const tr=start+((cur.buffOffsets||{})[ty]||0);
     ev.push({rel:tr,rate:d.rate,delta:1});if(d.duration!=null)ev.push({rel:tr+d.duration,rate:d.rate,delta:-1})}
-   t+=revConsumeWait(P.post[ty],t,{events:ev},0);
-   if(isM2&&pos===f1Pos)t+=P.f1}
+   t+=revConsumeWait(P.post[ty],t,{events:ev},0)}
   return pred};
  const sse=P=>{let s=0;
   for(const[prof,isM2,mm]of[[prof1,false,meas.m1],[prof2,true,meas.m2]]){
@@ -3382,11 +3378,10 @@ function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
   return s};
  const keys=[];
  for(const ty of types){keys.push(["M",ty,10],["pre",ty,10],["post",ty,10])}
- if(hasParty)keys.push(["f0",null,5],["f1",null,5]);
- const getP=(P,kind,ty)=>kind==="f0"?P.f0:kind==="f1"?P.f1:P[kind][ty];
- const setP=(P,kind,ty,v)=>{if(kind==="f0")P.f0=v;else if(kind==="f1")P.f1=v;else P[kind][ty]=v};
+ const getP=(P,kind,ty)=>P[kind][ty];
+ const setP=(P,kind,ty,v)=>{P[kind][ty]=v};
  const mkInit=useCur=>{
-  const P={M:{},pre:{},post:{},f0:hasParty?1.5:0,f1:hasParty?1.5:0};
+  const P={M:{},pre:{},post:{}};
   for(const ty of types){P.M[ty]=useCur?(cur.baseTimes[ty]??3):2;
    P.pre[ty]=useCur?(cur.waits[ty]?cur.waits[ty].pre:1):1;
    P.post[ty]=useCur?(cur.waits[ty]?cur.waits[ty].post:1):1}
@@ -3458,7 +3453,7 @@ function rev2JointSolve(ch,seq,points,prof1,prof2,off1,off2,cur){
   spans.push({type:ty,label:points[posOf[ty].pos].label+" → "+points[posOf[ty].pos2].label,
    D1:r3(cfg[ty].a1-cfg[ty].b1),D2:r3(cfg[ty].a2-cfg[ty].b2),M:r3(P.M[ty]),B:r3(P.pre[ty]+P.post[ty]),resid:r3(residOf[ty])})}
  const deltaOut={};for(const ty of types)deltaOut[ty]=r3(delta[ty]);
- return{byType,spans,info:{f0:r3(P.f0),f1:r3(P.f1),maxResid:r3(maxResid),delta:deltaOut,hasParty}}}
+ return{byType,spans,info:{maxResid:r3(maxResid),delta:deltaOut}}}
 function rev2Compute(){
  const ch=rev2Char();const out={errors:[],unreflected:[],byType:{},spans:[]};
  if(!ch){out.errors.push("キャラクターが選択されていません");return out}
@@ -3673,7 +3668,7 @@ function rev2ResultsHTML(res){
   h+=`<div class="card"><b>逆算結果（行動ごと）</b>
   <div class="tblwrap"><table><tr><th>行動</th><th>区間</th><th>モーション(秒)</th><th>待機=後待機+次の前待機(秒)</th><th>残差(秒)</th></tr>
   ${res.spans.map(sp=>`<tr><td>${esc(rev2TypeLabel(sp.type))}</td><td>${esc(sp.label)}</td><td>${fmt(sp.M)}</td><td>${fmt(sp.B)}</td><td>${fmt(sp.resid)}</td></tr>`).join("")}</table></div>
-  ${res.joint?`<div class="mut small">モーション開始のタイマー値から求めた特徴点のずれ（${Object.entries(res.joint.delta).map(([t,v])=>esc(rev2TypeLabel(t))+" "+fmt(v)+"秒").join("、")}）を使い、全点を同時に解いて前待機・後待機を決めています。最大のずれ: ${fmt(res.joint.maxResid)}秒${res.joint.hasParty?`<br>計測2では、掛け合わせ相手の行動で止まる分（開始 ${fmt(res.joint.f0)}秒・途中 ${fmt(res.joint.f1)}秒）を入れて計算しています。`:""}</div>`:`<div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>`}
+  ${res.joint?`<div class="mut small">モーション開始のタイマー値から求めた特徴点のずれ（${Object.entries(res.joint.delta).map(([t,v])=>esc(rev2TypeLabel(t))+" "+fmt(v)+"秒").join("、")}）を使い、全点を同時に解いて前待機・後待機を決めています。最大のずれ: ${fmt(res.joint.maxResid)}秒</div>`:`<div class="mut small">前待機と後待機の分割は、現在の初期値の前後比で分けています。</div>`}
   <h3>初期値への登録内容</h3>
   <div class="tblwrap"><table><tr><th>行動</th><th>前待機(秒)</th><th>モーション(秒)</th><th>後待機(秒)</th></tr>
   ${Object.entries(res.byType).map(([t,agg])=>`<tr><td>${esc(rev2TypeLabel(t))}</td><td>${agg.pre==null?"—":fmt(agg.pre)}</td><td>${agg.M==null?"—":fmt(agg.M)}</td><td>${agg.post==null?"—":fmt(agg.post)}</td></tr>`).join("")}</table></div>
