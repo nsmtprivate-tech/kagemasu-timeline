@@ -82,17 +82,18 @@ h1{font-size:17px;margin:0}h2{font-size:15px;margin:14px 0 8px}h3{font-size:13px
 .block .phase.first{background:#0b5a52;color:#7ef0d4}
 .block .dia{position:absolute;right:9px;top:50%;width:10px;height:10px;transform:translateY(-50%) rotate(45deg);background:var(--cyan)}
 .block .dia.red{background:#38bdf8}.block .dia.orange{background:#f59e0b}.block .dia.none{display:none}
-.block.teal{background-image:linear-gradient(#ffffff,#ffffff);border-color:#2dd4bf}
-.block.purple{background-image:linear-gradient(#ffffff,#ffffff);border-color:#a78bfa}
-.block.normal{background-image:linear-gradient(#ffffff,#ffffff);border-color:#94a3b8}
+.block.teal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#2dd4bf}
+.block.purple{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#a78bfa}
+.block.normal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
 .waitbox{pointer-events:none;position:absolute;left:2px;right:2px;border:1px dashed;border-radius:6px;font-size:10px;line-height:1.25;padding:1px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;cursor:pointer;z-index:2;color:#000}
-.waitbox.teal{background-image:linear-gradient(#ffffff,#ffffff);border-color:#2dd4bf}
-.waitbox.purple{background-image:linear-gradient(#ffffff,#ffffff);border-color:#a78bfa}
-.waitbox.normal{background-image:linear-gradient(#ffffff,#ffffff);border-color:#94a3b8}
-.waitbox.back{background-image:linear-gradient(#ffffff,#ffffff);border-color:#94a3b8}
-.waitbox.cancelled{opacity:.85;text-decoration:line-through;background-color:transparent!important;background-image:linear-gradient(#ffffff,#ffffff);border-color:rgba(251,113,133,.9)}
-.block.back{background-image:linear-gradient(#ffffff,#ffffff);border-color:#38bdf8}
-.block.cancelled{opacity:.9;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),linear-gradient(#ffffff,#ffffff);outline:1px solid rgba(251,113,133,.9)}
+.waitbox.teal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#2dd4bf}
+.waitbox.purple{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#a78bfa}
+.waitbox.normal{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
+.waitbox.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#94a3b8}
+.waitbox.cancelled{opacity:.85;text-decoration:line-through;background-color:transparent!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:rgba(251,113,133,.9)}
+.block.back{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");border-color:#38bdf8}
+.block.cancelled{opacity:.9;background-color:transparent!important;background-image:repeating-linear-gradient(45deg,rgba(244,63,94,.35),rgba(244,63,94,.35) 6px,transparent 6px,transparent 12px),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E");outline:1px solid rgba(251,113,133,.9)}
+.block.cancelled .nm,.block.cancelled .tm,.block.cancelled .spd{text-decoration:line-through}
 .block.sel{outline:2px solid #7c5cff;outline-offset:-1px;z-index:5}
 .block .rz{position:absolute;left:0;right:0;bottom:0;height:10px;cursor:ns-resize}
 .ultMark{pointer-events:auto;touch-action:none;position:absolute;left:2px;right:2px;height:36px;margin-top:-18px;background:linear-gradient(to bottom,transparent 17px,#38bdf8 17px,#38bdf8 19px,transparent 19px);z-index:8;cursor:pointer}
@@ -681,7 +682,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20261230-08"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="20261230-09"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
