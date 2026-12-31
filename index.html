@@ -427,6 +427,64 @@ function setDeep(o,path,v){const ks=path.split(".");let a=o;
  for(let i=0;i<ks.length-1;i++){const k=ks[i];if(a[k]==null||typeof a[k]!=="object")a[k]=/^\d+$/.test(ks[i+1])?[]:{};a=a[k]}
  a[ks[ks.length-1]]=v}
 function getDeep(o,path){return path.split(".").reduce((a,k)=>a==null?a:a[k],o)}
+/* ============ タッグキャラ（開始側ごとに別キャラ登録） ============
+   WAVE開始時にどちらのキャラで開始するか選べるため、開始側ごとに
+   「イプシロン＆ベータ[阿吽の好敵手]（イプシロン）」のように分けて登録する。
+   行動順は本体側 initial/loop、相方側 partnerInitial/partnerLoop（Altema取得分のみ）。
+   partner順序が無いタッグは相方側を行動順未確認とし、推測で作らない（手動編集可）。
+   モーション・待機・開始オフセット・バフ秒は開始側ごとに別キーで保存する。
+   奥義を打つと相方側に入れ替わり、以降は入れ替わった側のループ・モーション・待機で計算する。 */
+const TAG_SPLIT={
+ "イプシロン＆ベータ[阿吽の好敵手]":["イプシロン","ベータ"],
+ "シャドウ＆アウロラ[君臨する紫光]":["シャドウ","アウロラ"],
+ "ゼータ＆デルタ[暴天双牙]":["ゼータ","デルタ"],
+ "シャドウ＆アルファ[陰の双始者]":["シャドウ","アルファ"],
+ "イータ＆イプシロン[緻密論理の二重奏]":["イータ","イプシロン"],
+ "ヒョロ＆ジャガ[俺たちも主役になりたくて]":["ヒョロ","ジャガ"]};
+const TAG_ALIAS={"イプシロン＆ベータ":"イプシロン＆ベータ[阿吽の好敵手]"};
+function tagSplitName(base,side){return base+"（"+TAG_SPLIT[base][side]+"）"}
+function migrateTagName(name){const base=TAG_ALIAS[name]||name;return TAG_SPLIT[base]?tagSplitName(base,0):name}
+function tagInfoOfName(name){for(const[base,sides]of Object.entries(TAG_SPLIT))for(let i=0;i<2;i++)
+ if(name===tagSplitName(base,i))return{base,side:i,sideName:sides[i],partnerName:tagSplitName(base,1-i),partnerSideName:sides[1-i]};return null}
+function expandTagChars(list){
+ const out=[];
+ for(const ch of list){
+  const sides=TAG_SPLIT[ch.name];
+  if(!sides||ch.tagBase){out.push(ch);continue}
+  const raw=ch._tagRaw||{};
+  const pick=(arr,fallback,i)=>Array.isArray(arr)&&arr[i]?arr[i]:(i===0?fallback:{title:"（記載なし）",normal:"",awakened:""});
+  const strip=t=>String(t||"").replace(/【[^】]*】/g,"");
+  for(let i=0;i<2;i++){
+   const c=JSON.parse(JSON.stringify(ch));
+   c.tagBase=ch.name;c.tagSide=i;c.tagSideName=sides[i];c.tagPartnerName=tagSplitName(ch.name,1-i);
+   c.name=tagSplitName(ch.name,i);c.display=c.name;c.id=c.name;
+   c.skill1=pick(raw.skill1,ch.skill1,i);c.skill2=pick(raw.skill2,ch.skill2,i);c.ultimate=pick(raw.ultimate,ch.ultimate,i);
+   if(Array.isArray(raw.traits)&&raw.traits.length>1)c.traits=[raw.traits[i]].filter(Boolean);
+   const pS1=pick(raw.skill1,ch.skill1,1-i),pS2=pick(raw.skill2,ch.skill2,1-i),pUlt=pick(raw.ultimate,ch.ultimate,1-i);
+   c.tagPartnerSkillNames={s1:pS1.title||"",s2:pS2.title||"",ult:pUlt.title||""};
+   c.tagPartnerDesc={s1:pS1,s2:pS2,ult:pUlt,traits:[]};
+   const bodyIni=ch.initial||null,bodyLoop=ch.loop||null,partIni=ch.partnerInitial||null,partLoop=ch.partnerLoop||null;
+   if(i===0){c.initial=bodyIni;c.loop=bodyLoop;c.partnerInitial=partIni;c.partnerLoop=partLoop}
+   else{c.initial=partIni;c.loop=partLoop;c.partnerInitial=bodyIni;c.partnerLoop=bodyLoop;
+    if(!partIni&&!partLoop){c.orderSource="unknown";
+     c.note=(c.note||"")+" 相方側（"+sides[1]+"開始）の行動順は未確認のため推測しません。手動編集で登録できます。"}}
+   const remap=(arr,sn)=>arr?arr.map(a=>{if(a.type!=="custom"||!a.name)return a;const n=strip(a.name);
+     if(n&&n===strip(sn.s1))return A("s1");if(n&&n===strip(sn.s2))return A("s2");return a}):arr;
+   c.initial=remap(c.initial,{s1:c.skill1.title,s2:c.skill2.title});
+   c.loop=remap(c.loop,{s1:c.skill1.title,s2:c.skill2.title});
+   c.partnerInitial=remap(c.partnerInitial,c.tagPartnerSkillNames);
+   c.partnerLoop=remap(c.partnerLoop,c.tagPartnerSkillNames);
+   delete c._tagRaw;
+   out.push(c);
+  }
+ }
+ return out;
+}
+function syncTagPartnerOrders(list){
+ for(const c of list){if(!c.tagBase)continue;const p=list.find(x=>x.name===c.tagPartnerName);if(!p)continue;
+  c.partnerInitial=p.initial?JSON.parse(JSON.stringify(p.initial)):null;
+  c.partnerLoop=p.loop?JSON.parse(JSON.stringify(p.loop)):null}
+ return list}
 function normalizeManualChar(entry){
  if(!entry||typeof entry!=="object"||typeof entry.name!=="string"||!entry.name.trim())return null;
  try{const ch=C(JSON.parse(JSON.stringify(entry)));ch.source="manual";
@@ -447,7 +505,7 @@ function mergeManualChars(list,manualList){
 function applyCharOverrides(list){
  for(const ch of list){
   ch._base=JSON.parse(JSON.stringify({...ch,_base:undefined,manualFields:undefined}));
-  const ov=CHAR_OVERRIDES[ch.name];ch.manualFields=[];
+  const ov=CHAR_OVERRIDES[ch.name]||(ch.tagSide===0?CHAR_OVERRIDES[ch.tagBase]:null);ch.manualFields=[];
   if(!ov||!ov.fields)continue;
   for(const[path,v]of Object.entries(ov.fields)){
    if(path==="initialText"||path==="loopText")continue;
@@ -463,7 +521,7 @@ function applyCharOverrides(list){
    if(ov.fields.loopText!=null)ch.manualFields.push("ループ行動順")}
   if(ov.evidenceNote)ch.evidenceNote=ov.evidenceNote}
  return list}
-function finalizeDb(list){return applyCharOverrides(mergeManualChars(list))}
+function finalizeDb(list){return syncTagPartnerOrders(applyCharOverrides(expandTagChars(mergeManualChars(list))))}
 function rebuildDbFromBase(){
  const base=DB.filter(c=>c.source!=="manual").map(c=>JSON.parse(JSON.stringify(c._base||c)));
  DB=finalizeDb(base);refreshPartyFromDb()}
@@ -486,6 +544,10 @@ function refreshPartyFromDb(){
   sl.desc.item1=ch.item1||{};sl.desc.item2=ch.item2||{};sl.desc.arousalText=ch.arousalText||"";
   sl.charSource=ch.source;sl.manualFields=ch.manualFields||[];sl.evidenceNote=ch.evidenceNote||"";
   sl.manualReplaced=!!ch.manualReplaced;
+  sl.tagBase=ch.tagBase||"";sl.tagSide=ch.tagSide??null;sl.tagSideName=ch.tagSideName||"";sl.tagPartnerName=ch.tagPartnerName||"";
+  sl.tagPartnerSkillNames=ch.tagPartnerSkillNames||null;sl.tagPartnerDesc=ch.tagPartnerDesc||null;
+  sl.partnerInitial=ch.partnerInitial?JSON.parse(JSON.stringify(ch.partnerInitial)):null;
+  sl.partnerLoop=ch.partnerLoop?JSON.parse(JSON.stringify(ch.partnerLoop)):null;
   const ov=CHAR_OVERRIDES[sl.charName];
   if(ov&&ov.fields&&(ov.fields.initialText!=null||ov.fields.loopText!=null)){
    sl.initial=ch.initial?JSON.parse(JSON.stringify(ch.initial)):null;
@@ -508,12 +570,13 @@ let DB=finalizeDb(EMBEDDED_DB.slice()); let dbInfo={source:"embedded",count:DB.l
 const DEFAULT_TIMING={motion:3,pre:1,post:1,startOffset:0,speedBuffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
 const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "イプシロン＆ベータ[阿吽の好敵手]":Object.freeze({startOffset:0,motion:3.2,pre:0,post:1.8,speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
+ "イプシロン＆ベータ[阿吽の好敵手]（イプシロン）":Object.freeze({startOffset:0,motion:3.2,pre:0,post:1.8,speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({s1:2})}),
  "リリ[魔人化聖女]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:3.3,pre:0.2,post:1.6}),s2:Object.freeze({motion:2.7,pre:0.4,post:2}),normal:Object.freeze({motion:5.1,pre:0,post:0}),back:Object.freeze({motion:5.1,pre:0,post:0}),custom:Object.freeze({motion:5.1,pre:0,post:0})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "ゼータ[主特別メニュー]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "シャドウ[魔人化実力者]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.36,pre:0,post:1.8}),s2:Object.freeze({motion:2.95,pre:0,post:2.1}),normal:Object.freeze({motion:2.08,pre:0.02,post:2.95}),back:Object.freeze({motion:2.08,pre:0.02,post:2.95}),custom:Object.freeze({motion:2.08,pre:0.02,post:2.95})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:2.3,s2:1.75,normal:1.18}),weakOffsets:Object.freeze({})})
 });
-function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||DEFAULT_TIMING}
+function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||CHAR_DEFAULT_TIMINGS[migrateTagName(slot.charName)]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
  const d=defaultTimingsFor(slot);
  const keys=["s1","s2","normal","back","custom"];
@@ -536,7 +599,8 @@ function slotFromChar(ch,displayName){
      覚醒0の最初から2枠で、初期装備は1枠目=専用・2枠目=SS+。
      各枠は専用でなくてもDB内全魔道具・カスタムから任意装備できる（equip[枠]={title,text,owner,kind,level,custom}）。 */
   equip:[ch.item1&&ch.item1.title?{title:ch.item1.title,text:ch.item1.normal||"",owner:ch.name,kind:"専用",level:1,custom:false}:null,null],
-  headerNote:ch.headerNote||"",normalPlus:!!ch.normalPlus,exampleNote:"",weakDefs:JSON.parse(JSON.stringify(ch.weakDefs||[])),manualFields:ch.manualFields||[],evidenceNote:ch.evidenceNote||"",manualReplaced:!!ch.manualReplaced};
+  headerNote:ch.headerNote||"",normalPlus:!!ch.normalPlus,exampleNote:"",weakDefs:JSON.parse(JSON.stringify(ch.weakDefs||[])),manualFields:ch.manualFields||[],evidenceNote:ch.evidenceNote||"",manualReplaced:!!ch.manualReplaced,
+  tagBase:ch.tagBase||"",tagSide:ch.tagSide??null,tagSideName:ch.tagSideName||"",tagPartnerName:ch.tagPartnerName||"",tagPartnerSkillNames:ch.tagPartnerSkillNames||null,tagPartnerDesc:ch.tagPartnerDesc||null};
  if(isMajinka(s)&&ch.item2&&ch.item2.title)
    s.equip[1]={title:ch.item2.title,text:ch.item2.normal||"",owner:ch.name,kind:"SS+",level:1,custom:false};
  applyDefaultTimings(s);extractEffects(s);applyCharTimings(s);return s;
@@ -552,7 +616,7 @@ function emptySlot(){
   partnerInitial:null,partnerLoop:null,baseTimes:{s1:3,s2:3,normal:3,back:3,custom:3},waitBase:2,
   arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLv:{i1:1,i2:1},
   equip:[null,null],headerNote:"",normalPlus:false,exampleNote:"",
-  weakDefs:[],autoBuffs:[],autoEffects:[],comboWeak:null,manualFields:{}};
+  weakDefs:[],autoBuffs:[],autoEffects:[],comboWeak:null,manualFields:{},tagBase:"",tagSide:null,tagPartnerName:"",tagPartnerSkillNames:null,tagPartnerDesc:null};
 }
 function activeParty(){return S.party.filter(sl=>sl&&!sl.empty)}
 function partyCount(){return activeParty().length}
@@ -629,6 +693,15 @@ function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot
   if(t.itemLevels)t.itemLevels.forEach((lv,idx)=>{if(slot.equip&&slot.equip[idx])slot.equip[idx].level=clamp(parseInt(lv)||1,1,5)});
   normalizeEquip(slot);
   if(typeof extractEffects==="function")extractEffects(slot)}normalizeTimes(slot);return slot}
+function timingSetFor(name){ /* 開始側ごとの保存値（無ければ初期値）。奥義入替後の相方側計算用 */
+ const stub={charName:name};applyDefaultTimings(stub);
+ const t=CHAR_TIMINGS[name]||CHAR_TIMINGS[migrateTagName(name)];
+ if(t&&t.manualTimings){stub.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||stub.baseTimes));
+  stub.waits=JSON.parse(JSON.stringify(t.waits||stub.waits));
+  stub.speedBuffOffsets=JSON.parse(JSON.stringify(t.speedBuffOffsets||{}));
+  if(t.weakOffsets)stub.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}
+ if(t&&t.startOffset!=null)stub.startOffset=parseFloat(t.startOffset)||0;
+ normalizeTimes(stub);return stub}
 function ownEquip(slot,which,level){
  const o=which===2?slot.desc.item2:slot.desc.item1;
  if(!o||!o.title)return null;
@@ -661,7 +734,7 @@ function setArousal(slot,v){
 }
 function allMagicTools(){
  const out=[];
- for(const c of DB){
+ for(const c of DB){if(c.tagSide===1)continue; /* タッグ相方側は本体側と魔道具共通のため候補を重複させない */
    if(c.item1&&c.item1.title)out.push({title:c.item1.title,text:c.item1.normal||"",owner:c.name,kind:"専用",level:1,custom:false});
    if(c.item2&&c.item2.title)out.push({title:c.item2.title,text:c.item2.normal||"",owner:c.name,kind:"SS+",level:1,custom:false});
  }
@@ -876,9 +949,13 @@ function extractEffects(slot){
  /* 覚醒は開放順の累積反映（該当段階到達で awakened、未到達は normal）。
     %は育成設定（skillLv・魔道具枠ごとのlevel）に連動させる。 */
  const sk=slot.skillLv;
- const parts=[["特技1 "+slot.skillNames.s1,descPick(slot,"s1",slot.desc.s1),"s1",sk.skill],
-  ["特技2 "+slot.skillNames.s2,descPick(slot,"s2",slot.desc.s2),"s2",sk.skill],
-  ["奥義 "+slot.skillNames.ult,descPick(slot,"ult",slot.desc.ult),"ult",sk.ult]];
+ const parts=[["特技1 "+slot.skillNames.s1,descPick(slot,"s1",slot.desc.s1),"s1",sk.skill,slot.tagSide],
+  ["特技2 "+slot.skillNames.s2,descPick(slot,"s2",slot.desc.s2),"s2",sk.skill,slot.tagSide],
+  ["奥義 "+slot.skillNames.ult,descPick(slot,"ult",slot.desc.ult),"ult",sk.ult,slot.tagSide]];
+ if(slot.tagPartnerDesc&&slot.tagSide!=null){const pd=slot.tagPartnerDesc,pn=slot.tagPartnerSkillNames||{},ps=1-slot.tagSide;
+  parts.push(["特技1 "+(pn.s1||""),descPick(slot,"s1",pd.s1),"s1",sk.skill,ps]);
+  parts.push(["特技2 "+(pn.s2||""),descPick(slot,"s2",pd.s2),"s2",sk.skill,ps]);
+  parts.push(["奥義 "+(pn.ult||""),descPick(slot,"ult",pd.ult),"ult",sk.ult,ps])}
  /* 魔道具は装備枠（覚醒「魔道具」段階前1枠・到達後2枠、魔人化16件は最初から2枠）に入っているものだけ抽出する。
     専用でなくても任意装備でき、SS+のみ装備・カスタム魔道具も同様に説明文から抽出する。 */
  const slots=itemSlotCount(slot);
@@ -888,11 +965,11 @@ function extractEffects(slot){
  const prevManual=(slot.autoBuffs||[]).filter(b=>b.state==="manual");
  const prevDisabled=new Set((slot.autoBuffs||[]).filter(b=>b.state!=="manual"&&b.enabled===false).map(b=>b.name));
  slot.autoBuffs=[]; const foundWeak=[]; slot.autoEffects=[];
- for(const[label,text,src,lv]of parts){const r=extractFromText(text,label,slot.uid,{level:lv!=null?lv:1,sourceKind:src});
-   r.buffs.forEach(b=>{if(prevDisabled.has(b.name))b.enabled=false});
+ for(const[label,text,src,lv,tagSide]of parts){const r=extractFromText(text,label,slot.uid,{level:lv!=null?lv:1,sourceKind:src});
+   r.buffs.forEach(b=>{if(tagSide!=null)b.tagSide=tagSide;if(prevDisabled.has(b.name))b.enabled=false});
    slot.autoBuffs.push(...r.buffs);
    (r.effects||[]).forEach(e=>slot.autoEffects.push({...e,label}));
-   r.weaks.forEach(w=>foundWeak.push({sourceType:src.startsWith("item")?"item":src,trigger:w.trigger,
+   r.weaks.forEach(w=>foundWeak.push({sourceType:src.startsWith("item")?"item":src,trigger:w.trigger,tagSide:tagSide??null,
      conditionText:w.conditionText,target:w.target,retrigger:w.retrigger,label,rate:w.rate,duration:w.duration,auto:true}));}
  /* 弱点定義は説明文から毎回再生成する（魔力覚醒・レベル変更に連動）。
     手動編集済み（manual）だけ保持し、旧プリセットの継続null定義は説明文抽出で置き換える。 */
@@ -962,19 +1039,19 @@ function speedAt(slot,t,excludeOwnTriggerAt){ /* 単純加算・上限100% */
    if(stacks){const r=buffRateAt(b)*stacks;sum+=r;src.push(b.name+" +"+r+"%");parts.push({name:b.name,rate:r})}}
  return{raw:sum,applied:Math.min(sum,100),sources:src,parts};
 }
-function waitDuration(slot,waitStart,type,phase,fixedRate,excludeAt){
- normalizeTimes(slot);const wb=(slot.waits[type]||slot.waits.custom||{pre:1,post:1})[phase==="post"?"post":"pre"];
+function waitDuration(slot,waitStart,type,phase,fixedRate,excludeAt,ts){
+ const T=ts||slot;normalizeTimes(T);const wb=(T.waits[type]||T.waits.custom||{pre:1,post:1})[phase==="post"?"post":"pre"];
  if(S.formula==="manual")return{wait:wb,waitRate:0,waitRawRate:0};
  const fr=fixedRate||{applied:0,raw:0};
  return{wait:wb<=0?0:wb*(1-Math.min(fr.applied,100)/100),waitRate:fr.applied,waitRawRate:fr.raw};
 }
-function actualDuration(slot,type,startT,baseOverride){
- normalizeTimes(slot);
- const base=baseOverride!=null?baseOverride:(slot.baseTimes[type]??3); /* モーション時間（速度で縮まない） */
+function actualDuration(slot,type,startT,baseOverride,ts){
+ const T=ts||slot;normalizeTimes(T);
+ const base=baseOverride!=null?baseOverride:(T.baseTimes[type]??3); /* モーション時間（速度で縮まない） */
  const sp=speedAt(slot,startT,startT); /* 行動開始時点の速度。この行動の前待機・後待機はこの速度で計算する。途中で出た効果はこの行動には含めず次の行動から。途中で切れた効果はこの行動が終わるまで含める。同時刻発動の特技/奥義バフは含めず次の行動から。WAVE開始時の永続バフは初回から含む */
- const pre=waitDuration(slot,startT,type,"pre",sp,startT);
- const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp,startT);
- return{dur:base,base,waitBase:(slot.waits[type]?.pre||0)+(slot.waits[type]?.post||0),preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
+ const pre=waitDuration(slot,startT,type,"pre",sp,startT,T);
+ const w=waitDuration(slot,startT+pre.wait+base,type,"post",sp,startT,T);
+ return{dur:base,base,waitBase:(T.waits[type]?.pre||0)+(T.waits[type]?.post||0),preWait:pre.wait,wait:w.wait,cycle:pre.wait+base+w.wait,
    rate:sp.applied,rawRate:sp.raw,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
    sources:sp.sources,speedParts:sp.parts};
 }
@@ -990,17 +1067,34 @@ function simulateSlot(slot){
  if(slot.empty)return{blocks:[],empty:true,unknownOrder:false};
  const blocks=[];const cancels=cancelEventsFor(slot);
  if(!slot.initial&&!slot.loop)return{blocks,unknownOrder:true};
- const seq=[];let idx=0;
- const nextAction=()=>{ if(slot.initial&&idx<slot.initial.length)return{a:slot.initial[idx],phase:"初回"};
-   if(slot.loop&&slot.loop.length)return{a:slot.loop[(idx-(slot.initial?slot.initial.length:0))%slot.loop.length],phase:"ループ"+(1+Math.floor((idx-(slot.initial?slot.initial.length:0))/slot.loop.length))};
+ /* タッグキャラ: 奥義で相方側に入れ替わり、以降は相方側のループ・モーション・待機で計算。
+    再度奥義を打てば戻る。相方側の行動順が未確認なら入替後は生成しない（推測しない）。 */
+ const tag=tagInfoOfName(slot.charName)||(slot.tagBase?{base:slot.tagBase,side:slot.tagSide||0,partnerName:slot.tagPartnerName}:null);
+ const partnerEntry=tag?DB.find(c=>c.name===tag.partnerName):null;
+ const partnerLoop=slot.partnerLoop||(partnerEntry?partnerEntry.loop:null);
+ const partnerTs=tag?timingSetFor(tag.partnerName):null;
+ const partnerNames=slot.tagPartnerSkillNames||(partnerEntry?{s1:partnerEntry.skill1?.title||"特技1",s2:partnerEntry.skill2?.title||"特技2",ult:partnerEntry.ultimate?.title||"奥義"}:{s1:"特技1",s2:"特技2",ult:"奥義"});
+ const startSide=tag?tag.side:0;
+ let side=startSide,curInitial=slot.initial,curLoop=slot.loop,initPos=0,loopPos=0;
+ const nextAction=()=>{if(curInitial&&initPos<curInitial.length)return{a:curInitial[initPos],phase:side===startSide?"初回":"入替後初回"};
+   if(curLoop&&curLoop.length)return{a:curLoop[loopPos%curLoop.length],phase:(side===startSide?"ループ":"入替後ループ")+(1+Math.floor(loopPos/curLoop.length))};
    return null};
- let t=0;let guard=0; /* 全キャラ残り60秒（経過0秒）から同時に開始。開始前オフセットは simulateAll の最後に各キャラのブロックへ反映する */
+ const advance=()=>{if(curInitial&&initPos<curInitial.length)initPos++;else loopPos++};
+ let t=0;let guard=0;let idx=0;const consumedUlt=new Set(); /* 全キャラ残り60秒（経過0秒）から同時に開始。開始前オフセットは simulateAll の最後に各キャラのブロックへ反映する */
  const firstKey=(()=>{const f=(slot.initial||[]).find(a=>a.type!=="normal"&&a.type!=="back");return f?f.type+":"+(f.name||""):null})();
  while(t<S.duration&&guard++<300){
-  const na=nextAction();if(!na)break;let{a,phase}=na;if(a.type==="custom"&&a.name){const an=String(a.name).replace(/\+$/,"");const mt=an===slot.skillNames.s1?"s1":an===slot.skillNames.s2?"s2":an==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
-  if(ov.deleted){idx++;continue}
+  if(tag)for(const c of cancels){if(c.kind==="ult"&&!consumedUlt.has(c.id)&&c.time<=t+1e-9){
+   consumedUlt.add(c.id);side=1-side;curInitial=null;curLoop=side===startSide?slot.loop:partnerLoop;initPos=0;loopPos=0}}
+  const na=nextAction();if(!na)break;let{a,phase}=na;
+  const ts=side===startSide?slot:partnerTs;
+  const curNames=side===startSide?slot.skillNames:{normal:"通常攻撃",back:"バックステップ",...partnerNames};
+  if(a.type==="custom"&&a.name){const an=String(a.name).replace(/【[^】]*】/g,"").replace(/\+$/,"");
+   const strip=t2=>String(t2||"").replace(/【[^】]*】/g,"");
+   const mt=an===strip(curNames.s1)?"s1":an===strip(curNames.s2)?"s2":an==="通常攻撃"?"normal":null;if(mt)a={...a,type:mt}}
+  const key=slot.uid+":"+idx;const ov=S.blockOverrides[key]||{};
+  if(ov.deleted){idx++;advance();continue}
   let start=t; if(ov.pinnedStart!=null)start=Math.max(ov.pinnedStart,0);
-  const calc=actualDuration(slot,a.type,start,ov.baseTime);
+  const calc=actualDuration(slot,a.type,start,ov.baseTime,ts);
   let dur=ov.durationOverride!=null?ov.durationOverride:calc.dur;
   const actionStart=start; start=start+(calc.preWait||0);
   let end=start+dur,cancelledBy=null,cancelPhase=null;
@@ -1008,17 +1102,20 @@ function simulateSlot(slot){
   if(cevPre){cancelledBy=cevPre;cancelPhase="pre";end=start=cevPre.time}
   else{const cev=cancels.find(c=>c.time>start+1e-9&&c.time<end-1e-9);
   if(cev){end=cev.time;cancelledBy=cev;cancelPhase="motion"}}
-  const phaseStart=idx===0||(slot.initial&&idx===slot.initial.length)||(slot.loop&&slot.initial&&idx>slot.initial.length&&(idx-slot.initial.length)%slot.loop.length===0);
+  const phaseStart=initPos===0&&loopPos===0||(curInitial&&initPos===curInitial.length&&loopPos===0)||(curLoop&&loopPos>0&&loopPos%curLoop.length===0);
   const cls=a.type==="normal"?"normal":a.type==="back"?"back":((a.type+":"+(a.name||""))===firstKey?"teal":"purple");
   let w=cancelledBy?{wait:0,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}:{wait:calc.wait,waitRate:calc.waitRate,waitRawRate:calc.waitRawRate}; /* 後待機は実時間で消費済みの calc.wait を使う */
   let waitCancelledBy=null;const cevPost=!cancelledBy&&cancels.find(c=>c.time>end+1e-9&&c.time<end+w.wait-1e-9);
   if(cevPost){waitCancelledBy=cevPost;cancelPhase="post";w={...w,wait:cevPost.time-end}}
-  blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||actionName(slot,a),phase,start,end,dur:end-start,
+  blocks.push({key,slotUid:slot.uid,seq:idx,type:a.type,cls,phaseStart,name:ov.name||a.name||curNames[a.type]||a.type,phase,start,end,dur:end-start,
     base:calc.base,waitBase:calc.waitBase,preWait:cancelPhase==="pre"?Math.max(0,end-actionStart):(calc.preWait||0),actionStart,wait:w.wait,cycle:(cancelPhase==="pre"?Math.max(0,end-actionStart):(calc.preWait||0))+(end-start)+w.wait,
-    rate:calc.rate,rawRate:calc.rawRate,waitRate:w.waitRate,waitRawRate:w.waitRawRate,
+    rate:calc.rate,rawRate:calc.rawRate,waitRate:w.waitRate,waitRawRate:w.waitRawRate,tagSide:tag?side:null,
+    speedBuffOffset:(ts.speedBuffOffsets||{})[a.type]||0,weakOffset:(ts.weakOffsets||{})[a.type],
     sources:calc.sources,speedParts:calc.speedParts||[],cancelledBy,waitCancelledBy,cancelPhase,color:ov.color||"",
     manual:!!(ov.pinnedStart!=null||ov.durationOverride!=null||ov.name||ov.baseTime!=null)});
-  t=end+w.wait;idx++; /* ブロック間の空白=待機時間。キャンセル時は直後から次行動 */
+  t=end+w.wait;idx++;advance(); /* ブロック間の空白=待機時間。キャンセル時は直後から次行動 */
+  const ultEv=(cancelledBy&&cancelledBy.kind==="ult")?cancelledBy:(waitCancelledBy&&waitCancelledBy.kind==="ult")?waitCancelledBy:null;
+  if(tag&&ultEv){consumedUlt.add(ultEv.id);side=1-side;curInitial=null;curLoop=side===startSide?slot.loop:partnerLoop;initPos=0;loopPos=0}
   if(end>=S.duration)break;
  }
  return{blocks,unknownOrder:false};
@@ -1031,9 +1128,10 @@ function deriveAutoTriggers(sim){
    if(!b.autoTrigger||b.enabled===false||(b.triggerTimes&&b.triggerTimes.length))return;
    let times=[];
    if(b.autoTrigger==="skillEnd"&&sim[slot.uid])
-     times=sim[slot.uid].blocks.filter(x=>(x.type===b.sourceKind||x.name===slot.skillNames[b.sourceKind])&&!x.cancelledBy).map(x=>x.start+((slot.speedBuffOffsets||{})[b.sourceKind]||0));
-   else if(b.autoTrigger==="ultEvent")
-     times=S.ultimates.filter(u=>u.slotUid===slot.uid).map(u=>u.time);
+     times=sim[slot.uid].blocks.filter(x=>(x.type===b.sourceKind||x.name===slot.skillNames[b.sourceKind])&&!x.cancelledBy&&(b.tagSide==null||x.tagSide===b.tagSide)).map(x=>x.start+(x.speedBuffOffset!=null?x.speedBuffOffset:((slot.speedBuffOffsets||{})[b.sourceKind]||0)));
+   else if(b.autoTrigger==="ultEvent"){
+     const ultSide={};(sim[slot.uid]?.blocks||[]).forEach(x=>{const ev=x.cancelledBy||x.waitCancelledBy;if(ev&&ev.kind==="ult")ultSide[ev.id]=x.tagSide});
+     times=S.ultimates.filter(u=>u.slotUid===slot.uid&&(b.tagSide==null||ultSide[u.id]==null||ultSide[u.id]===b.tagSide)).map(u=>u.time)}
    else if(b.autoTrigger==="scEvent")
      times=S.scs.map(sc=>sc.time);
    if(times.length)map[b.id]=times.sort((a,c)=>a-c);
@@ -1073,8 +1171,8 @@ function collectWeakEvents(sim){
    else if(trig==="wave"){evs.push(mkWeak(slot,d,0,slot.uid+":wave:"+di))}
    else if(trig==="conditional"){if(d.time!=null)evs.push(mkWeak(slot,d,d.time,slot.uid+":cond:"+di))}
    else if(d.sourceType==="item"){evs.push(mkWeak(slot,d,d.time!=null?d.time:0,slot.uid+":item:"+di))}
-   else blocks.filter(b=>b.type===(trig==="s1"||trig==="s2"?trig:d.sourceType)&&!b.cancelledBy).forEach(b=>{
-     const weakOff=(slot.weakOffsets||{})[b.type];
+   else blocks.filter(b=>b.type===(trig==="s1"||trig==="s2"?trig:d.sourceType)&&!b.cancelledBy&&(d.tagSide==null||b.tagSide===d.tagSide)).forEach(b=>{
+     const weakOff=b.weakOffset!=null?b.weakOffset:(slot.weakOffsets||{})[b.type];
      evs.push(mkWeak(slot,d,weakOff!=null?b.start+weakOff:(S.weakTiming==="start"?b.start:b.end),b.key+":weak:"+di))});
   });});
  S.scs.forEach(sc=>{if(sc.weakEnabled){const cw=activeParty().filter(x=>sc.participants.includes(x.uid)).map(x=>x.comboWeak).find(Boolean);
@@ -1830,7 +1928,7 @@ function slotCard(s,i){
   </div>
   <h3>魔道具（枠${itemSlotCount(s)}つ・任意装備可）</h3>${equipCard}
   <h3>行動順（Altema由来） ${s.orderSource==="unknown"?'<span class="badge unknown">未取得・未確認（推測しません）</span>':`<span class="badge auto">取得元: ${esc(orderSourceLabel(s.orderSource))}</span>`}${s.altemaUrl?` <a class="small" href="${esc(s.altemaUrl)}" target="_blank" rel="noopener">Altema個別ページ</a>`:""}</h3>
-  ${s.partnerInitial?`<div class="mut small">相方側 初回: ${esc(orderToText(s,s.partnerInitial))} ／ ループ: ${esc(orderToText(s,s.partnerLoop))}</div>`:""}
+  ${s.tagBase?`<div class="mut small">タッグキャラ（${esc(s.tagSideName||"")}開始）。奥義を打つと相方側に入れ替わり、以降は相方側のループ・モーション・待機で計算します。相方側 初回: ${esc(orderToText(s,s.partnerInitial))} ／ ループ: ${esc(orderToText(s,s.partnerLoop))}${s.partnerLoop?"":"（相方側の行動順は未確認。相方側キャラを選んで手動編集で登録できます）"}</div>`:""}
   <label>初回行動（「特技1 → 特技2」形式・技名も可）</label><input style="width:100%" data-order="${i}:initial" value="${esc(orderToText(s,s.initial))}" placeholder="未取得">
   <label>ループ行動</label><input style="width:100%" data-order="${i}:loop" value="${esc(orderToText(s,s.loop))}" placeholder="未取得">
   <div class="row" style="margin-top:6px"><button class="small primary" data-orderapply="${i}">行動順を適用（手動）</button>
@@ -2199,7 +2297,7 @@ function rebuildExampleParty(){
 const find=n=>DB.find(c=>c.name===n)||EMBEDDED_DB.find(c=>c.name===n);
  const NOTE="行動周期は現在のモデル（動画で検証済みとは言えません。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度です）: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0秒・モーション3.36秒・後待機1.8秒、特技2前待機0秒・モーション2.95秒・後待機2.1秒、通常攻撃前待機0.02秒・モーション2.08秒・後待機2.95秒、その他はモーション3秒・待機合計2秒です。コン・フオーコはモーション開始時にバフが発動し、弱点付与はモーション開始後2秒です（バフ発動の2秒後）。弱点を付与する特技は、編成画面で特技ごとに「弱点付与：モーション開始後○秒」を行動速度バフオフセットとは別に設定でき、キャラごとに保存されます（未設定の特技は現在の弱点タイミング設定を使用）。ブロックの長さはモーション、ブロック間の空白が待機です。バフの%は育成設定に連動します。魔道具は覚醒「魔道具」段階前は1枠のみで、魔人化キャラは最初から2枠です。全員残り60秒から前待機を含めて同時に開始します。動画に合わせているのは体裁と初回/ループの区切り表示のみで、持続秒数は数式の結果です。キャラ情報は埋め込みDB（211キャラ）の実データ。シャドウ等はAltema順序（初回 オーバーロード→ファントムブレード→通常攻撃／ループ オーバーロード→ファントムブレード→通常攻撃→通常攻撃）と行動の並び自体は一致し、区切り位置のみ動画表示に合わせています。キャラを選び直すとAltema順序が自動反映されます。";
 const mk=(ch,disp)=>{const sl=slotFromChar(ch,disp);sl.exampleNote=NOTE;return sl};
-const shCh=find("シャドウ[陰に潜み、陰を狩る者]"),liCh=find("リリ[魔人化聖女]"),epCh=find("イプシロン＆ベータ[阿吽の好敵手]");
+const shCh=find("シャドウ[陰に潜み、陰を狩る者]"),liCh=find("リリ[魔人化聖女]"),epCh=find("イプシロン＆ベータ[阿吽の好敵手]（イプシロン）")||find("イプシロン＆ベータ[阿吽の好敵手]");
 if(!shCh||!liCh||!epCh)return;
 const shadows=[0,1,2].map(i=>mk(shCh,"シャドウ"+"①②③"[i]));
 const lily=mk(liCh,"リリ");lily.normalPlus=true;
@@ -2226,7 +2324,8 @@ skill1:first(c.skill1),skill2:first(c.skill2),ultimate:first(c.ultimate),traits:
 combo:textOf(c.combo),normalAttack:typeof c.normal_attack==="string"?c.normal_attack:(first(c.normal_attack).normal||textOf(c.normal_attack)),
 normalAttackAwakened:first(c.normal_attack).awakened||"", /* 魔人化16件は通常攻撃に覚醒後テキストがある */
 item1:first(c.magic_item1),item2:first(c.magic_item2), /* sg-kageの魔道具は magic_item1=専用魔道具 / magic_item2=SS+専用魔道具 の2種のみ（通常魔道具という別項目は無い） */
-initial:null,loop:null,orderSource:"unknown",source:"sg-kage",
+ _tagRaw:{skill1:c.skill1,skill2:c.skill2,ultimate:c.ultimate,traits:c.traits},
+ initial:null,loop:null,orderSource:"unknown",source:"sg-kage",
 note:"行動順はこのDBに含まれません（arousalは魔力覚醒情報であり行動順ではありません）。Altema行動順マップ／貼り付け解析／手動設定で補完してください。"}));
 }
 async function fetchSgKage(manual){
@@ -2253,7 +2352,7 @@ function renderDb(){
  const el=$("#tab-db");
  const fmtT=(bt,wt,k)=>{const w=(wt&&wt[k])||{pre:0,post:0};return `${w.pre} / ${bt&&bt[k]!=null?bt[k]:"-"} / ${w.post}`};
  const rowFor=c=>{
-  const name=c.name,t=CHAR_TIMINGS[name];
+  const name=c.name,t=CHAR_TIMINGS[name]||CHAR_TIMINGS[migrateTagName(name)];
   const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
   const mv=dbMotionValues(name);
   const bt=mv.bt,wt=mv.wt;
@@ -2299,10 +2398,10 @@ function renderDb(){
  draw();
 }
 let DBF={q:"",party:false,edited:false,attr:"",role:""};
-function dbBuffIconVal(name,k){const t=CHAR_TIMINGS[name];if(t&&t.buffIconTimes&&t.buffIconTimes[k]!=null)return parseFloat(t.buffIconTimes[k])||0;const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes&&d.buffIconTimes[k]!=null)return parseFloat(d.buffIconTimes[k])||0;return null}
+function dbBuffIconVal(name,k){const t=CHAR_TIMINGS[name]||CHAR_TIMINGS[migrateTagName(name)];if(t&&t.buffIconTimes&&t.buffIconTimes[k]!=null)return parseFloat(t.buffIconTimes[k])||0;const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes&&d.buffIconTimes[k]!=null)return parseFloat(d.buffIconTimes[k])||0;return null}
 function dbMotionValues(name){
  const stub={charName:name};applyDefaultTimings(stub);
- let bt=stub.baseTimes,wt=stub.waits;const t=CHAR_TIMINGS[name];
+ let bt=stub.baseTimes,wt=stub.waits;const t=CHAR_TIMINGS[name]||CHAR_TIMINGS[migrateTagName(name)];
  if(t&&t.manualTimings){bt=t.baseTimes||bt;wt=t.waits||wt}
  const edited=!!(t&&t.baseTimes&&t.waits)&&["s1","s2","normal","back","custom"].some(k=>t.baseTimes[k]!==stub.baseTimes[k]||(t.waits[k]||{}).pre!==(stub.waits[k]||{}).pre||(t.waits[k]||{}).post!==(stub.waits[k]||{}).post);
  return{bt,wt,edited,offDefault:stub.startOffset||0};
@@ -2323,7 +2422,7 @@ function dbSetDefault(name,kind,val,idx){
 /* ============ 保存・読込 ============ */
 const LS_SAVES="kagemasuTL.saves.v1",LS_AUTO="kagemasuTL.autosave.v2";
 function serialize(){return JSON.parse(JSON.stringify({...S,selected:null,_savedAt:Date.now()}))}
-function deserialize(obj){const stale=obj.htmlVersion!==HTML_VERSION;S=Object.assign(defaultState(),obj);S.htmlVersion=HTML_VERSION;if(stale){S.blockOverrides={};S.weakOverrides={}}if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
+function deserialize(obj){const stale=obj.htmlVersion!==HTML_VERSION;S=Object.assign(defaultState(),obj);S.htmlVersion=HTML_VERSION;if(stale){S.blockOverrides={};S.weakOverrides={}}if(S.formula==="linear")S.formula="hypo";while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty)sl.charName=migrateTagName(sl.charName);if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);if(!sl.empty&&!sl.orderManual){const ch=DB.find(c=>c.name===sl.charName);if(ch&&ch.initial){sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=ch.loop?JSON.parse(JSON.stringify(ch.loop)):null;sl.partnerInitial=ch.partnerInitial?JSON.parse(JSON.stringify(ch.partnerInitial)):null;sl.partnerLoop=ch.partnerLoop?JSON.parse(JSON.stringify(ch.partnerLoop)):null;sl.tagBase=ch.tagBase||"";sl.tagSide=ch.tagSide??null;sl.tagSideName=ch.tagSideName||"";sl.tagPartnerName=ch.tagPartnerName||"";sl.tagPartnerSkillNames=ch.tagPartnerSkillNames||null;sl.tagPartnerDesc=ch.tagPartnerDesc||null;sl.orderSource=ch.orderSource;sl.altemaUrl=ch.altemaUrl||""}}extractEffects(sl)});sanitizePartyRefs();_uid=10000;recompute();renderAll()}
 function idbSet(v,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{r.result.transaction("kv","readwrite").objectStore("kv").put(v,key||"autosave")}catch(e){}}}catch(e){}}
 function idbGet(cb,key){try{const r=indexedDB.open("kagemasuTL",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{try{const q=r.result.transaction("kv").objectStore("kv").get(key||"autosave");q.onsuccess=()=>cb(q.result||null);q.onerror=()=>cb(null)}catch(e){cb(null)}};r.onerror=()=>cb(null)}catch(e){cb(null)}}
 function autosave(){try{const v=JSON.stringify(serialize());localStorage.setItem(LS_AUTO,v);idbSet(v)}catch(e){}}
@@ -2343,10 +2442,10 @@ function downloadEmbeddedHTML(){
 function applySavedState(obj){if(!obj||!obj.party||obj.party.length!==5)return false;
  const stale=obj.htmlVersion!==HTML_VERSION;S=Object.assign(defaultState(),obj);S.htmlVersion=HTML_VERSION;if(stale){S.blockOverrides={};S.weakOverrides={}}while(S.party.length<5)S.party.push(emptySlot());S.party=S.party.slice(0,5);
  if(S.formula==="linear")S.formula="hypo";
- S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);
-  if(!sl.empty&&!sl.orderManual&&ALTEMA_ORDERS[sl.charName]){const ch=DB.find(c=>c.name===sl.charName);
-   if(ch){applyAltemaOrder(ch);sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=JSON.parse(JSON.stringify(ch.loop));sl.orderSource="altema";sl.altemaUrl=ch.altemaUrl||""}}
-  extractEffects(sl);applyCharTimings(sl)});sanitizePartyRefs();window.__loadedAutosave=true;applyFold();return true}
+ S.party.forEach(sl=>{delete sl.wait0;delete sl.initialGap;delete sl.bond;if(!sl.empty)sl.charName=migrateTagName(sl.charName);if(!sl.empty&&!sl.manualTimings)applyDefaultTimings(sl);normalizeTimes(sl);
+   if(!sl.empty&&!sl.orderManual){const ch=DB.find(c=>c.name===sl.charName);
+    if(ch&&ch.initial){sl.initial=JSON.parse(JSON.stringify(ch.initial));sl.loop=ch.loop?JSON.parse(JSON.stringify(ch.loop)):null;sl.partnerInitial=ch.partnerInitial?JSON.parse(JSON.stringify(ch.partnerInitial)):null;sl.partnerLoop=ch.partnerLoop?JSON.parse(JSON.stringify(ch.partnerLoop)):null;sl.tagBase=ch.tagBase||"";sl.tagSide=ch.tagSide??null;sl.tagSideName=ch.tagSideName||"";sl.tagPartnerName=ch.tagPartnerName||"";sl.tagPartnerSkillNames=ch.tagPartnerSkillNames||null;sl.tagPartnerDesc=ch.tagPartnerDesc||null;sl.orderSource=ch.orderSource;sl.altemaUrl=ch.altemaUrl||""}}
+   extractEffects(sl);applyCharTimings(sl)});sanitizePartyRefs();window.__loadedAutosave=true;applyFold();return true}
 function loadSaves(){try{return JSON.parse(localStorage.getItem(LS_SAVES)||"{}")}catch(e){return{}}}
 const LS_FAV="kagemasuTL.favs.v1";
 function loadFavs(){try{return JSON.parse(localStorage.getItem(LS_FAV)||"{}")}catch(e){return{}}}
@@ -2563,7 +2662,39 @@ async function runTests(){
    const epsA=dbAll.find(c=>c.name==="イプシロン＆ベータ[阿吽の好敵手]");
    ok("Altema代表 【】付き技名を特技へ対応＋相方順序保持",epsA.initial.map(a=>a.type).join(",")==="s1,normal,s2"&&!!epsA.partnerInitial,
       charOrderText(epsA,epsA.initial));
-   const unA=dbAll.find(c=>c.name==="シャドウ[月夜を統べる陰]");
+    const tagDb=expandTagChars(dbAll);
+    ok("タッグ6体が開始側ごとに分離登録（212→218件・両側の行あり）",
+       tagDb.length===218&&["イプシロン＆ベータ[阿吽の好敵手]（イプシロン）","イプシロン＆ベータ[阿吽の好敵手]（ベータ）","シャドウ＆アウロラ[君臨する紫光]（アウロラ）","ゼータ＆デルタ[暴天双牙]（デルタ）","シャドウ＆アルファ[陰の双始者]（アルファ）","イータ＆イプシロン[緻密論理の二重奏]（イプシロン）","ヒョロ＆ジャガ[俺たちも主役になりたくて]（ジャガ）"].every(n=>tagDb.some(c=>c.name===n)),
+       tagDb.length+"件");
+    const epsSide=tagDb.find(c=>c.name==="イプシロン＆ベータ[阿吽の好敵手]（イプシロン）");
+    const betaSide=tagDb.find(c=>c.name==="イプシロン＆ベータ[阿吽の好敵手]（ベータ）");
+    ok("タッグ相方側の行動順・特技名が相方側データ（ベータ開始=トリプルショット→通常→シャワーボム）",
+       betaSide.initial.map(a=>a.type).join(",")==="s1,normal,s2"&&betaSide.skill1.title.includes("トリプルショット")&&
+       epsSide.partnerLoop.map(a=>a.type).join(",")==="s1,normal,normal,s2",
+       charOrderText(betaSide,betaSide.initial)+" / "+betaSide.skill1.title);
+    const etaEpsPartner=tagDb.find(c=>c.name==="イータ＆イプシロン[緻密論理の二重奏]（イプシロン）");
+    ok("行動順未確認タッグの相方側は未確認のまま（推測しない）",
+       !etaEpsPartner.initial&&etaEpsPartner.orderSource==="unknown",etaEpsPartner.name);
+    ok("旧タッグ名の保存は開始側（イプシロン側）として読み替え",
+       migrateTagName("イプシロン＆ベータ[阿吽の好敵手]")==="イプシロン＆ベータ[阿吽の好敵手]（イプシロン）"&&
+       migrateTagName("イプシロン＆ベータ")==="イプシロン＆ベータ[阿吽の好敵手]（イプシロン）");
+    (()=>{const keepS=S;try{
+      const tagSlot=slotFromChar(epsSide,"テスト");
+      CHAR_TIMINGS[betaSide.name]={manualTimings:true,baseTimes:{s1:9,s2:9,normal:9,back:9,custom:9},
+        waits:{s1:{pre:0,post:0},s2:{pre:0,post:0},normal:{pre:0,post:0},back:{pre:0,post:0},custom:{pre:0,post:0}},
+        speedBuffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{},startOffset:0};
+      S=defaultState();S.party=[tagSlot];S.duration=60;S.blockOverrides={};
+      S.ultimates=[{id:"tu1",slotUid:tagSlot.uid,time:6,name:"奥義"},{id:"tu2",slotUid:tagSlot.uid,time:30,name:"奥義"}];
+      S.scs=[];S.speedBuffs=[];
+      const bl=simulateSlot(tagSlot).blocks;
+      const after1=bl.filter(b=>b.actionStart>=6&&b.actionStart<30);
+      const after2=bl.filter(b=>b.actionStart>=30);
+      ok("奥義で相方側に入れ替わり相方ループ・相方モーションで計算、再度奥義で戻る",
+         bl[0].tagSide===0&&after1.length>0&&after1.every(b=>b.tagSide===1)&&after1[0].name.includes("トリプルショット")&&after1[0].base===9&&
+         after2.length>0&&after2.every(b=>b.tagSide===0),
+         bl.map(b=>b.name+"@"+fmt(b.actionStart)+"(側"+b.tagSide+")").slice(0,8).join(" "));
+     }finally{delete CHAR_TIMINGS[betaSide.name];S=keepS}})();
+    const unA=dbAll.find(c=>c.name==="シャドウ[月夜を統べる陰]");
    ok("Altema未取得57件の代表は未確認のまま",!unA.initial&&unA.orderSource==="unknown",unA.name);
    const altemaInDb=dbAll.filter(c=>c.orderSource==="altema").length;
    ok("DB内でAltema取得元が155件",altemaInDb===155,altemaInDb+"件");
