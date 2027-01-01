@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>カゲマス タイムライン VER4</title>
+<title>カゲマス タイムライン VER5</title>
 <style>
 :root{--bg:#0a0a14;--bg2:#10101d;--panel:#141424;--panel2:#1c1c30;--line:#2b2b44;--txt:#f2f1fa;--mut:#9a97b8;--acc:#7c5cff;--acc2:#a78bfa;--orange:#f59e0b;--yellow:#facc15;--red:#f43f5e;--green:#22e584;--cyan:#2dd4ee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -579,6 +579,31 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "ゼータ＆デルタ[暴天双牙]（ゼータ）":Object.freeze({startOffset:0.77,actions:Object.freeze({s1:Object.freeze({motion:4.00,pre:0.01,post:0.91}),s2:Object.freeze({motion:3.25,pre:0.14,post:1.81}),normal:Object.freeze({motion:2.56,pre:0,post:2.47}),back:Object.freeze({motion:2.56,pre:0,post:2.47}),custom:Object.freeze({motion:2.56,pre:0,post:2.47})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.7,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:1.47,s2:0.7,normal:2.17}),weakOffsets:Object.freeze({})}),
  "ゼータ＆デルタ[暴天双牙]（デルタ）":Object.freeze({startOffset:1.17,actions:Object.freeze({s1:Object.freeze({motion:4.13,pre:0.04,post:0.72}),s2:Object.freeze({motion:2.97,pre:0.17,post:2.06}),normal:Object.freeze({motion:3.88,pre:0.11,post:1.07}),back:Object.freeze({motion:3.88,pre:0.11,post:1.07}),custom:Object.freeze({motion:3.88,pre:0.11,post:1.07})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.4,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s2:0.4}),weakOffsets:Object.freeze({})})
 });
+/* デルタ開始・ベータ[清純エンジェルスマイル]の育成初期値（VER5）。
+   完凸・魔道具Lv5・特技Lv10・奥義Lv10。特殊能力Lvは変更しない。
+   VER5より前の保存値がある場合は一度だけこの初期値へ更新し、以後はユーザーの変更を保持する。 */
+const CHAR_DEFAULT_GROWTH=Object.freeze({
+ "ゼータ＆デルタ[暴天双牙]（デルタ）":Object.freeze({arousal:5,itemLevels:Object.freeze([5,5]),skillLv:Object.freeze({skill:10,trait:1,ult:10})}),
+ "ベータ[清純エンジェルスマイル]":Object.freeze({arousal:5,itemLevels:Object.freeze([5,5]),skillLv:Object.freeze({skill:10,trait:1,ult:10})})
+});
+function defaultGrowthFor(name){return name?CHAR_DEFAULT_GROWTH[name]||CHAR_DEFAULT_GROWTH[migrateTagName(name)]||null:null}
+function applyGrowthDefaultsToTimings(){
+ let changed=false;
+ for(const [name,dg] of Object.entries(CHAR_DEFAULT_GROWTH)){
+  const t=CHAR_TIMINGS[name];
+  if(t&&t.growthDefaultVer===5)continue;
+  const trait=t&&t.skillLv?clamp(parseInt(t.skillLv.trait)||1,1,10):1;
+  CHAR_TIMINGS[name]={...(t||{}),arousal:dg.arousal,
+   skillLv:{skill:dg.skillLv.skill,trait,ult:dg.skillLv.ult},
+   itemLevels:dg.itemLevels.slice(),growthDefaultVer:5};
+  changed=true;
+ }
+ if(changed&&CHAR_TIMINGS_LOADED){
+  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
+  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
+ }
+ return changed;
+}
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||CHAR_DEFAULT_TIMINGS[migrateTagName(slot.charName)]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
  const d=defaultTimingsFor(slot);
@@ -606,6 +631,11 @@ function slotFromChar(ch,displayName){
   tagBase:ch.tagBase||"",tagSide:ch.tagSide??null,tagSideName:ch.tagSideName||"",tagPartnerName:ch.tagPartnerName||"",tagPartnerSkillNames:ch.tagPartnerSkillNames||null,tagPartnerDesc:ch.tagPartnerDesc||null};
  if(isMajinka(s)&&ch.item2&&ch.item2.title)
    s.equip[1]={title:ch.item2.title,text:ch.item2.normal||"",owner:ch.name,kind:"SS+",level:1,custom:false};
+ const dg=defaultGrowthFor(s.charName);
+ if(dg){s.arousal=dg.arousal;s.skillLv={...dg.skillLv};s.itemLv={i1:dg.itemLevels[0],i2:dg.itemLevels[1]};
+  if(s.equip[0])s.equip[0].level=dg.itemLevels[0];
+  if(s.equip[1])s.equip[1].level=dg.itemLevels[1];
+  setArousal(s,dg.arousal)}
  applyDefaultTimings(s);extractEffects(s);applyCharTimings(s);return s;
 }
 /* 空き枠（編成1〜5人対応）: 枠自体は5枠保持し、empty:true の枠は
@@ -681,13 +711,17 @@ function normalizeTimes(slot){
                   post:clamp(isNaN(parseFloat(w.post))?(slot.waitBase||2)/2:parseFloat(w.post),0,5)}});
  return slot;
 }
-const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};
-function loadCharTimings(){try{CHAR_TIMINGS=JSON.parse(localStorage.getItem(LS_TIMINGS)||"{}")}catch(e){CHAR_TIMINGS={}}}
+const LS_TIMINGS="kagemasuTL.charTimings.v1";let CHAR_TIMINGS={};let CHAR_TIMINGS_LOADED=false;
+function loadCharTimings(){try{CHAR_TIMINGS=JSON.parse(localStorage.getItem(LS_TIMINGS)||"{}")}catch(e){CHAR_TIMINGS={}}
+ CHAR_TIMINGS_LOADED=true;
+ applyGrowthDefaultsToTimings();
+ if(typeof applyGrowthDefaultsToReverse==="function")applyGrowthDefaultsToReverse();}
 function saveCharTimings(slot){if(!slot||slot.empty||!slot.charName)return;normalizeTimes(slot);
- CHAR_TIMINGS[slot.charName]={manualTimings:!!slot.manualTimings,startOffset:slot.startOffset||0,baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(slot.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1],buffIconTimes:(CHAR_TIMINGS[slot.charName]&&CHAR_TIMINGS[slot.charName].buffIconTimes)||undefined};
+ CHAR_TIMINGS[slot.charName]={manualTimings:!!slot.manualTimings,startOffset:slot.startOffset||0,baseTimes:JSON.parse(JSON.stringify(slot.baseTimes)),waits:JSON.parse(JSON.stringify(slot.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(slot.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(slot.weakOffsets||{})),arousal:slot.arousal||0,skillLv:JSON.parse(JSON.stringify(slot.skillLv||{skill:1,trait:1,ult:1})),itemLevels:[slot.equip?.[0]?.level||slot.itemLv?.i1||1,slot.equip?.[1]?.level||slot.itemLv?.i2||1],growthDefaultVer:(CHAR_TIMINGS[slot.charName]&&CHAR_TIMINGS[slot.charName].growthDefaultVer)||undefined,buffIconTimes:(CHAR_TIMINGS[slot.charName]&&CHAR_TIMINGS[slot.charName].buffIconTimes)||undefined};
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");}
 function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot;
+ applyGrowthDefaultsToTimings();
  const t=CHAR_TIMINGS[slot.charName]||CHAR_TIMINGS[migrateTagName(slot.charName)];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.speedBuffOffsets=JSON.parse(JSON.stringify(t.speedBuffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
   if(t.startOffset!=null)slot.startOffset=parseFloat(t.startOffset)||0;
   if(t.skillLv)slot.skillLv=JSON.parse(JSON.stringify(t.skillLv));
@@ -2510,9 +2544,10 @@ function dbMotionValues(name){
  return{bt,wt,edited,offDefault:stub.startOffset||0};
 }
 function dbSetDefault(name,kind,val,idx){
+ applyGrowthDefaultsToTimings();
  let t=CHAR_TIMINGS[name];
- if(!t){const stub={charName:name};applyDefaultTimings(stub);
-  t=CHAR_TIMINGS[name]={manualTimings:false,startOffset:stub.startOffset||0,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
+ if(!t){const stub={charName:name};applyDefaultTimings(stub);const dg=defaultGrowthFor(name);
+  t=CHAR_TIMINGS[name]={manualTimings:false,startOffset:stub.startOffset||0,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:dg?dg.arousal:0,skillLv:dg?{...dg.skillLv}:{skill:1,trait:1,ult:1},itemLevels:dg?dg.itemLevels.slice():[1,1],growthDefaultVer:dg?5:undefined}}
  if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(parseInt(val)||0,0,5);t.itemLevels=arr}
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
@@ -2586,7 +2621,7 @@ function renderSave(){
  $("#exportTimings").onclick=()=>{const blob=new Blob([JSON.stringify(CHAR_TIMINGS,null,2)],{type:"application/json"});
    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="kagemasu-char-timings.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
  $("#importTimings").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());
-   if(!o||typeof o!=="object")throw new Error("形式が違います");CHAR_TIMINGS=Object.assign({},CHAR_TIMINGS,o);
+   if(!o||typeof o!=="object")throw new Error("形式が違います");CHAR_TIMINGS=Object.assign({},CHAR_TIMINGS,o);applyGrowthDefaultsToTimings();
    try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(err){}idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
    S.party.forEach(applyCharTimings);recompute();toast("キャラ別時間設定を読み込みました")}catch(err){toast("読込失敗: "+err.message)}};
    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(S.name||"kagemasu-timeline")+".json";a.click()};
@@ -3492,6 +3527,18 @@ function rev2Char(){return DB.find(c=>c.name===REV2.charName)||null}
    編成画面で手動設定した行動順では上書きしない。
    本人の魔道具だけは計測ごとに条件が違う場合があるため「本人の魔道具レベル（この計測）」
    欄を計測条件として残し、未設定のときはキャラDBの魔道具Lvを使う。 */
+function applyGrowthDefaultsToReverse(){
+ if(!REV2||REV2.growthDefaultVer===5)return;
+ let changed=false;
+ const dg=defaultGrowthFor(REV2.charName);
+ if(dg){REV2.skillLv=dg.skillLv.skill;REV2.ultLv=dg.skillLv.ult;changed=true}
+ for(const pp of REV2.party||[]){
+  const pdg=defaultGrowthFor(pp.name);
+  if(pdg){pp.skillLv=pdg.skillLv.skill;pp.ultLv=pdg.skillLv.ult;changed=true}
+ }
+ REV2.growthDefaultVer=5;
+ if(changed)rev2Save();
+}
 function revDbLv(name){
  const t=(typeof CHAR_TIMINGS!=="undefined"&&name)?(CHAR_TIMINGS[name]||CHAR_TIMINGS[migrateTagName(name)]):null;
  const ar=t&&t.arousal!=null?clamp(parseInt(t.arousal)||0,0,5):0;
@@ -3922,7 +3969,8 @@ function rev2Apply(){
  CHAR_TIMINGS[ch.name]={manualTimings:true,baseTimes,waits,speedBuffOffsets:cur.speedBuffOffsets||{},weakOffsets:cur.weakOffsets||{},
   arousal:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].arousal)||0,
   skillLv:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].skillLv)||{skill:1,trait:1,ult:1},
-  itemLevels:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].itemLevels)||[1,1]};
+  itemLevels:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].itemLevels)||[1,1],
+  growthDefaultVer:(CHAR_TIMINGS[ch.name]&&CHAR_TIMINGS[ch.name].growthDefaultVer)||undefined};
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  S.party.forEach(sl=>{if(!sl.empty&&sl.charName===ch.name){applyCharTimings(sl);saveCharTimings(sl)}});
@@ -3958,7 +4006,7 @@ function rev2RenderCharList(filter){
  if(!q){list.innerHTML="";return}
  const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
  list.innerHTML=hits.map(c=>`<button class="small" data-revchar="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
- $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;REV2.results=null;REV2.sel={};REV2.act={};REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};REV2.totalFirst="";REV2.itemLvM1=null;REV2.itemLvM2=null;REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
+ $$("#revCharList [data-revchar]").forEach(b=>b.onclick=()=>{REV2.charName=b.dataset.revchar;const dg=defaultGrowthFor(REV2.charName);if(dg){REV2.skillLv=dg.skillLv.skill;REV2.ultLv=dg.skillLv.ult}REV2.results=null;REV2.sel={};REV2.act={};REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};REV2.totalFirst="";REV2.itemLvM1=null;REV2.itemLvM2=null;REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()})}
 function rev2RenderPartyList(filter){
  const list=$("#revPartyList");if(!list)return;
  const q=(filter||"").trim();
@@ -3966,7 +4014,7 @@ function rev2RenderPartyList(filter){
  const hits=DB.filter(c=>c.name.includes(q)).slice(0,12);
  list.innerHTML=hits.map(c=>`<button class="small" data-revparty="${esc(c.name)}" style="margin:2px">${esc(c.name)}</button>`).join("");
  $$("#revPartyList [data-revparty]").forEach(b=>b.onclick=()=>{const nm=b.dataset.revparty;
-  if(nm!==REV2.charName&&!(REV2.party||[]).some(pp=>pp.name===nm)){const dbLv=revDbLv(nm);(REV2.party=REV2.party||[]).push({name:nm,arousal:dbLv.arousal,skillLv:1,ultLv:1,itemLv:dbLv.itemLv})}
+  if(nm!==REV2.charName&&!(REV2.party||[]).some(pp=>pp.name===nm)){const dbLv=revDbLv(nm);(REV2.party=REV2.party||[]).push({name:nm,arousal:dbLv.arousal,skillLv:defaultGrowthFor(nm)?.skillLv.skill||1,ultLv:defaultGrowthFor(nm)?.skillLv.ult||1,itemLv:dbLv.itemLv})}
   REV2.results=null;rev2Save();renderReverse()})}
 function renderReverse(){
  const el=$("#tab-reverse");if(!el)return;
