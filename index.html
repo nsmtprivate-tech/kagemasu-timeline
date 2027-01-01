@@ -3687,7 +3687,7 @@ function rev3BuildOcc(ch,meas){
  const cnt={};
  const occ=points.map(pt=>{
   const oi=cnt[pt.seqIdx]||0;cnt[pt.seqIdx]=oi+1;
-  const v=pt.pos===0?60:parseFloat((pts[pt.seqIdx]||[])[oi]);
+  const v=parseFloat((pts[pt.seqIdx]||[])[oi]);
   const vE=parseFloat((ptsE[pt.seqIdx]||[])[oi]);
   return{pos:pt.pos,seqIdx:pt.seqIdx,type:seq[pt.seqIdx].type,label:pt.label,oi,
    ve:isNaN(v)||isNaN(off)?null:off-v,veE:isNaN(vE)||isNaN(off)?null:off-vE,pe:null,peE:null}});
@@ -3938,7 +3938,7 @@ function rev2Collect(){
  {const iv=parseInt($("#revItemLv").value);REV2.itemLv=isNaN(iv)?1:iv}
  $$("[data-revitem]").forEach(nd=>{const v=parseInt(nd.value);REV2[nd.dataset.revitem==="m1"?"itemLvM1":"itemLvM2"]=isNaN(v)?null:v});
  REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};
- $$("[data-pt]").forEach(nd=>{const[k,si,oi]=nd.dataset.pt.split(":");const a=(REV2.pts[k][si]=REV2.pts[k][si]||[]);a[+oi]=(si==="0"&&oi==="0")?"60":revParseTime(nd.value)});
+ $$("[data-pt]").forEach(nd=>{const[k,si,oi]=nd.dataset.pt.split(":");const a=(REV2.pts[k][si]=REV2.pts[k][si]||[]);a[+oi]=revParseTime(nd.value)});
  $$("[data-pte]").forEach(nd=>{const[k,si,oi]=nd.dataset.pte.split(":");const a=(REV2.ptsEnd[k][si]=REV2.ptsEnd[k][si]||[]);a[+oi]=revParseTime(nd.value)});
  $$("[data-preoff]").forEach(nd=>{const v=parseFloat(nd.value);REV2.preOff[nd.dataset.preoff]=isNaN(v)?0:v});
  $$("[data-partylv]").forEach(nd=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];if(pp)pp[f]=parseInt(nd.value)});
@@ -4036,7 +4036,7 @@ function renderReverse(){
   return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>
   <div class="small mut" style="margin-top:2px">${ty==="normal"?"開始の点（モーションが始まった瞬間の直前のフレーム）と、モーションが終わる点のタイマー値を入れてください。モーションは計測1の点から数えます。":ty==="s1"?"ネームプレートが出た瞬間のタイマー値と、モーションが終わる点のタイマー値を入れてください。モーションは計測1の点から数えます。":"ネームプレートが出た瞬間のタイマー値を入れてください。"}取った点は全部入れてください。入力はタイマー値だけです（フレームは自動で計算して表示します）。</div>
   ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
-   ${occs.map(({pt,oi})=>`<div style="margin-top:4px"><label>${esc(pt.label)} のタイマー値</label><input type="text" inputmode="decimal" data-pt="${k}:${pt.seqIdx}:${oi}" value="${pt.pos===0?"60":esc(val(k,pt.seqIdx,oi,false))}"${pt.pos===0?" readonly":""} placeholder="58.36 または 00:00:58.4" style="width:100%">${pt.pos===0?'<div class="small mut">役割：バフ発動時刻の基準点です。魔道具効果の基準時刻も含みます。60固定で編集できません。</div>':""}${peText(k,pt.pos)}${(ty==="normal"||ty==="s1")?`<label>${esc(pt.label)} モーションが終わる点のタイマー値</label><input type="text" inputmode="decimal" data-pte="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,true))}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}
+   ${occs.map(({pt,oi})=>`<div style="margin-top:4px"><label>${esc(pt.label)} のタイマー値</label><input type="text" inputmode="decimal" data-pt="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,false))}" placeholder="58.36 または 00:00:58.4" style="width:100%">${peText(k,pt.pos)}${(ty==="normal"||ty==="s1")?`<label>${esc(pt.label)} モーションが終わる点のタイマー値</label><input type="text" inputmode="decimal" data-pte="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,true))}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}
   </div>`).join("")}
  </div>`}).join("")}
  <div class="row" style="margin-top:10px">
