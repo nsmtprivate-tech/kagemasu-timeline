@@ -266,7 +266,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100, r3=v=>Math.round(v*1000)/1000;
 const fmt=v=>(v==null||isNaN(v))?"—":(Math.round(v*100)/100).toFixed(2);
-const cd=elapsed=>((typeof S!=="undefined"&&S&&S.duration)?S.duration:60)-elapsed; /* カウントダウン = 表示期間 − 経過 */
+const cd=elapsed=>{const d=(typeof S!=="undefined"&&S&&S.duration)?S.duration:60;return clamp(d-elapsed,0,d)}; /* カウントダウン = 表示期間 − 経過（表示は0〜表示期間にクランプ。内部時刻は変更しない） */
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let _uid=1; const uid=p=>(p||"id")+"_"+(_uid++)+"_"+Math.random().toString(36).slice(2,7);
 function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",3200)}
@@ -1261,10 +1261,11 @@ function simulateAll(){
    map=next;hits=nextHits;
    if(i===15){AUTO_TRIGGER_TIMES=map;MAJIN_HIT_TIMES=hits;sim={};activeParty().forEach(s=>sim[s.uid]=simulateSlot(s))}
  }
- /* 開始オフセットは計算に入っている（初回モーション開始=経過−オフセット）。
-    表示時刻はブロック位置と一致させる（dstart=start、dend=end）。 */
+ /* 開始オフセットは内部計算に入っている（初回モーション開始=経過−オフセット）。
+    表示時刻は残り表示期間〜0に収める。初回はオフセット分を差し引いて残り表示期間ちょうど（60秒表示なら60.00）で表示し、
+    以降は内部時刻そのまま（動画タイマー値と一致）。内部のstart/endと区間計算は変更しない。 */
  activeParty().forEach(s=>{const r=sim[s.uid];if(!r||!r.blocks)return;
-   r.blocks.forEach(b=>{b.dstart=b.start;b.dend=b.end})});
+   r.blocks.forEach(b=>{b.dstart=clamp(b.start,0,S.duration);b.dend=clamp(b.end,0,S.duration)})});
  return sim;
 }
 /* ============ 弱点イベント生成＋重複判定 ============ */
@@ -1306,7 +1307,7 @@ function judgeWeak(evs){
 let SIM={},WEAK=[];
 function syncTimingInputs(){try{$$("[data-btnum]").forEach(inp=>{const[i,k]=inp.dataset.btnum.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.baseTimes[k]=clamp(isNaN(parseFloat(inp.value))?3:parseFloat(inp.value),0,10)}});$$("[data-wait]").forEach(inp=>{const[i,k,ph]=inp.dataset.wait.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.waits[k][ph]=clamp(parseFloat(inp.value)||0,0,5)}});$$("[data-speedbuffoffset]").forEach(inp=>{const[i,k]=inp.dataset.speedbuffoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);sl.speedBuffOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}});$$("[data-weakoffset]").forEach(inp=>{const[i,k]=inp.dataset.weakoffset.split(":");const sl=S.party[+i];if(sl&&!sl.empty){normalizeTimes(sl);if(inp.value==="")delete sl.weakOffsets[k];else sl.weakOffsets[k]=clamp(parseFloat(inp.value)||0,0,10)}})}catch(e){}}
 function recompute(){SIM=simulateAll();WEAK=collectWeakEvents(SIM);renderTL();renderSummary();autosave()}
-function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(elapsed)}
+function timeLabel(elapsed){return S.timeMode==="cd"?fmt(cd(elapsed)):fmt(clamp(elapsed,0,S.duration||60))}
 /* ブロック内の簡潔な行動速度表示。効果名は発生源の接頭辞（特技1/魔道具2（SS+）等）を除き、
    複数効果のときは略称（死のヴェール→ヴェール、コン・フォーコ→コン）＋数値で並べる。
    正式名と内訳はブロック選択時の詳細（発生元表示）で確認できる。 */
@@ -2845,10 +2846,10 @@ async function runTests(){
       "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.speedBuffOffsets.s2);
    const etaOffSlot=slotFromChar(etaO,"イータ");
    etaOffSlot.arousal=1;etaOffSlot.skillLv={skill:10,trait:1,ult:1};extractEffects(etaOffSlot);
-   ok("イータ[静謐なる乙女] 開始オフセット0.8秒を計算に反映（初回モーション開始=経過-0.8秒・表示60.80、特技1の1回目が55.75）",
+   ok("イータ[静謐なる乙女] 開始オフセット0.8秒を計算に反映（初回表示60.00、特技1の1回目が55.75）",
       etaOffSlot.startOffset===0.8&&(()=>{const keep=S.party;S.party=[etaOffSlot];const sm=simulateAll();S.party=keep;
         const bs=(sm[etaOffSlot.uid]||{blocks:[]}).blocks;const b1=bs.find(x=>x.type==="s1");
-        return bs.length>0&&Math.abs(bs[0].start+0.8)<1e-9&&bs[0].dstart===bs[0].start&&!!b1&&Math.abs((60-b1.dstart)-55.75)<0.011})(),
+        return bs.length>0&&Math.abs(bs[0].start+0.8)<1e-9&&bs[0].dstart===0&&Math.abs(cd(bs[0].dstart)-60)<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.75)<0.011})(),
       "offset "+etaOffSlot.startOffset);
    ok("ブロックの長さ変更はデフォルトでロック（チェックを入れたときだけ許可）",
       (()=>{renderScBar();return !!$("#lenUnlock")})()&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
