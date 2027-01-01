@@ -556,7 +556,7 @@ function refreshPartyFromDb(){
    sl.loop=ch.loop?JSON.parse(JSON.stringify(ch.loop)):null;sl.orderSource=ch.orderSource;sl.altemaUrl=ch.altemaUrl||""}
   (sl.equip||[]).forEach(e=>{if(e&&e.owner===sl.charName&&!e.custom){
    const src=e.kind==="SS+"?ch.item2:ch.item1;if(src&&src.title){e.title=src.title;e.text=src.normal||""}}});
-  extractEffects(sl)}}
+  extractEffects(sl);applyCharTimings(sl)}}
 let DB=finalizeDb(EMBEDDED_DB.slice()); let dbInfo={source:"embedded",count:DB.length,msg:"埋め込みフォールバック"};
 /* 行動時間の初期値。HTML内に固定保持し、手動変更・保存データでは上書きされない。
    「初期値に戻す」でいつでもこの値へ戻せる。保存済み手動設定がある場合は通常そちらを優先する。
@@ -687,12 +687,18 @@ function saveCharTimings(slot){if(!slot||slot.empty||!slot.charName)return;norma
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");}
 function applyCharTimings(slot){if(!slot||slot.empty||!slot.charName)return slot;
- const t=CHAR_TIMINGS[slot.charName];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.speedBuffOffsets=JSON.parse(JSON.stringify(t.speedBuffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
-  if(t.arousal!=null)slot.arousal=clamp(parseInt(t.arousal)||0,0,5);
+ const t=CHAR_TIMINGS[slot.charName]||CHAR_TIMINGS[migrateTagName(slot.charName)];if(t){slot.manualTimings=!!t.manualTimings;if(t.manualTimings){slot.baseTimes=JSON.parse(JSON.stringify(t.baseTimes||slot.baseTimes));slot.waits=JSON.parse(JSON.stringify(t.waits||{}));slot.speedBuffOffsets=JSON.parse(JSON.stringify(t.speedBuffOffsets||{}));if(t.weakOffsets)slot.weakOffsets=JSON.parse(JSON.stringify(t.weakOffsets))}else applyDefaultTimings(slot);
   if(t.startOffset!=null)slot.startOffset=parseFloat(t.startOffset)||0;
   if(t.skillLv)slot.skillLv=JSON.parse(JSON.stringify(t.skillLv));
-  normalizeLevels(slot);normalizeEquip(slot);
-  if(t.itemLevels)t.itemLevels.forEach((lv,idx)=>{if(slot.equip&&slot.equip[idx])slot.equip[idx].level=clamp(parseInt(lv)||1,1,5)});
+  normalizeLevels(slot);
+  if(!slot.itemLv)slot.itemLv={i1:1,i2:1};
+  if(t.itemLevels)t.itemLevels.forEach((lv,idx)=>{const v=parseInt(lv);if(!isNaN(v))slot.itemLv[idx===0?"i1":"i2"]=clamp(v,0,5)});
+  if(t.arousal!=null)setArousal(slot,t.arousal);else normalizeEquip(slot);
+  if(t.itemLevels)t.itemLevels.forEach((lv,idx)=>{const v=parseInt(lv);if(isNaN(v)||idx>=itemSlotCount(slot))return;
+   if(v<=0){slot.equip[idx]=null;return}
+   const own=ownEquip(slot,idx+1,v);
+   if(!slot.equip[idx]&&own)slot.equip[idx]=own;
+   else if(slot.equip[idx]&&own&&slot.equip[idx].owner===slot.charName&&slot.equip[idx].title===own.title)slot.equip[idx].level=v});
   normalizeEquip(slot);
   if(typeof extractEffects==="function")extractEffects(slot)}normalizeTimes(slot);return slot}
 function timingSetFor(name){ /* 開始側ごとの保存値（無ければ初期値）。奥義入替後の相方側計算用 */
@@ -2457,8 +2463,8 @@ function renderDb(){
   const items=[];
   if(c.item1&&c.item1.title)items.push({title:c.item1.title,kind:"専用",idx:0});
   if(c.item2&&c.item2.title)items.push({title:c.item2.title,kind:"SS+",idx:1});
-  const ilAt=idx=>t&&t.itemLevels&&t.itemLevels[idx]!=null?clamp(parseInt(t.itemLevels[idx])||1,1,5):1;
-  const ilCell=items.length?items.map(it=>`<div>${esc(it.title)}（${it.kind}） <select data-dbil="${esc(name)}" data-idx="${it.idx}">${[1,2,3,4,5].map(v=>`<option value="${v}"${v===ilAt(it.idx)?" selected":""}>Lv${v}</option>`).join("")}</select></div>`).join(""):"―";
+  const ilAt=idx=>{const v=t&&t.itemLevels&&t.itemLevels[idx]!=null?parseInt(t.itemLevels[idx]):1;return isNaN(v)?1:clamp(v,0,5)};
+  const ilCell=items.length?items.map(it=>`<div>${esc(it.title)}（${it.kind}） <select data-dbil="${esc(name)}" data-idx="${it.idx}">${[0,1,2,3,4,5].map(v=>`<option value="${v}"${v===ilAt(it.idx)?" selected":""}>${v===0?"なし":"Lv"+v}</option>`).join("")}</select></div>`).join(""):"―";
   return `<tr><td>${esc(c.display||c.name)}</td><td><select data-dbar="${esc(name)}">${arOpts}</select></td><td>${ilCell}</td><td>${fmtT(bt,wt,"s1")}</td><td>${fmtT(bt,wt,"s2")}</td><td>${fmtT(bt,wt,"normal")}</td><td><input type="number" step="0.01" min="0" max="10" style="width:70px" data-dboff="${esc(name)}" value="${off}"></td>${["s1","s2","normal"].map(k=>{const bv=dbBuffIconVal(name,k);return `<td><input type="number" step="0.01" min="0" max="10" style="width:70px" data-dbbi="${esc(name)}" data-k="${k}" value="${bv==null?"":bv}" placeholder="―"></td>`}).join("")}<td>覚醒・魔道具：${t?"登録済み":"デフォルト"}<br>モーション：${mEdited?"編集済み":"デフォルト"}</td></tr>`};
  const attrs=[...new Set(DB.map(c=>c.attribute).filter(Boolean))];
  const roles=[...new Set(DB.map(c=>c.role).filter(Boolean))];
@@ -2470,7 +2476,7 @@ function renderDb(){
   <label style="margin:0">属性 <select id="dbAttr"><option value="">すべて</option>${attrs.map(a=>`<option value="${esc(a)}"${DBF.attr===a?" selected":""}>${esc(a)}</option>`).join("")}</select></label>
   <label style="margin:0">ロール <select id="dbRole"><option value="">すべて</option>${roles.map(r=>`<option value="${esc(r)}"${DBF.role===r?" selected":""}>${esc(r)}</option>`).join("")}</select></label>
  </div>
- <div class="mut small" style="margin-top:6px">覚醒Lv・魔道具Lv・開始オフセットは、キャラを編成に入れたときの初期値として登録されます。開始オフセットは、そのキャラの最初の行動がタイマー開始より何秒前に出るかで、タイムライン計算に常に反映されます。モーションは「前待機 / モーション / 後待機（秒）」です。バフ・デバフ（秒）は、その行動のモーションが始まってからバフやデバフのアイコンが追加されるまでの秒数（行動速度0％換算）で、長方形の長さには使いません。通常攻撃の列は、モーションが始まってから最後の攻撃が入るまでの秒数です。タイムラインでは、その位置に灰色の線が引かれ、ドラッグで調整できます。</div>
+ <div class="mut small" style="margin-top:6px">覚醒Lv・魔道具Lv（なし可）・開始オフセット・バフ／デバフ時刻は、編成中キャラのタイムラインにも反映され、キャラを編成に入れたときの初期値としても登録されます。開始オフセットは、そのキャラの最初の行動がタイマー開始より何秒前に出るかで、タイムライン計算に常に反映されます。モーションは「前待機 / モーション / 後待機（秒）」です。バフ・デバフ（秒）は、その行動のモーションが始まってからバフやデバフのアイコンが追加されるまでの秒数（行動速度0％換算）で、長方形の長さには使いません。通常攻撃の列は、モーションが始まってから最後の攻撃が入るまでの秒数です。タイムラインでは、その位置に灰色の線が引かれ、ドラッグで調整できます。</div>
  <div class="tblwrap" style="margin-top:8px"><table><thead><tr><th>キャラ名</th><th>覚醒Lv</th><th>魔道具Lv</th><th>特技1</th><th>特技2</th><th>通常攻撃</th><th>開始オフセット（秒）</th><th>特技1バフ・デバフ（秒）</th><th>特技2バフ・デバフ（秒）</th><th>通常攻撃 最終ヒット（秒）</th><th>状態</th></tr></thead>
  <tbody id="dbBody"></tbody></table></div></div>`;
  const draw=()=>{const q=$("#dbSearch").value.trim();DBF.q=q;
@@ -2505,12 +2511,12 @@ function dbSetDefault(name,kind,val,idx){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);
   t=CHAR_TIMINGS[name]={manualTimings:false,startOffset:stub.startOffset||0,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:0,skillLv:{skill:1,trait:1,ult:1},itemLevels:[1,1]}}
- if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(val||1,1,5);t.itemLevels=arr}
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(parseInt(val)||0,0,5);t.itemLevels=arr}
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
- if(kind!=="bi"){S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
+ S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
  recompute();
- renderParty()}
+ renderParty();
  const dbSel=$$("#dbBody [data-dbar],#dbBody [data-dbil]");
  for(const s2 of dbSel){if((s2.dataset.dbar||s2.dataset.dbil)===name){const tr=s2.closest("tr");if(tr&&tr.lastElementChild)tr.lastElementChild.innerHTML=`覚醒・魔道具：登録済み<br>モーション：${dbMotionValues(name).edited?"編集済み":"デフォルト"}`;break}}
 }
