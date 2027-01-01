@@ -4036,7 +4036,7 @@ function renderReverse(){
   return `<div class="card"><b>${esc(rev2TypeLabel(ty))}の設定</b>
   <div class="small mut" style="margin-top:2px">${ty==="normal"?"開始の点（モーションが始まった瞬間の直前のフレーム）と、モーションが終わる点のタイマー値を入れてください。モーションは計測1の点から数えます。":ty==="s1"?"ネームプレートが出た瞬間のタイマー値と、モーションが終わる点のタイマー値を入れてください。モーションは計測1の点から数えます。":"ネームプレートが出た瞬間のタイマー値を入れてください。"}取った点は全部入れてください。入力はタイマー値だけです（フレームは自動で計算して表示します）。</div>
   ${[["m1",cardTitle1],["m2",cardTitle2]].map(([k,lb])=>`<div style="margin-top:8px"><b class="small">${lb}</b>
-   ${occs.map(({pt,oi})=>`<div style="margin-top:4px"><label>${esc(pt.label)} のタイマー値</label><input type="text" inputmode="decimal" data-pt="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,false))}" placeholder="58.36 または 00:00:58.4" style="width:100%">${peText(k,pt.pos)}${(ty==="normal"||ty==="s1")?`<label>${esc(pt.label)} モーションが終わる点のタイマー値</label><input type="text" inputmode="decimal" data-pte="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,true))}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}
+   ${occs.map(({pt,oi})=>`<div style="margin-top:4px"><label>${pt.pos===0&&(ty==="s1"||ty==="s2")?"初回特技プレートが出た時刻":esc(pt.label)+" のタイマー値"}</label><input type="text" inputmode="decimal" data-pt="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,false))}" placeholder="58.36 または 00:00:58.4" style="width:100%">${peText(k,pt.pos)}${(ty==="normal"||ty==="s1")?`<label>${esc(pt.label)} モーションが終わる点のタイマー値</label><input type="text" inputmode="decimal" data-pte="${k}:${pt.seqIdx}:${oi}" value="${esc(val(k,pt.seqIdx,oi,true))}" placeholder="58.36 または 00:00:58.4" style="width:100%">`:""}</div>`).join("")}
   </div>`).join("")}
  </div>`}).join("")}
  <div class="row" style="margin-top:10px">
