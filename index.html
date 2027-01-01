@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>カゲマス タイムライン VER8</title>
+<title>カゲマス タイムライン VER9</title>
 <style>
 :root{--bg:#0a0a14;--bg2:#10101d;--panel:#141424;--panel2:#1c1c30;--line:#2b2b44;--txt:#f2f1fa;--mut:#9a97b8;--acc:#7c5cff;--acc2:#a78bfa;--orange:#f59e0b;--yellow:#facc15;--red:#f43f5e;--green:#22e584;--cyan:#2dd4ee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -3523,9 +3523,10 @@ function rev2Char(){return DB.find(c=>c.name===REV2.charName)||null}
 /* 逆算タブの行動順・覚醒（凸）・魔道具・特技レベル・奥義レベルはキャラDBを参照する。
    行動順はDBのキャラ情報（initial/loop）、覚醒・魔道具・特技・奥義はキャラDB一覧で登録した値
    （CHAR_TIMINGSのarousal/itemLevels/skillLv。未登録は覚醒0・魔道具Lv1・特技Lv1・奥義Lv1）を使う。
-   逆算タブ側の古い保存値（REV2や掛け合わせキャラのレベル類、itemLvM1/itemLvM2の「なし」等）や
+   逆算タブ側の古い保存値（REV2や掛け合わせキャラのレベル類）や
    編成画面で手動設定した行動順では上書きしない。
-   計測1・計測2の「本人の魔道具レベル（この計測）」もキャラDBの魔道具Lvを自動で入力する。 */
+   計測1・計測2の「本人の魔道具レベル（この計測）」は、未設定時はキャラDBの魔道具Lvを自動で入力し、
+   計測ごとに変更できる（「なし」も可）。計測ごとの変更はキャラDBを書き換えない。 */
 function applyGrowthDefaultsToReverse(){
  if(!REV2||REV2.growthDefaultVer===5)return;
  let changed=false;
@@ -3619,13 +3620,14 @@ function rev2BuildSlotLv(ch,lv,itemOverride){
  const slot=slotFromChar(ch,ch.display||ch.name);
  /* 凸・魔道具・特技・奥義はキャラDBの値を自動で使う。逆算タブの古い保存値では上書きしない */
  const dbLv=revDbLv(ch.name);
+ const itemLv=itemOverride==null?dbLv.itemLv:clamp(parseInt(itemOverride)||0,0,5);
  setArousal(slot,dbLv.arousal);
  slot.skillLv={skill:dbLv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:dbLv.ultLv};
- if(dbLv.itemLv<=0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
+ if(itemLv<=0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
  else{
-  if(!(slot.equip||[]).some(e=>e)){const own=ownEquip(slot,1,dbLv.itemLv);if(own)slot.equip[0]=own}
-  if(slot.equip[0])slot.equip[0].level=dbLv.itemLv;
-  slot.itemLv={i1:dbLv.itemLv,i2:(slot.equip[1]&&slot.equip[1].level)||dbLv.itemLv}}
+  if(!(slot.equip||[]).some(e=>e)){const own=ownEquip(slot,1,itemLv);if(own)slot.equip[0]=own}
+  if(slot.equip[0])slot.equip[0].level=itemLv;
+  slot.itemLv={i1:itemLv,i2:(slot.equip[1]&&slot.equip[1].level)||itemLv}}
  extractEffects(slot);
  /* 逆算では開始側のスキルだけを使う。相方側バフ・弱点は除外する（入替後の計算はタイムライン側の抽出で扱う）。 */
  if(slot.tagSide!=null){slot.autoBuffs=(slot.autoBuffs||[]).filter(b=>b.tagSide==null||b.tagSide===slot.tagSide);
@@ -3706,8 +3708,8 @@ function rev2Profile(slots,target,withTriggers){
  events.sort((x,y)=>x.rel-y.rel);
  return{events,unreflected:unknown,detail,unknown}}
 function rev2Scenarios(ch){
- const target1=rev2BuildSlotLv(ch,REV2);
- const target2=rev2BuildSlotLv(ch,REV2);
+ const target1=rev2BuildSlotLv(ch,REV2,REV2.itemLvM1);
+ const target2=rev2BuildSlotLv(ch,REV2,REV2.itemLvM2);
  const slots2=[target2];
  (REV2.party||[]).forEach(pp=>{const pc=DB.find(c=>c.name===pp.name);if(pc&&pc.name!==ch.name)slots2.push(rev2BuildSlotLv(pc,pp))});
  return{m1:[target1],m2:slots2,target:target2,target1,target2}}
@@ -3992,7 +3994,8 @@ function rev2Collect(){
  REV2.pattern=($("#revPattern")&&$("#revPattern").value==="B")?"B":"A";
  {const cy=$("#revCycles");if(cy){const v=parseInt(cy.value);if(!isNaN(v))REV2.cycles=Math.max(1,Math.min(12,v))}}
  {const tf=$("#revTotalFirst");if(tf)REV2.totalFirst=tf.value}
- {const dbLv=revDbLv(REV2.charName);REV2.arousal=dbLv.arousal;REV2.itemLv=dbLv.itemLv;REV2.skillLv=dbLv.skillLv;REV2.ultLv=dbLv.ultLv;REV2.itemLvM1=dbLv.itemLv;REV2.itemLvM2=dbLv.itemLv}
+ {const dbLv=revDbLv(REV2.charName);REV2.arousal=dbLv.arousal;REV2.itemLv=dbLv.itemLv;REV2.skillLv=dbLv.skillLv;REV2.ultLv=dbLv.ultLv}
+ $$("[data-revitem]").forEach(nd=>{const v=parseInt(nd.value);if(!isNaN(v))REV2[nd.dataset.revitem==="m1"?"itemLvM1":"itemLvM2"]=clamp(v,0,5)});
  REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};
  $$("[data-pt]").forEach(nd=>{const[k,si,oi]=nd.dataset.pt.split(":");const a=(REV2.pts[k][si]=REV2.pts[k][si]||[]);a[+oi]=revParseTime(nd.value)});
  $$("[data-pte]").forEach(nd=>{const[k,si,oi]=nd.dataset.pte.split(":");const a=(REV2.ptsEnd[k][si]=REV2.ptsEnd[k][si]||[]);a[+oi]=revParseTime(nd.value)});
@@ -4065,7 +4068,7 @@ function renderReverse(){
   <div><label>魔道具レベル（キャラDB参照）</label><select id="revItemLv" style="width:100%">${opt(0,revDbLv(ch.name).itemLv,"なし（装備していない）")}${lvOpts(revDbLv(ch.name).itemLv,5)}</select></div>
  </div>
  <div class="small" style="margin-top:4px">行動サイクル（キャラDB参照）: ${esc(seq.map(s=>s.name).join(" → "))}</div>
- <div class="small mut" style="margin-top:2px">行動順・凸・魔道具・特技レベル・奥義レベルはキャラDBの値を自動で入力します。ここで変えるとキャラDBにも反映されます。計測1・計測2の「本人の魔道具レベル（この計測）」もキャラDBの魔道具レベルを自動で入力します。</div>
+ <div class="small mut" style="margin-top:2px">行動順・凸・魔道具・特技レベル・奥義レベルはキャラDBの値を自動で入力します。ここで変えるとキャラDBにも反映されます。計測1・計測2の「本人の魔道具レベル（この計測）」は、最初はキャラDBの魔道具レベルが入ります。計測ごとに変更できます。</div>
  <div style="margin-top:10px"><label>パターン</label><select id="revPattern" style="width:100%">
   <option value="A" ${REV2.pattern!=="B"?"selected":""}>パターンA（計測1は行動速度0%、計測2はX%）</option>
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
@@ -4083,8 +4086,8 @@ function renderReverse(){
   <div class="small mut" style="margin-top:2px">動画のタイマー初期値を入力する。</div>
   <label>開始前オフセット（秒）</label><input type="text" inputmode="decimal" data-preoff="${k}" value="${esc((REV2.preOff||{})[k]??0)}" style="width:100%">
   <div class="small mut" style="margin-top:2px">タイマーが動き出す前にモーションが始まった秒数です。計測1の単体動画で測ります。</div>
-  <div style="margin-top:6px"><label>本人の魔道具レベル（この計測・キャラDB参照）</label><select data-revitem="${k}" style="width:100%">${opt(0,revDbLv(ch.name).itemLv,"なし（装備していない）")}${lvOpts(revDbLv(ch.name).itemLv,5)}</select></div>
-  <div class="small mut" style="margin-top:2px">キャラDBの魔道具レベルを参照する。</div>
+  <div style="margin-top:6px"><label>本人の魔道具レベル（この計測）</label><select data-revitem="${k}" style="width:100%">${(()=>{const cur=(k==="m1"?REV2.itemLvM1:REV2.itemLvM2)==null?revDbLv(ch.name).itemLv:(k==="m1"?REV2.itemLvM1:REV2.itemLvM2);return opt(0,cur,"なし（装備していない）")+lvOpts(cur,5)})()}</select></div>
+  <div class="small mut" style="margin-top:2px">最初はキャラDBの魔道具レベルが入ります。計測ごとに変更できます。装備していない場合は「なし」にしてください。</div>
   ${k==="m2"?partyBlock:""}
  </div>`).join("")}
  ${rev2Types(seq).map(ty=>{
@@ -4118,7 +4121,7 @@ function renderReverse(){
  bind("#revArousal","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"ar",parseInt(e.target.value)||0);REV2.results=null;rev2Save();renderReverse()});
  bind("#revItemLv","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"il",parseInt(e.target.value)||0,0);REV2.results=null;rev2Save();renderReverse()});
  $$("[data-pt],[data-pte],[data-preoff]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
- $$("[data-revitem]").forEach(nd=>nd.onchange=()=>{rev2Collect();if(ch)dbSetDefault(ch.name,"il",parseInt(nd.value)||0,0);REV2.results=null;rev2Save();renderReverse()});
+ $$("[data-revitem]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
  ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
 
  const psIn=$("#revPartySearch");if(psIn)psIn.oninput=()=>rev2RenderPartyList(psIn.value);
