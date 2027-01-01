@@ -1262,8 +1262,8 @@ function simulateAll(){
    if(i===15){AUTO_TRIGGER_TIMES=map;MAJIN_HIT_TIMES=hits;sim={};activeParty().forEach(s=>sim[s.uid]=simulateSlot(s))}
  }
  /* 開始オフセットは内部計算に入っている（初回モーション開始=経過−オフセット）。
-    表示時刻は残り表示期間〜0に収める。初回はオフセット分を差し引いて残り表示期間ちょうど（60秒表示なら60.00）で表示し、
-    以降は内部時刻そのまま（動画タイマー値と一致）。内部のstart/endと区間計算は変更しない。 */
+    表示は初回だけ60.00（表示用経過0）にし、以降は内部時刻そのまま。
+    全表示からオフセットを引くと以降が動画タイマー値と一致しないため引かない。 */
  activeParty().forEach(s=>{const r=sim[s.uid];if(!r||!r.blocks)return;
    r.blocks.forEach(b=>{b.dstart=clamp(b.start,0,S.duration);b.dend=clamp(b.end,0,S.duration)})});
  return sim;
@@ -2846,10 +2846,10 @@ async function runTests(){
       "s2 "+etaSlot.baseTimes.s2+"/"+etaSlot.waits.s2.pre+"/"+etaSlot.waits.s2.post+" s1 "+etaSlot.baseTimes.s1+"/"+etaSlot.waits.s1.pre+"/"+etaSlot.waits.s1.post+" normal "+etaSlot.baseTimes.normal+"/"+etaSlot.waits.normal.pre+"/"+etaSlot.waits.normal.post+" buffOffset.s2 "+etaSlot.speedBuffOffsets.s2);
    const etaOffSlot=slotFromChar(etaO,"イータ");
    etaOffSlot.arousal=1;etaOffSlot.skillLv={skill:10,trait:1,ult:1};extractEffects(etaOffSlot);
-   ok("イータ[静謐なる乙女] 開始オフセット0.8秒を計算に反映（初回表示60.00、特技1の1回目が55.75）",
+   ok("イータ[静謐なる乙女] 開始オフセット0.8秒を計算に反映（初回だけ表示60.00、以降は内部時刻そのままで特技1の1回目が55.75）",
       etaOffSlot.startOffset===0.8&&(()=>{const keep=S.party;S.party=[etaOffSlot];const sm=simulateAll();S.party=keep;
         const bs=(sm[etaOffSlot.uid]||{blocks:[]}).blocks;const b1=bs.find(x=>x.type==="s1");
-        return bs.length>0&&Math.abs(bs[0].start+0.8)<1e-9&&bs[0].dstart===0&&Math.abs(cd(bs[0].dstart)-60)<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.75)<0.011})(),
+        return bs.length>0&&Math.abs(bs[0].start+0.8)<1e-9&&bs[0].dstart===0&&Math.abs(cd(bs[0].dstart)-60)<1e-9&&!!b1&&Math.abs((60-b1.dstart)-55.75)<0.011&&blockHTML(bs[0],etaOffSlot,"").includes(">60.00 -")})(),
       "offset "+etaOffSlot.startOffset);
    ok("ブロックの長さ変更はデフォルトでロック（チェックを入れたときだけ許可）",
       (()=>{renderScBar();return !!$("#lenUnlock")})()&&(()=>{const keepLock=S.lenLock;S.lenLock=true;recompute();const lockedOff=$("#lenUnlock").checked===false;
