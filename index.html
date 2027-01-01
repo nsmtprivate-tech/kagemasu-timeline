@@ -567,7 +567,6 @@ let DB=finalizeDb(EMBEDDED_DB.slice()); let dbInfo={source:"embedded",count:DB.l
    シャドウ[魔人化実力者]: 特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒。
    イータ[静謐なる乙女]: 特技1前待機0秒・モーション3.36秒・後待機1.8秒、特技2前待機0秒・モーション2.95秒・後待機2.1秒（行動速度バフオフセットはモーション開始後1.77秒）、通常攻撃前待機0.02秒・モーション2.08秒・後待機2.95秒。
    ゼータ＆デルタ[暴天双牙]（ゼータ開始）: 特技2ブーメランストーム前待機0.15秒・モーション3.24秒・後待機1.81秒、特技1スピニングスラッシュ前待機0.01秒・モーション4.01秒・後待機0.91秒、通常攻撃前待機0秒・モーション2.56秒・後待機2.47秒、開始オフセット0.1秒、特技2バフ秒0.7秒、通常最終ヒット2.17秒（特技1バフ秒は未確定）。デルタ開始側は未登録。
-   ベータ[清純エンジェルスマイル]: 特技2モーション5.37秒、特技1モーション3.33秒、通常モーション1.15秒、前待機0秒・後待機1.80秒、開始オフセット0秒、特技2行動速度バフオフセット1.70秒。
    その他: モーション3秒・待機合計2秒（前後1秒ずつ）。 */
 const DEFAULT_TIMING={motion:3,pre:1,post:1,startOffset:0,speedBuffOffsets:{s1:0,s2:0,normal:0,back:0,custom:0},weakOffsets:{}};
 const CHAR_DEFAULT_TIMINGS=Object.freeze({
@@ -577,8 +576,7 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "ゼータ[主特別メニュー]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.06,pre:0.36,post:0.88}),s2:Object.freeze({motion:4.69,pre:0.68,post:0}),normal:Object.freeze({motion:2.2,pre:0,post:2.58}),back:Object.freeze({motion:1.95,pre:0,post:3.1}),custom:Object.freeze({motion:1.95,pre:0,post:3.1})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "シャドウ[魔人化実力者]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.36,pre:0,post:1.8}),s2:Object.freeze({motion:2.95,pre:0,post:2.1}),normal:Object.freeze({motion:2.08,pre:0.02,post:2.95}),back:Object.freeze({motion:2.08,pre:0.02,post:2.95}),custom:Object.freeze({motion:2.08,pre:0.02,post:2.95})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:2.3,s2:1.75,normal:1.18}),weakOffsets:Object.freeze({})}),
- "ゼータ＆デルタ[暴天双牙]（ゼータ）":Object.freeze({startOffset:0.1,actions:Object.freeze({s1:Object.freeze({motion:4.01,pre:0.01,post:0.91}),s2:Object.freeze({motion:3.24,pre:0.15,post:1.81}),normal:Object.freeze({motion:2.56,pre:0,post:2.47}),back:Object.freeze({motion:2.56,pre:0,post:2.47}),custom:Object.freeze({motion:2.56,pre:0,post:2.47})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.7,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s2:0.7,normal:2.17}),weakOffsets:Object.freeze({})}),
- "ベータ[清純エンジェルスマイル]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:3.33,pre:0,post:1.8}),s2:Object.freeze({motion:5.37,pre:0,post:1.8}),normal:Object.freeze({motion:1.15,pre:0,post:1.8}),back:Object.freeze({motion:1.15,pre:0,post:1.8}),custom:Object.freeze({motion:1.15,pre:0,post:1.8})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.7,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})})
+ "ゼータ＆デルタ[暴天双牙]（ゼータ）":Object.freeze({startOffset:0.1,actions:Object.freeze({s1:Object.freeze({motion:4.01,pre:0.01,post:0.91}),s2:Object.freeze({motion:3.24,pre:0.15,post:1.81}),normal:Object.freeze({motion:2.56,pre:0,post:2.47}),back:Object.freeze({motion:2.56,pre:0,post:2.47}),custom:Object.freeze({motion:2.56,pre:0,post:2.47})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.7,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s2:0.7,normal:2.17}),weakOffsets:Object.freeze({})})
 });
 function defaultTimingsFor(slot){return CHAR_DEFAULT_TIMINGS[slot.charName]||CHAR_DEFAULT_TIMINGS[migrateTagName(slot.charName)]||DEFAULT_TIMING}
 function applyDefaultTimings(slot){
@@ -2334,8 +2332,7 @@ Altemaで確認できていないキャラのうち、動画で行動順を確�
 エビデンスは「手入力」。Altemaは未確認のままであり、Altema件数には数えない。
 後日Altemaで確認できたら ALTEMA_ORDERS 側が優先される（applyAltemaOrder参照）。 */
 const MANUAL_ORDERS={
- "イータ[静謐なる乙女]":{initial:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],loop:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],note:"行動順は動画確認（2026-12-26）。Altema未確認。"},
- "ベータ[清純エンジェルスマイル]":{initial:["特技2","特技1","通常攻撃","通常攻撃"],loop:["特技2","特技1","通常攻撃","通常攻撃"],note:"行動順は動画確認。Altema未確認。"}
+ "イータ[静謐なる乙女]":{initial:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],loop:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],note:"行動順は動画確認（2026-12-26）。Altema未確認。"}
 };
 function orderTokensToActions(ch,tokens){
 if(!tokens||!tokens.length)return null;
@@ -2908,8 +2905,8 @@ async function runTests(){
       naBefore+" → "+naAfter);
    setArousal(lilyMajin,0);
    const unknownOrders=dbAll.filter(c=>c.orderSource==="unknown");
-   ok("未確認は行動順55件のみ（Altema未確認57件のうちイータ[静謐なる乙女]とベータ[清純エンジェルスマイル]は手入力で補完、その55件もキャラ情報はsg-kage取得済み）",
-      unknownOrders.length===55&&unknownOrders.every(c=>c.source==="sg-kage"&&c.skill1?.title&&c.skill2?.title&&c.ultimate?.title)&&dbAll.filter(c=>c.orderSource==="manual").length===2,
+   ok("未確認は行動順56件のみ（Altema未確認57件のうちイータ[静謐なる乙女]は手入力で補完、その56件もキャラ情報はsg-kage取得済み）",
+      unknownOrders.length===56&&unknownOrders.every(c=>c.source==="sg-kage"&&c.skill1?.title&&c.skill2?.title&&c.ultimate?.title)&&dbAll.filter(c=>c.orderSource==="manual").length===1,
       "行動順未確認 "+unknownOrders.length+"件 / 手入力 "+dbAll.filter(c=>c.orderSource==="manual").length+"件");
    /* キャラ変更UI: 5スロット全てタップ操作で変更できる（datalist廃止） */
    const keepDB=DB;DB=dbAll;
@@ -3332,23 +3329,28 @@ async function runTests(){
      sameTime.rate===0&&Math.abs(nextAction.rate-40)<0.001&&
      Math.abs(beforeExpiry.rate-40)<0.001&&afterExpiry.rate===0,
      "初回+"+waveFirst.rate+"% 同時刻+"+sameTime.rate+"% 次+"+nextAction.rate+"% 切れる前+"+beforeExpiry.rate+"% 切れた後+"+afterExpiry.rate+"%");
-  /* 理論式: 開始ちょうどのバフは効かない（WAVE・永続は例外）／開幕上限／魔人ベータ補正／アイドルベータ登録 */
+  /* 理論式: 開始ちょうどのバフは効かない（WAVE・永続は例外）／開幕上限／魔人ベータ補正 */
   S.speedBuffs=[{id:"exactT",name:"同時刻",sourceSlot:wm.uid,conditionType:"manual",targetType:"self",rate:40,start:5,duration:20,triggerTimes:[],enabled:true}];
   ok("理論式 開始ちょうどに付くバフはその行動に効かない",speedAt(wm,5).applied===0&&speedAt(wm,5.01).applied===40);
   S.speedBuffs=[];
   ok("理論式 開幕モーション上限3.00秒（初回のみ）",
      actualDuration(wm,"s1",0,5.37,null,{first:true}).dur===3&&actualDuration(wm,"s1",0,5.37,null,{}).dur===5.37);
-  ok("ベータ[清純エンジェルスマイル] 初期値・行動順登録（特技2 5.37/特技1 3.33/通常1.15・前0後1.8・バフオフセット1.7）",
-     (()=>{const d=CHAR_DEFAULT_TIMINGS["ベータ[清純エンジェルスマイル]"];const mo=MANUAL_ORDERS["ベータ[清純エンジェルスマイル]"];
-       return !!d&&d.actions.s2.motion===5.37&&d.actions.s1.motion===3.33&&d.actions.normal.motion===1.15&&
-       d.actions.s2.pre===0&&d.actions.s2.post===1.8&&d.startOffset===0&&d.speedBuffOffsets.s2===1.7&&
-       !!mo&&mo.initial.join(",")==="特技2,特技1,通常攻撃,通常攻撃"})());
   ok("魔人ベータ補正 hit区間内のみ遅延 D=min(1.99,0.875×直前モーション/(1+率))",
      (()=>{const keepHits=MAJIN_HIT_TIMES;MAJIN_HIT_TIMES=[10];
        const prev={motionStart:8,motionDur:3.36,postBase:1.8,baseMotion:3.36,rate:84.5};
        const dIn=majinDelayFor(wm,prev,12),dOut=majinDelayFor(wm,prev,9.5);
        MAJIN_HIT_TIMES=keepHits;
        return Math.abs(dIn-Math.min(1.99,0.875*3.36/1.845))<1e-9&&dOut===0})());
+  ok("逆算タブ 入力欄は初回＋指定周回数まで展開できる（既定5周で特技2が6回分）",(()=>{
+     const etaT=DB.find(c=>c.name==="イータ[静謐なる乙女]");if(!etaT)return false;
+     const keepRev=REV2;
+     REV2=Object.assign(rev2Default(),{cycles:5});
+     const p5=rev2Points(etaT).points;
+     const s2count=p5.filter(pt=>revSeqFor(etaT)[pt.seqIdx].type==="s2").length;
+     REV2=Object.assign(rev2Default(),{cycles:3,pts:{m1:{4:["1","2","3","4","5"]},m2:{}}});
+     const pAuto=rev2Points(etaT).points;
+     REV2=keepRev;
+     return s2count===6&&p5.length===24&&pAuto.length===24})());
   ok("速度表示はブロック内に明記される",blockHTML({key:"sp1",type:"normal",cls:"normal",name:"通常攻撃",phase:"初回",phaseStart:true,start:5.2,end:8.2,dur:3,wait:0.6,rate:40,rawRate:40,speedParts:[{name:"特技1 コン・フオーコ",rate:40}],sources:["特技1 コン・フオーコ +40%"]},wm,"").includes("速度+40%（コン・フオーコ）"));
   const keepTlOnly=S.tlOnly;S.tlOnly=true;applyFold();
   ok("折りたたみでタイムラインだけ表示・状態を保存対象に含める",$("#foldBtn").innerHTML.includes("折りたたみ")&&serialize().tlOnly===true);
@@ -3471,7 +3473,7 @@ function renderTest(){
    数値入力は計測ごとに「波開始タイマー値・特徴点1・特徴点2」の3つだけ。
    行動速度はアプリがキャラと編成のデータから特定する（入力欄なし）。 */
 const LS_REV2="kagemasuTL.reverseCalc.v2";
-function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,pattern:"A",mode:"single",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},preOff:{m1:0,m2:0},totalFirst:"",dataRev:0,pts:{m1:{},m2:{}},ptsEnd:{m1:{},m2:{}},results:null}}
+function rev2Default(){return{charName:"",arousal:0,skillLv:1,ultLv:1,itemLv:1,cycles:5,pattern:"A",mode:"single",sel:{},act:{},party:[],m1:{offset:"",times:{}},m2:{offset:"",times:{}},preOff:{m1:0,m2:0},totalFirst:"",dataRev:0,pts:{m1:{},m2:{}},ptsEnd:{m1:{},m2:{}},results:null}}
 let REV2=rev2Default();
 try{const v=localStorage.getItem(LS_REV2);if(v){const o=JSON.parse(v);if(o&&typeof o==="object")REV2=Object.assign(rev2Default(),o)}}catch(e){}
 try{const E=window.__EMBEDDED_REV2__;if(E&&!localStorage.getItem(LS_REV2)){REV2=Object.assign(rev2Default(),E)}}catch(e){}
@@ -3512,11 +3514,19 @@ function revConsumeWait(B,startT,cond,baseRate){
   if(remain<=cap){real+=remain*(1-r);remain=0}
   else{real+=segLen;remain-=cap;t=nxt}}
  return real}
-/* 特徴点の並び: 初回＋ループを3周分まで展開。各点は「どの行動の・何回目か」が分かる表示にする */
+/* 特徴点の並び: 初回＋ループを指定周回数（既定5周、最大12周）まで展開する。
+   保存済みの点がそれより多い場合は、その点が全部入る周回数まで自動で広げる。 */
+function rev2Cycles(ch){
+ let c=parseInt(REV2.cycles);if(isNaN(c))c=5;c=Math.max(1,Math.min(12,c));
+ const a=ch?(ch.initial||[]).length:0;
+ for(const src of[REV2.pts,REV2.ptsEnd])for(const mk of["m1","m2"]){
+  const m=(src&&src[mk])||{};
+  for(const[si,arr]of Object.entries(m))if(+si>=a&&Array.isArray(arr))c=Math.max(c,Math.min(30,arr.length))}
+ return c}
 function rev2Points(ch){
  const seq=revSeqFor(ch);if(!seq.length)return{seq,points:[]};
  const a=(ch.initial||[]).length,b=(ch.loop||[]).length;
- const total=b>0?a+b*3:a;
+ const total=b>0?a+b*rev2Cycles(ch):a;
  const points=[];
  for(let pos=0;pos<total;pos++){
   const si=pos<a?pos:a+(pos-a)%b;
@@ -3541,6 +3551,14 @@ function rev2SelPos2(points,seq,ty){
 function rev2NeededPoints(points,seq){const set=new Set();for(const ty of rev2Types(seq)){const pos=rev2SelPos(points,seq,ty);if(pos!=null){set.add(pos);set.add(pos+1)}}return[...set].sort((a,b)=>a-b)}
 function rev2BuildSlotLv(ch,lv){
  const slot=slotFromChar(ch,ch.display||ch.name);
+ /* 編成画面で手動設定した行動順・モーション値があれば引き継ぐ（行動順未確認キャラのバフ発動時刻を特定するため） */
+ const ex=(typeof S!=="undefined"&&S.party||[]).find(x=>x&&!x.empty&&x.charName===ch.name);
+ if(ex){
+  if(ex.initial||ex.loop){slot.initial=ex.initial?JSON.parse(JSON.stringify(ex.initial)):null;slot.loop=ex.loop?JSON.parse(JSON.stringify(ex.loop)):null;slot.orderManual=!!ex.orderManual;slot.orderSource=ex.orderSource||slot.orderSource}
+  if(ex.baseTimes)slot.baseTimes=JSON.parse(JSON.stringify(ex.baseTimes));
+  if(ex.waits)slot.waits=JSON.parse(JSON.stringify(ex.waits));
+  if(ex.speedBuffOffsets)slot.speedBuffOffsets=JSON.parse(JSON.stringify(ex.speedBuffOffsets));
+  if(ex.equip)slot.equip=JSON.parse(JSON.stringify(ex.equip))}
  slot.arousal=lv.arousal;
  slot.skillLv={skill:lv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:lv.ultLv};
  if(lv.itemLv===0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
@@ -3553,7 +3571,8 @@ function rev2BuildSlot(ch){return rev2BuildSlotLv(ch,REV2)}
 function rev2SimulateTriggers(slot){
  const trig={};
  const ch=DB.find(c=>c.name===slot.charName);if(!ch)return trig;
- const seq=revSeqFor(ch);if(!seq.length)return trig;
+ const seq=(slot.initial||slot.loop)?revSeqFor({initial:slot.initial,loop:slot.loop,skill1:ch.skill1,skill2:ch.skill2}):revSeqFor(ch);
+ if(!seq.length)return trig;
  const cur=revCurrentTimings(slot.charName);if(!cur)return trig;
  const buffs=(slot.autoBuffs||[]).filter(b=>b.enabled!==false&&!b.unreflected&&(()=>{try{return targetMatches(b,slot)}catch(e){return false}})());
  const events=[];
@@ -3562,7 +3581,7 @@ function rev2SimulateTriggers(slot){
    const s=b.start||0;events.push({rel:s,rate:buffRateAt(b),delta:1});
    if(b.duration!=null)events.push({rel:s+b.duration,rate:buffRateAt(b),delta:-1})}}
  const cond={events};
- const a=(ch.initial||[]).length,loopLen=(ch.loop||[]).length;
+ const a=((slot.initial||slot.loop)?(slot.initial||[]):(ch.initial||[])).length,loopLen=((slot.initial||slot.loop)?(slot.loop||[]):(ch.loop||[])).length;
  let t=0;
  for(let step=0;step<80&&t<60;step++){
   const si=step<a?step:(loopLen>0?a+(step-a)%loopLen:step);
@@ -3639,8 +3658,8 @@ function rev2ProfileText(prof){
    待機は、その行動がスタートした時点で効いている効果の合計%で短縮される。モーションは短縮されない。
    合計時間（前待機+モーション+後待機、行動速度0%）は、最初の行動だけを入力し（手順0）、他の行動は計算で出す。
    最初の行動の前待機は0。特技1と通常攻撃のモーションは、計測1の開始の点と終わる点の差から数えた時間を使う。
-   解くのに使う間隔は、計測1の間隔（種類ごとに平均）と、計測2の最初の間隔だけ。
-   それ以外の間隔は検算の参考として差を表示するだけで、計算にも確定の判定にも使わない。
+   解くのに使う間隔は、入力された全ての隣り合う点の間隔（計測1・計測2とも全周回）。
+   式が未知数より多い場合は最小二乗で解く。
    通常攻撃の値は1つだけを解く。 */
 function rev3BuildOcc(ch,meas){
  const{seq,points}=rev2Points(ch);
@@ -3678,7 +3697,8 @@ function rev3Windows(slots,target,occ,shift){
    if(applies===null||b.unreflected||b.state==="unknown"){unknown.push(b.name);continue}
    const dur=b.duration==null?60:b.duration;
    if(b.conditionType==="wave"||b.conditionType==="fixed"||b.conditionType==="time"||b.conditionType==="manual"){
-    windows.push({start:(b.start||0)+shift,end:(b.start||0)+shift+dur,rate,name:b.name,atStart:true});continue}
+    /* WAVE開始・常時効果は最初の点より前から付いている（初回プレートがタイマー開始前でも効く） */
+    windows.push({start:(b.start||0)===0?-Infinity:(b.start||0)+shift,end:(b.start||0)+shift+dur,rate,name:b.name,atStart:true});continue}
    if(b.autoTrigger==="skillEnd"&&b.sourceSlot===target.uid&&(b.sourceKind==="s1"||b.sourceKind==="s2")){
     const st=startsByType[b.sourceKind]||[];
     if(!st.length){unknown.push(b.name);continue}
@@ -3758,15 +3778,8 @@ function rev2Compute(){
    allSpans.push({mk,X,Y,I,fx:1-rev3RateAt(windows,X.pe)/100,fy:1-rev3RateAt(windows,Y.pe)/100,
     label:(mk==="m1"?"計測1 ":"計測2 ")+X.label+" → "+Y.label,used:false})}}
  if(!allSpans.length){out.errors.push("入力が不足しています（隣り合う行動の点が、計測1・計測2のどちらにもありません）");return out}
- /* 解くのに使う間隔: 計測1は行動の種類の組ごとに平均した式、計測2は最初の間隔だけ */
- const desEqs=[];
- {const groups={};
-  for(const sp of allSpans){if(sp.mk!=="m1")continue;const key=sp.X.type+">"+sp.Y.type;(groups[key]=groups[key]||[]).push(sp)}
-  for(const key of Object.keys(groups)){
-   const g=groups[key];const n=g.length;
-   desEqs.push({X:g[0].X,Y:g[0].Y,I:g.reduce((a,s)=>a+s.I,0)/n,fx:g.reduce((a,s)=>a+s.fx,0)/n,fy:g.reduce((a,s)=>a+s.fy,0)/n,group:g})}
-  const first2=allSpans.find(sp=>sp.mk==="m2");
-  if(first2)desEqs.push({X:first2.X,Y:first2.Y,I:first2.I,fx:first2.fx,fy:first2.fy,group:[first2]})}
+ /* 解くのに使う間隔: 入力された全区間（計測1・計測2とも全周回） */
+ const desEqs=allSpans.map(sp=>({X:sp.X,Y:sp.Y,I:sp.I,fx:sp.fx,fy:sp.fy,group:[sp]}));
  for(const eq of desEqs)for(const sp of eq.group)sp.used=true;
  /* 未知数: 前待機（最初の行動は0）・後待機・モーション（数えた行動は除く。最初の行動のモーションは合計時間から出す） */
  const unkIndex={},unkNames=[];
@@ -3806,6 +3819,8 @@ function rev2Compute(){
   post=(ty===firstType&&counted[ty]!=null)?totalFirst-counted[ty]:val(ty,"post");
   if(ty===firstType&&counted[ty]==null)M=post==null?null:totalFirst-post;
   if(pre==null||M==null||post==null){raw[ty]=null;continue}
+  /* 丸め範囲の微小な負値（-0.05秒以上）は0として扱う */
+  if(pre<0&&pre>=-0.05)pre=0;if(M<0&&M>=-0.05)M=0;if(post<0&&post>=-0.05)post=0;
   raw[ty]={pre,M,post,total:pre+M+post}}
  let maxResid=0;
  for(const sp of allSpans){
@@ -3854,6 +3869,7 @@ function rev2Collect(){
  if(!$("#revCharSearch"))return;
  const sc=$("#revCharSearch");const ex=DB.find(c=>c.name===sc.value.trim());if(ex)REV2.charName=ex.name;
  REV2.pattern=($("#revPattern")&&$("#revPattern").value==="B")?"B":"A";
+ {const cy=$("#revCycles");if(cy){const v=parseInt(cy.value);if(!isNaN(v))REV2.cycles=Math.max(1,Math.min(12,v))}}
  {const tf=$("#revTotalFirst");if(tf)REV2.totalFirst=tf.value}
  REV2.arousal=parseInt($("#revArousal").value)||0;
  REV2.skillLv=parseInt($("#revSkillLv").value)||1;
@@ -3934,6 +3950,10 @@ function renderReverse(){
   <option value="A" ${REV2.pattern!=="B"?"selected":""}>パターンA（計測1は行動速度0%、計測2はX%）</option>
   <option value="B" ${REV2.pattern==="B"?"selected":""}>パターンB（計測1はX1%、計測2はX2%）</option>
  </select></div>
+ <div style="margin-top:10px"><label>入力欄の周回数（初回＋ループ何周分まで入力するか）</label><select id="revCycles" style="width:100%">
+  ${Array.from({length:12},(_,i)=>i+1).map(v=>opt(v,rev2Cycles(ch),"初回＋"+v+"周目まで")).join("")}
+ </select>
+ <div class="small mut" style="margin-top:2px">動画で取れた点の周回数に合わせて増やしてください。入力済みの点は周回数を変えても消えません。</div></div>
  <div style="margin-top:10px"><label>最初の行動（${esc(seq.length?seq[0].name:"")}）の合計時間（秒）</label><input type="text" inputmode="decimal" id="revTotalFirst" value="${esc(REV2.totalFirst??"")}" placeholder="例: 5" style="width:100%">
  <div class="small mut" style="margin-top:2px">行動速度0%のときの、最初の行動の前待機＋モーション＋後待機です。動画から出した値を入れてください。他の行動の合計時間は計算で出します。</div></div>
  ${profHtml}
@@ -3967,7 +3987,7 @@ function renderReverse(){
  if(scIn){scIn.oninput=()=>rev2RenderCharList(scIn.value);
   scIn.onchange=()=>{const ex=DB.find(c=>c.name===scIn.value.trim());
    if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.act={};REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};REV2.totalFirst="";REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
- ["#revPattern","#revArousal","#revSkillLv","#revUltLv","#revItemLv","#revTotalFirst"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
+ ["#revPattern","#revCycles","#revArousal","#revSkillLv","#revUltLv","#revItemLv","#revTotalFirst"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
  $$("[data-pt],[data-pte],[data-preoff]").forEach(nd=>nd.onchange=()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()});
  ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
 
