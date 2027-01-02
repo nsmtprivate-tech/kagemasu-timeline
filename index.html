@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>カゲマス タイムライン VER13</title>
+<title>カゲマス タイムライン VER14</title>
 <style>
 :root{--bg:#0a0a14;--bg2:#10101d;--panel:#141424;--panel2:#1c1c30;--line:#2b2b44;--txt:#f2f1fa;--mut:#9a97b8;--acc:#7c5cff;--acc2:#a78bfa;--orange:#f59e0b;--yellow:#facc15;--red:#f43f5e;--green:#22e584;--cyan:#2dd4ee}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -577,14 +577,18 @@ const CHAR_DEFAULT_TIMINGS=Object.freeze({
  "シャドウ[魔人化実力者]":Object.freeze({startOffset:0,actions:Object.freeze({s1:Object.freeze({motion:4.6,pre:0,post:0.4}),s2:Object.freeze({motion:3.6,pre:0,post:1.4}),normal:Object.freeze({motion:4.2,pre:0,post:0.7}),back:Object.freeze({motion:4.2,pre:0,post:0.7}),custom:Object.freeze({motion:4.2,pre:0,post:0.7})}),speedBuffOffsets:Object.freeze({s1:0,s2:0,normal:0,back:0,custom:0}),weakOffsets:Object.freeze({})}),
  "イータ[静謐なる乙女]":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.43,pre:0.03,post:1.68}),s2:Object.freeze({motion:3.03,pre:0,post:2.02}),normal:Object.freeze({motion:2.15,pre:0,post:2.88}),back:Object.freeze({motion:2.15,pre:0,post:2.88}),custom:Object.freeze({motion:2.15,pre:0,post:2.88})}),speedBuffOffsets:Object.freeze({s1:0,s2:1.77,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:2.3,s2:1.75,normal:1.18}),weakOffsets:Object.freeze({})}),
  "ゼータ＆デルタ[暴天双牙]（ゼータ）":Object.freeze({startOffset:0.77,actions:Object.freeze({s1:Object.freeze({motion:4.00,pre:0.01,post:0.91}),s2:Object.freeze({motion:3.25,pre:0.14,post:1.81}),normal:Object.freeze({motion:2.56,pre:0,post:2.47}),back:Object.freeze({motion:2.56,pre:0,post:2.47}),custom:Object.freeze({motion:2.56,pre:0,post:2.47})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.7,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:1.47,s2:0.7,normal:2.17}),weakOffsets:Object.freeze({})}),
- "ゼータ＆デルタ[暴天双牙]（デルタ）":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.86,pre:0,post:1.15}),s2:Object.freeze({motion:2.96,pre:0.13,post:2.11}),normal:Object.freeze({motion:3.86,pre:0.05,post:1.15}),back:Object.freeze({motion:3.86,pre:0.05,post:1.15}),custom:Object.freeze({motion:3.86,pre:0.05,post:1.15})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.4,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:0.9,s2:0.4,normal:2.2}),weakOffsets:Object.freeze({})})
+ "ゼータ＆デルタ[暴天双牙]（デルタ）":Object.freeze({startOffset:0.8,actions:Object.freeze({s1:Object.freeze({motion:3.86,pre:0,post:1.15}),s2:Object.freeze({motion:2.96,pre:0.13,post:2.11}),normal:Object.freeze({motion:3.86,pre:0.05,post:1.15}),back:Object.freeze({motion:3.86,pre:0.05,post:1.15}),custom:Object.freeze({motion:3.86,pre:0.05,post:1.15})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.4,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:0.9,s2:0.4,normal:2.2}),weakOffsets:Object.freeze({})}),
+ "ガンマ[福来たるひととき]":Object.freeze({startOffset:0.9,actions:Object.freeze({s1:Object.freeze({motion:4.8,pre:0.07,post:0.14}),s2:Object.freeze({motion:2.78,pre:0.05,post:2.18}),normal:Object.freeze({motion:3.53,pre:0,post:1.54}),back:Object.freeze({motion:3.53,pre:0,post:1.54}),custom:Object.freeze({motion:3.53,pre:0,post:1.54})}),speedBuffOffsets:Object.freeze({s1:0,s2:0.7,normal:0,back:0,custom:0}),buffIconTimes:Object.freeze({s1:1.2,s2:0.7,normal:2.47}),weakOffsets:Object.freeze({})})
 });
 /* デルタ開始・ベータ[清純エンジェルスマイル]の育成初期値（VER5）。
    完凸・魔道具Lv5・特技Lv10・奥義Lv10。特殊能力Lvは変更しない。
    VER5より前の保存値がある場合は一度だけこの初期値へ更新し、以後はユーザーの変更を保持する。 */
 const CHAR_DEFAULT_GROWTH=Object.freeze({
  "ゼータ＆デルタ[暴天双牙]（デルタ）":Object.freeze({arousal:5,itemLevels:Object.freeze([5,5]),skillLv:Object.freeze({skill:10,trait:1,ult:10})}),
- "ベータ[清純エンジェルスマイル]":Object.freeze({arousal:5,itemLevels:Object.freeze([5,5]),skillLv:Object.freeze({skill:10,trait:1,ult:10})})
+ "ベータ[清純エンジェルスマイル]":Object.freeze({arousal:5,itemLevels:Object.freeze([5,5]),skillLv:Object.freeze({skill:10,trait:1,ult:10})}),
+ /* ガンマ[福来たるひととき] 2凸・魔道具最大(Lv5)・特技1レベル+2・特技2レベル+0・奥義レベル3・特殊能力レベル4（2027-01-02ユーザー指定）。
+    特技レベルは特技1/特技2別々の「+」値で保持する（s1plus/s2plus）。 */
+ "ガンマ[福来たるひととき]":Object.freeze({arousal:2,itemLevels:Object.freeze([5,1]),traitFixed:true,skillLv:Object.freeze({skill:1,s1plus:2,s2plus:0,trait:4,ult:3})})
 });
 function defaultGrowthFor(name){return name?CHAR_DEFAULT_GROWTH[name]||CHAR_DEFAULT_GROWTH[migrateTagName(name)]||null:null}
 function applyGrowthDefaultsToTimings(){
@@ -592,9 +596,9 @@ function applyGrowthDefaultsToTimings(){
  for(const [name,dg] of Object.entries(CHAR_DEFAULT_GROWTH)){
   const t=CHAR_TIMINGS[name];
   if(t&&t.growthDefaultVer===5)continue;
-  const trait=t&&t.skillLv?clamp(parseInt(t.skillLv.trait)||1,1,10):1;
+  const trait=dg.traitFixed?dg.skillLv.trait:(t&&t.skillLv?clamp(parseInt(t.skillLv.trait)||1,1,10):1);
   CHAR_TIMINGS[name]={...(t||{}),arousal:dg.arousal,
-   skillLv:{skill:dg.skillLv.skill,trait,ult:dg.skillLv.ult},
+   skillLv:{skill:dg.skillLv.skill,s1plus:dg.skillLv.s1plus,s2plus:dg.skillLv.s2plus,trait,ult:dg.skillLv.ult},
    itemLevels:dg.itemLevels.slice(),growthDefaultVer:5};
   changed=true;
  }
@@ -679,6 +683,8 @@ function itemSlotCount(slot){if(isMajinka(slot))return 2;
 function normalizeLevels(slot){
  const sk=slot.skillLv||{};
  slot.skillLv={skill:clamp(parseInt(sk.skill!=null?sk.skill:sk.s1)||1,1,10),
+               s1plus:sk.s1plus!=null?clamp(parseInt(sk.s1plus)||0,0,99):clamp((parseInt(sk.skill!=null?sk.skill:sk.s1)||1)-1,0,99),
+               s2plus:sk.s2plus!=null?clamp(parseInt(sk.s2plus)||0,0,99):clamp((parseInt(sk.skill!=null?sk.skill:sk.s2)||1)-1,0,99),
                trait:clamp(parseInt(sk.trait)||1,1,10),
                ult:clamp(parseInt(sk.ult)||1,1,10)};
  return slot.skillLv;
@@ -803,7 +809,7 @@ function sanitizePartyRefs(){
  S.manualWeak=S.manualWeak.filter(w=>!w.slotUid||act.has(w.slotUid));
  if(S.focus!=null&&(!S.party[S.focus]||S.party[S.focus].empty))S.focus=null;
 }
-const HTML_VERSION="20270102-1"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
+const HTML_VERSION="14"; /* HTMLを更新して渡すたびに上げる。旧版の手動固定は読込時に自動で消す */
 /* ============ 文頭側の条件判定（条件付き効果の誤分類修正） ============
    速度節を含む文の、速度マッチより前の部分（文頭側）にある条件句のうち、
    最も後ろにあるものをその効果の発動条件とする。「〜する度に」「〜とき」等の
@@ -962,6 +968,8 @@ function extractFromText(text,label,sourceSlotUid,opts){
      conditionText="ストライクコンボ発動時（SCラインの時刻に自動連動）"}
    else if(prefixCond==="ult"){cond="ult";autoTrigger="ultEvent";
      conditionText="奥義発動時（自分の奥義ラインの時刻に自動連動）"}
+   else if(prefixCond==="touki"){cond="touki";autoTrigger="toukiGrant";
+     conditionText="味方が『闘気』を付与した時刻（暫定: 付与に紐づく特技1/特技2/奥義の前待機開始をトリガーとし、ストライクコンボ・奥義でキャンセルされても前待機に入っていれば発動）"}
    else if(prefixCond!=="fixed"&&prefixCond!=="group"){cond=prefixCond;conditionText=COND_LABEL[cond]||cond}
    else if((sourceKind==="s1"||sourceKind==="s2"||sourceKind==="ult")&&clauseCond!=="fixed"){cond=clauseCond;conditionText=COND_LABEL[cond]||cond;
      if(cond==="ult"){autoTrigger="ultEvent";conditionText="奥義発動時（自分の奥義ラインの時刻に自動連動）"}}
@@ -980,7 +988,8 @@ function extractFromText(text,label,sourceSlotUid,opts){
      poisonCount:0,ratePerPoison:0,cap:null,extractLevel:level,
      note:"sg-kage説明文から自動抽出"+(autoTrigger==="skillEnd"?"。モーション開始時刻＋行動速度バフオフセットに自動連動します":
        autoTrigger==="ultEvent"?"。奥義イベント登録後にその時刻から適用され、未登録の間は未発動です":
-       autoTrigger==="scEvent"?"。SCラインを置くとその時刻から適用され、置いていない間は未発動です":"")
+       autoTrigger==="scEvent"?"。SCラインを置くとその時刻から適用され、置いていない間は未発動です":
+       autoTrigger==="toukiGrant"?"。味方の闘気付与時刻に自動連動します（暫定仕様・未検証）":"")
        +(isUnreflectedCond(cond,autoTrigger)?"。この条件（特技・奥義・ストライクコンボ以外のトリガー）は現在未反映です。発動時刻を入力しても反映されません（後でキャラごとに個別設定します）":"")});}
  /* 弱点: 「N秒間威力M%の『弱点』」を説明文から直接抽出（継続・威力とも確定値）。
     トリガーは発生源（特技1/特技2/奥義）または魔道具文中の「奥義発動時」「WAVE開始時」
@@ -1020,8 +1029,9 @@ function extractEffects(slot){
  /* 覚醒は開放順の累積反映（該当段階到達で awakened、未到達は normal）。
     %は育成設定（skillLv・魔道具枠ごとのlevel）に連動させる。 */
  const sk=slot.skillLv;
- const parts=[["特技1 "+slot.skillNames.s1,descPick(slot,"s1",slot.desc.s1),"s1",sk.skill,slot.tagSide],
-  ["特技2 "+slot.skillNames.s2,descPick(slot,"s2",slot.desc.s2),"s2",sk.skill,slot.tagSide],
+ const s1Lv=sk.s1plus!=null?sk.s1plus+1:sk.skill, s2Lv=sk.s2plus!=null?sk.s2plus+1:sk.skill;
+ const parts=[["特技1 "+slot.skillNames.s1,descPick(slot,"s1",slot.desc.s1),"s1",s1Lv,slot.tagSide],
+  ["特技2 "+slot.skillNames.s2,descPick(slot,"s2",slot.desc.s2),"s2",s2Lv,slot.tagSide],
   ["奥義 "+slot.skillNames.ult,descPick(slot,"ult",slot.desc.ult),"ult",sk.ult,slot.tagSide]];
  if(slot.tagPartnerDesc&&slot.tagSide!=null){const pd=slot.tagPartnerDesc,pn=slot.tagPartnerSkillNames||{},ps=1-slot.tagSide;
   parts.push(["特技1 "+(pn.s1||""),descPick(slot,"s1",pd.s1),"s1",sk.skill,ps]);
@@ -1256,6 +1266,26 @@ function simulateSlot(slot){
  }
  return{blocks,unknownOrder:false};
 }
+/* 闘気付与時刻（暫定仕様・未検証、2027-01-02ユーザー指示）:
+   闘気の発動条件はキャラクターごとに違い、同じキャラでも凸状況で変わるため、
+   各キャラの現在の凸状況で適用される特技1/特技2/奥義の説明文から
+   「『闘気…』を付与」を読み取り、その行動に紐づける。
+   トリガーは前待機を含めた行動開始（actionStart）。ストライクコンボ・奥義で
+   キャンセルされても、前待機に入っていれば発動したものとする。
+   奥義由来は奥義ラインの時刻。魔道具・特性の「付与する度に」は条件側なので除く。 */
+function toukiGrantTimes(sim){
+ const times=[];
+ const grants=text=>/『闘気[^』]*』を付与(?!する度に)/.test(text||"");
+ activeParty().forEach(slot=>{
+  if(grants(descPick(slot,"s1",slot.desc.s1))&&sim[slot.uid])
+    sim[slot.uid].blocks.filter(x=>x.type==="s1").forEach(x=>times.push(x.actionStart!=null?x.actionStart:x.start));
+  if(grants(descPick(slot,"s2",slot.desc.s2))&&sim[slot.uid])
+    sim[slot.uid].blocks.filter(x=>x.type==="s2").forEach(x=>times.push(x.actionStart!=null?x.actionStart:x.start));
+  if(grants(descPick(slot,"ult",slot.desc.ult)))
+    S.ultimates.filter(u=>u.slotUid===slot.uid).forEach(u=>times.push(u.time));
+ });
+ return times.sort((a,c)=>a-c);
+}
 function deriveAutoTriggers(sim){
  /* 特技バフ=該当特技のモーション開始時刻+行動速度バフオフセット（キャンセルされた行動は除く）、
     奥義バフ=登録済み奥義イベント時刻。手動 triggerTimes があるバフは対象外。 */
@@ -1270,6 +1300,8 @@ function deriveAutoTriggers(sim){
      times=S.ultimates.filter(u=>u.slotUid===slot.uid&&(b.tagSide==null||ultSide[u.id]==null||ultSide[u.id]===b.tagSide)).map(u=>u.time)}
    else if(b.autoTrigger==="scEvent")
      times=S.scs.map(sc=>sc.time);
+   else if(b.autoTrigger==="toukiGrant")
+     times=toukiGrantTimes(sim);
    if(times.length)map[b.id]=times.sort((a,c)=>a-c);
  })});
  return map;
@@ -1389,7 +1421,7 @@ function blockHTML(b,slot,style){
 function growRowHTML(s,i){
  normalizeLevels(s);
  const sel=(path,label,min,max)=>`<label>${label}<select data-grow="${i}:${path}" title="${label}">${Array.from({length:max-min+1},(_,k)=>min+k).map(v=>`<option value="${v}" ${getPath(s,path)===v?"selected":""}>${v}</option>`).join("")}</select></label>`;
- return `<span class="growRow">${sel("arousal","覚醒",0,5)}${sel("skillLv.skill","特技Lv",1,10)}${sel("skillLv.trait","特殊Lv",1,10)}${sel("skillLv.ult","奥義Lv",1,10)}</span>`;
+ return `<span class="growRow">${sel("arousal","覚醒",0,5)}${sel("skillLv.s1plus","特技1Lv+",0,9)}${sel("skillLv.s2plus","特技2Lv+",0,9)}${sel("skillLv.trait","特殊Lv",1,10)}${sel("skillLv.ult","奥義Lv",1,10)}</span>`;
 }
 function equipRowsHTML(s,i){
  normalizeEquip(s);const count=itemSlotCount(s);let h="";
@@ -2060,7 +2092,7 @@ function slotCard(s,i){
   <div class="fgrid">${timeSel("s1","特技1 "+s.skillNames.s1)}${timeSel("s2","特技2 "+s.skillNames.s2)}${timeSel("normal","通常攻撃")}
 </div>
   <h3>育成（メイン画面のキャラ名横とも連動）</h3><div class="fgrid">
-   ${lvSel("arousal","魔力覚醒（0〜5・開放順: "+esc(arousalOrder(s).map(k=>({s1:"特技1",s2:"特技2",ult:"奥義",item:"魔道具",trait:"特殊",normal:"通常攻撃"}[k])).join("→")||"未取得")+"）",0,5)}${lvSel("skillLv.skill","特技 Lv（特技1/2共通）",1,10)}${lvSel("skillLv.trait","特殊能力 Lv",1,10)}${lvSel("skillLv.ult","奥義 Lv",1,10)}
+   ${lvSel("arousal","魔力覚醒（0〜5・開放順: "+esc(arousalOrder(s).map(k=>({s1:"特技1",s2:"特技2",ult:"奥義",item:"魔道具",trait:"特殊",normal:"通常攻撃"}[k])).join("→")||"未取得")+"）",0,5)}${lvSel("skillLv.s1plus","特技1 Lv（+値）",0,9)}${lvSel("skillLv.s2plus","特技2 Lv（+値）",0,9)}${lvSel("skillLv.trait","特殊能力 Lv",1,10)}${lvSel("skillLv.ult","奥義 Lv",1,10)}
   </div>
   <h3>魔道具（枠${itemSlotCount(s)}つ・任意装備可）</h3>${equipCard}
   <h3>行動順（Altema由来） ${s.orderSource==="unknown"?'<span class="badge unknown">未取得・未確認（推測しません）</span>':`<span class="badge auto">取得元: ${esc(orderSourceLabel(s.orderSource))}</span>`}${s.altemaUrl?` <a class="small" href="${esc(s.altemaUrl)}" target="_blank" rel="noopener">Altema個別ページ</a>`:""}</h3>
@@ -2215,7 +2247,7 @@ function renderSpeed(){
   <div class="tblwrap"><table><tr><th>発生元</th><th>発動条件</th><th>効果対象（自動判定）</th><th>上昇量</th><th>効果/再発動</th><th>発動時刻</th><th>区分</th><th>操作</th></tr>
   ${auto.map(b=>buffRow(b,false)).join("")}${S.speedBuffs.map(b=>buffRow(b,true)).join("")||""}
   ${!auto.length&&!S.speedBuffs.length?'<tr><td colspan="8" class="mut">バフなし。下のプリセット／手動追加から登録できます。</td></tr>':""}</table></div>
-  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+行動速度バフオフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動の途中で発動したバフは、その行動には適用されず次の行動から適用されます。行動開始と同時刻に発動した特技・奥義バフも、その行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。奥義発動時の効果は、自分の奥義ラインを置くとその時刻から自動連動します（置いていない間は未発動）。ストライクコンボ発動時の効果は、SCラインを置くとその時刻から自動連動します（置いていない間は未発動）。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ・枷解除・女神の加護・ねっ子・生存人数・戦闘不能・HP条件等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成に組み込むと、編成画面とタイムライン画面に「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
+  <div class="mut small">特技1/特技2由来の行動速度バフはその特技のモーション開始時刻+行動速度バフオフセットから、奥義由来は登録済み奥義イベント時刻から自動連動します。行動の途中で発動したバフは、その行動には適用されず次の行動から適用されます。行動開始と同時刻に発動した特技・奥義バフも、その行動には適用されず次の行動から適用されます。WAVE開始時から付いている永続バフは初回行動から適用されます（奥義未登録の間は「発動時刻入力待ち／未発動」）。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用されます。奥義発動時の効果は、自分の奥義ラインを置くとその時刻から自動連動します（置いていない間は未発動）。ストライクコンボ発動時の効果は、SCラインを置くとその時刻から自動連動します（置いていない間は未発動）。味方が『闘気』を付与する度に発動する効果は、付与に紐づく特技1/特技2/奥義の前待機開始をトリガーとして自動連動します（暫定仕様・未検証。キャンセルされても前待機に入っていれば発動）。闘気の発動条件はキャラクターごと・凸状況ごとに説明文から判定します。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ・枷解除・女神の加護・ねっ子・生存人数・戦闘不能・HP条件等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成に組み込むと、編成画面とタイムライン画面に「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。バフの%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動し、レベル変更で再抽出されます（手動編集済みバフは上書きしません）。攻撃ごとに命中/クリティカルを指定する方式ではありません。クリティカル率上昇とクリティカル発生は別管理です。</div></div>
   <div class="card"><h2 style="margin-top:0">バフ追加（プリセット／時間帯指定の手動補正）</h2>
   <div class="row">${SPEED_PRESETS.map((p,i)=>`<button class="small" data-preset="${i}">${esc(p.name)}</button>`).join("")}</div>
   <div class="fgrid" style="margin-top:8px">
@@ -2363,7 +2395,8 @@ Altemaで確認できていないキャラのうち、動画で行動順を確�
 後日Altemaで確認できたら ALTEMA_ORDERS 側が優先される（applyAltemaOrder参照）。 */
 const MANUAL_ORDERS={
  "イータ[静謐なる乙女]":{initial:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],loop:["光り輝け、私","お薬の時間","通常攻撃","通常攻撃"],note:"行動順は動画確認（2026-12-26）。Altema未確認。"},
- "ベータ[清純エンジェルスマイル]":{initial:["天使のターン","コール＆レスポンス","通常攻撃","通常攻撃"],loop:["天使のターン","コール＆レスポンス","通常攻撃","通常攻撃"],note:"行動順は特技2→特技1→通常攻撃→通常攻撃。Altema未確認。"}
+ "ベータ[清純エンジェルスマイル]":{initial:["天使のターン","コール＆レスポンス","通常攻撃","通常攻撃"],loop:["天使のターン","コール＆レスポンス","通常攻撃","通常攻撃"],note:"行動順は特技2→特技1→通常攻撃→通常攻撃。Altema未確認。"},
+ "ガンマ[福来たるひととき]":{initial:["打ち出の拳","祝賀の太刀筋","通常攻撃"],loop:["打ち出の拳","通常攻撃","祝賀の太刀筋","通常攻撃"],note:"行動順は単体動画確認（2027-01-02）。初回:特技2→特技1→通常攻撃、ループ:特技2→通常攻撃→特技1→通常攻撃。Altema未確認。"}
 };
 function orderTokensToActions(ch,tokens){
 if(!tokens||!tokens.length)return null;
@@ -2548,7 +2581,7 @@ function dbSetDefault(name,kind,val,idx){
  let t=CHAR_TIMINGS[name];
  if(!t){const stub={charName:name};applyDefaultTimings(stub);const dg=defaultGrowthFor(name);
   t=CHAR_TIMINGS[name]={manualTimings:false,startOffset:stub.startOffset||0,baseTimes:JSON.parse(JSON.stringify(stub.baseTimes)),waits:JSON.parse(JSON.stringify(stub.waits)),speedBuffOffsets:JSON.parse(JSON.stringify(stub.speedBuffOffsets||{})),weakOffsets:JSON.parse(JSON.stringify(stub.weakOffsets||{})),arousal:dg?dg.arousal:0,skillLv:dg?{...dg.skillLv}:{skill:1,trait:1,ult:1},itemLevels:dg?dg.itemLevels.slice():[1,1],growthDefaultVer:dg?5:undefined}}
- if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="skill"||kind==="ult"){if(!t.skillLv)t.skillLv={skill:1,trait:1,ult:1};t.skillLv[kind]=clamp(parseInt(val)||1,1,10)}else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(parseInt(val)||0,0,5);t.itemLevels=arr}
+ if(kind==="ar")t.arousal=clamp(val||0,0,5);else if(kind==="s1plus"||kind==="s2plus"){if(!t.skillLv)t.skillLv={skill:1,trait:1,ult:1};t.skillLv[kind]=clamp(parseInt(val)||0,0,99)}else if(kind==="skill"||kind==="ult"){if(!t.skillLv)t.skillLv={skill:1,trait:1,ult:1};t.skillLv[kind]=clamp(parseInt(val)||1,1,10)}else if(kind==="off")t.startOffset=Math.max(0,parseFloat(val)||0);else if(kind==="bi"){if(!t.buffIconTimes){t.buffIconTimes={};const d=CHAR_DEFAULT_TIMINGS[name];if(d&&d.buffIconTimes)["s1","s2","normal"].forEach(k2=>{if(d.buffIconTimes[k2]!=null)t.buffIconTimes[k2]=parseFloat(d.buffIconTimes[k2])||0})}if(val==null||isNaN(val))delete t.buffIconTimes[idx];else t.buffIconTimes[idx]=Math.max(0,parseFloat(val)||0)}else{const arr=(t.itemLevels&&t.itemLevels.length)?t.itemLevels.slice():[1,1];arr[idx||0]=clamp(parseInt(val)||0,0,5);t.itemLevels=arr}
  try{localStorage.setItem(LS_TIMINGS,JSON.stringify(CHAR_TIMINGS))}catch(e){}
  if(typeof idbSet==="function")idbSet(JSON.stringify(CHAR_TIMINGS),"charTimings");
  S.party.forEach(s=>{if(s&&!s.empty&&s.charName===name)applyCharTimings(s)});
@@ -3493,7 +3526,7 @@ function renderTest(){
   <li><b>行動速度式</b>: 1行動=モーション+待機×(1−合計上昇率)。行動速度は待機だけを短縮し、+100%で待機0です。待機時間は、行動がスタートした時点で付いているバフで決まります。行動の途中で発動したバフはその行動には効かず、次の行動から効きます。行動の途中で切れるバフは、その行動が終わるまで効きます。行動開始と同時刻に発動した特技・奥義バフはその行動には効かず、次の行動から効きます。WAVE開始時から付いている永続バフは初回行動の待機にも効きます。同じバフの重なりは加算し、適用上限は+100%です。バフは発動から持続時間を数えて切れます。初期値はイプシロン＆ベータがモーション3.2秒・待機合計1.8秒、リリ[魔人化聖女]が救いの噴魔前待機0.2秒・モーション3.3秒・後待機1.6秒、聖女の禁令前待機0.4秒・モーション2.7秒・後待機2.0秒、通常攻撃前待機0秒・モーション5.1秒・後待機0秒、ゼータ[主特別メニュー]が特技1前待機0.36秒・モーション4.06秒・後待機0.88秒、特技2前待機0.68秒・モーション4.69秒・後待機0秒、通常攻撃前待機0秒・モーション2.2秒・後待機2.58秒、シャドウ[魔人化実力者]が特技1前待機0秒・モーション4.6秒・後待機0.4秒、特技2前待機0秒・モーション3.6秒・後待機1.4秒、通常攻撃前待機0秒・モーション4.2秒・後待機0.7秒、イータ[静謐なる乙女]が特技1前待機0.03秒・モーション3.43秒・後待機1.68秒、特技2前待機0秒・モーション3.03秒・後待機2.02秒、通常攻撃前待機0秒・モーション2.15秒・後待機2.88秒、その他はモーション3秒・待機合計2秒です。イプシロン＆ベータの条件ではスクリーンショット間隔と最大0.32秒差でほぼ一致する程度であり、動画で検証済みとは言えません。公式仕様として確認できたものではありません。</li>
   <li><b>動画解析</b>: 自動画像認識は未実装です。フレーム送り＋再生速度換算＋アノテーション登録の支援機能です。</li>
   <li><b>手動編集の保持</b>: 手動固定したブロック・弱点・行動順は再計算やデータ更新で上書きしません。連動する後続時刻・弱点判定は再計算します。</li>
-  <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。奥義発動時の効果は自分の奥義ラインの時刻に、ストライクコンボ発動時の効果はSCラインの時刻に自動連動します。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・闘気付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成すると「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
+  <li><b>行動速度バフの発動</b>: 特技1/特技2由来はその特技のモーション開始時刻から、奥義由来は登録済み奥義イベント時刻から自動連動し、開始時点では適用されません。WAVE開始・常時・特性・魔道具の固定/WAVE効果は開始から適用。奥義発動時の効果は自分の奥義ラインの時刻に、ストライクコンボ発動時の効果はSCラインの時刻に自動連動します。それ以外の条件（ダメージを与える/受ける・回復・シールド付与・デバフ付与・状態異常付与・通常攻撃・回避・クリティカル・魅了・毒ダメージ等）の効果は現在未反映で、発動時刻を手動入力しても反映されません。対象キャラを編成すると「このキャラの行動速度効果は未反映です」の注意書きが出ます（後でキャラごとに個別設定します）。%は育成設定（スキル/魔道具Lv・魔力覚醒）に連動します。</li>
  </ul>
  <h3>基本の流れ</h3><ol class="small"><li>右上の「…」メニュー→「編成・キャラ設定」で1〜5人を選択（自動生成。「なし」で空き枠）。キャラ名クリックでも開けます</li>
  <li>行動順が未確認のキャラはAltema貼り付け解析か手動設定</li>
@@ -3547,7 +3580,7 @@ function revDbLv(name){
  const sk=t&&t.skillLv?t.skillLv:null;
  const skillLv=sk?clamp(parseInt(sk.skill!=null?sk.skill:sk.s1)||1,1,10):(dg?dg.skillLv.skill:1);
  const ultLv=sk?clamp(parseInt(sk.ult)||1,1,10):(dg?dg.skillLv.ult:1);
- return{arousal:ar,itemLv:il,skillLv,ultLv}}
+ const s1plus=sk&&sk.s1plus!=null?clamp(parseInt(sk.s1plus)||0,0,99):(dg&&dg.skillLv.s1plus!=null?dg.skillLv.s1plus:skillLv-1);const s2plus=sk&&sk.s2plus!=null?clamp(parseInt(sk.s2plus)||0,0,99):(dg&&dg.skillLv.s2plus!=null?dg.skillLv.s2plus:skillLv-1);return{arousal:ar,itemLv:il,skillLv,s1plus,s2plus,ultLv}}
 function revSeqFor(ch){
  if(!ch)return[];
  const seq=[];(ch.initial||[]).forEach(a=>seq.push(a));(ch.loop||[]).forEach(a=>seq.push(a));
@@ -3622,7 +3655,7 @@ function rev2BuildSlotLv(ch,lv,itemOverride){
  const dbLv=revDbLv(ch.name);
  const itemLv=itemOverride==null?dbLv.itemLv:clamp(parseInt(itemOverride)||0,0,5);
  setArousal(slot,dbLv.arousal);
- slot.skillLv={skill:dbLv.skillLv,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:dbLv.ultLv};
+ slot.skillLv={skill:dbLv.skillLv,s1plus:dbLv.s1plus,s2plus:dbLv.s2plus,trait:(slot.skillLv&&slot.skillLv.trait)||1,ult:dbLv.ultLv};
  if(itemLv<=0){slot.equip=[null,null];slot.itemLv={i1:1,i2:1}}
  else{
   if(!(slot.equip||[]).some(e=>e)){const own=ownEquip(slot,1,itemLv);if(own)slot.equip[0]=own}
@@ -3736,7 +3769,7 @@ function rev2ProfileText(prof){
    間隔 = 前の行動のモーション + 前の行動の後待機（実時間） + 次の行動の前待機（実時間）。
    待機は、その行動がスタートした時点で効いている効果の合計%で短縮される。モーションは短縮されない。
    合計時間（前待機+モーション+後待機、行動速度0%）は、最初の行動だけを入力し（手順0）、他の行動は計算で出す。
-   最初の行動の前待機は開幕区間除外のため式に入らない（同じ行動が後で出る場合はその前待機を解く）。特技1と通常攻撃のモーションは、計測1の開始の点と終わる点の差から数えた時間を使う。
+   特技1と通常攻撃のモーションは、計測1の開始の点と終わる点の差から数えた時間を使う。
    解くのに使う間隔は、入力された全ての隣り合う点の間隔（計測1・計測2とも全周回）。
    式が未知数より多い場合は最小二乗で解く。
    通常攻撃の値は1つだけを解く。 */
@@ -3891,9 +3924,7 @@ function rev2Compute(){
    allSpans.push({mk,X,Y,I,fx:1-rev3RateAt(windows,X.pe)/100,fy:1-rev3RateAt(windows,Y.pe)/100,
     label:(mk==="m1"?"計測1 ":"計測2 ")+X.label+" → "+Y.label,used:false})}}
  if(!allSpans.length){out.errors.push("入力が不足しています（隣り合う行動の点が、計測1・計測2のどちらにもありません）");return out}
- /* 解くのに使う間隔: 入力された全区間（計測1・計測2とも全周回）。
-    ただし開幕区間（初回行動→次の行動）はプレート遅れの影響を受けるため、
-    残りの区間で解ける場合は除外し、参考検算に回す。 */
+ /* 解くのに使う間隔: 入力された全区間（計測1・計測2とも全周回）。 */
  let desEqs=allSpans.map(sp=>({X:sp.X,Y:sp.Y,I:sp.I,fx:sp.fx,fy:sp.fy,group:[sp]}));
  /* 未知数: 前待機（最初の行動は0）・後待機・モーション（数えた行動は除く。最初の行動のモーションは合計時間から出す） */
  const unkIndex={},unkNames=[];
@@ -3903,8 +3934,6 @@ function rev2Compute(){
   if(ty!==firstType||firstPreLater)addUnk(ty,"pre");
   if(counted[ty]==null&&ty!==firstType)addUnk(ty,"M");
   if(!(ty===firstType&&counted[ty]!=null))addUnk(ty,"post")}
- {const nonOpening=desEqs.filter(eq=>eq.X.pos!==0);
-  if(nonOpening.length>=unkNames.length&&nonOpening.length<desEqs.length)desEqs=nonOpening}
  for(const eq of desEqs)for(const sp of eq.group)sp.used=true;
  const rows=desEqs.map(eq=>{
   const coef=new Array(unkNames.length).fill(0);let rhs=eq.I;
@@ -4048,7 +4077,7 @@ function renderReverse(){
   ${(REV2.party||[]).map((pp,i)=>`<div style="margin-top:8px;border-top:1px solid #999;padding-top:6px"><b>${esc(pp.name)}</b> <button data-partydel="${i}">削除</button>
    <div class="grid g2" style="margin-top:4px">
     <div><label>凸（覚醒段階・キャラDB参照）</label><select data-partylv="${i}:arousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,revDbLv(pp.name).arousal)).join("")}</select></div>
-    <div><label>特技レベル（キャラDB参照）</label><select data-partylv="${i}:skillLv" style="width:100%">${lvOpts(revDbLv(pp.name).skillLv,10)}</select></div>
+    <div><label>特技1レベル+（キャラDB参照）</label><select data-partylv="${i}:s1plus" style="width:100%">${[0,1,2,3,4,5,6,7,8,9].map(v=>opt(v,revDbLv(pp.name).s1plus,"+"+v)).join("")}</select></div><div><label>特技2レベル+（キャラDB参照）</label><select data-partylv="${i}:s2plus" style="width:100%">${[0,1,2,3,4,5,6,7,8,9].map(v=>opt(v,revDbLv(pp.name).s2plus,"+"+v)).join("")}</select></div>
     <div><label>奥義レベル（キャラDB参照）</label><select data-partylv="${i}:ultLv" style="width:100%">${lvOpts(revDbLv(pp.name).ultLv,10)}</select></div>
     <div><label>魔道具レベル（キャラDB参照）</label><select data-partylv="${i}:itemLv" style="width:100%">${opt(0,revDbLv(pp.name).itemLv,"なし")}${lvOpts(revDbLv(pp.name).itemLv,5)}</select></div>
    </div></div>`).join("")}
@@ -4063,7 +4092,7 @@ function renderReverse(){
  <div id="revCharList" style="margin-top:4px"></div>
  ${ch?`<div class="grid g2" style="margin-top:8px">
   <div><label>凸（覚醒段階・キャラDB参照）</label><select id="revArousal" style="width:100%">${[0,1,2,3,4,5].map(v=>opt(v,revDbLv(ch.name).arousal)).join("")}</select></div>
-  <div><label>特技レベル（キャラDB参照）</label><select id="revSkillLv" style="width:100%">${lvOpts(revDbLv(ch.name).skillLv,10)}</select></div>
+  <div><label>特技1レベル+（キャラDB参照）</label><select id="revS1Plus" style="width:100%">${[0,1,2,3,4,5,6,7,8,9].map(v=>opt(v,revDbLv(ch.name).s1plus,"+"+v)).join("")}</select></div><div><label>特技2レベル+（キャラDB参照）</label><select id="revS2Plus" style="width:100%">${[0,1,2,3,4,5,6,7,8,9].map(v=>opt(v,revDbLv(ch.name).s2plus,"+"+v)).join("")}</select></div>
   <div><label>奥義レベル（キャラDB参照）</label><select id="revUltLv" style="width:100%">${lvOpts(revDbLv(ch.name).ultLv,10)}</select></div>
   <div><label>魔道具レベル（キャラDB参照）</label><select id="revItemLv" style="width:100%">${opt(0,revDbLv(ch.name).itemLv,"なし（装備していない）")}${lvOpts(revDbLv(ch.name).itemLv,5)}</select></div>
  </div>
@@ -4116,7 +4145,7 @@ function renderReverse(){
    if(ex&&ex.name!==REV2.charName){REV2.charName=ex.name;REV2.results=null;REV2.sel={};REV2.act={};REV2.pts={m1:{},m2:{}};REV2.ptsEnd={m1:{},m2:{}};REV2.preOff={m1:0,m2:0};REV2.totalFirst="";REV2.itemLvM1=null;REV2.itemLvM2=null;REV2.m1={offset:"",times:{}};REV2.m2={offset:"",times:{}};rev2Save();renderReverse()}else rev2Save()}}
  ["#revPattern","#revCycles","#revTotalFirst"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();REV2.results=null;rev2Save();renderReverse()}));
  /* 凸・魔道具・特技・奥義はキャラDB参照。ここで変えたらキャラDB（CHAR_TIMINGS）へ書き戻す */
- bind("#revSkillLv","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"skill",parseInt(e.target.value)||1);REV2.results=null;rev2Save();renderReverse()});
+ bind("#revS1Plus","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"s1plus",parseInt(e.target.value)||0);REV2.results=null;rev2Save();renderReverse()});bind("#revS2Plus","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"s2plus",parseInt(e.target.value)||0);REV2.results=null;rev2Save();renderReverse()});
  bind("#revUltLv","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"ult",parseInt(e.target.value)||1);REV2.results=null;rev2Save();renderReverse()});
  bind("#revArousal","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"ar",parseInt(e.target.value)||0);REV2.results=null;rev2Save();renderReverse()});
  bind("#revItemLv","onchange",e=>{rev2Collect();if(ch)dbSetDefault(ch.name,"il",parseInt(e.target.value)||0,0);REV2.results=null;rev2Save();renderReverse()});
@@ -4125,7 +4154,7 @@ function renderReverse(){
  ["#revOffM1","#revOffM2"].forEach(id=>bind(id,"onchange",()=>{rev2Collect();rev2Save()}));
 
  const psIn=$("#revPartySearch");if(psIn)psIn.oninput=()=>rev2RenderPartyList(psIn.value);
- $$("[data-partylv]").forEach(nd=>nd.onchange=()=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];rev2Collect();if(pp&&f==="arousal")dbSetDefault(pp.name,"ar",parseInt(nd.value)||0);else if(pp&&f==="itemLv")dbSetDefault(pp.name,"il",parseInt(nd.value)||0,0);else if(pp&&f==="skillLv")dbSetDefault(pp.name,"skill",parseInt(nd.value)||1);else if(pp&&f==="ultLv")dbSetDefault(pp.name,"ult",parseInt(nd.value)||1);REV2.results=null;rev2Save();renderReverse()});
+ $$("[data-partylv]").forEach(nd=>nd.onchange=()=>{const[i,f]=nd.dataset.partylv.split(":");const pp=(REV2.party||[])[+i];rev2Collect();if(pp&&f==="arousal")dbSetDefault(pp.name,"ar",parseInt(nd.value)||0);else if(pp&&f==="itemLv")dbSetDefault(pp.name,"il",parseInt(nd.value)||0,0);else if(pp&&(f==="s1plus"||f==="s2plus"))dbSetDefault(pp.name,f,parseInt(nd.value)||0);else if(pp&&f==="ultLv")dbSetDefault(pp.name,"ult",parseInt(nd.value)||1);REV2.results=null;rev2Save();renderReverse()});
  $$("[data-partydel]").forEach(nd=>nd.onclick=()=>{rev2Collect();(REV2.party||[]).splice(+nd.dataset.partydel,1);REV2.results=null;rev2Save();renderReverse()});
  bind("#revCalc","onclick",()=>{rev2Collect();REV2.results=rev2Compute();rev2Save();renderReverse()});
  bind("#revApply","onclick",()=>rev2Apply());
