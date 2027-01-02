@@ -3789,7 +3789,7 @@ function rev3BuildOcc(ch,meas){
  if(anchor){for(const o of occ){
   if(o.ve!=null)o.pe=o.ve-anchor.ve;
   if(o.veE!=null)o.peE=o.veE-anchor.ve}}
- return{seq,points,occ,anchor,shift:anchor?preOff-anchor.ve:0}}
+ return{seq,points,occ,anchor,shift:anchor?-anchor.ve:0}}
 function rev3Windows(slots,target,occ,shift){
  const windows=[],unknown=[];
  const cur=revCurrentTimings(target.charName);
