@@ -3917,15 +3917,20 @@ function rev2Compute(){
  const allSpans=[];
  for(const mk of["m1","m2"]){
   const{occ,windows}=meas[mk];
-  for(let i=0;i+1<occ.length;i++){
-   const X=occ[i],Y=occ[i+1];
-   if(X.pe==null||Y.pe==null)continue;
+  const entered=occ.filter(o=>o.pe!=null);
+  for(let i=0;i+1<entered.length;i++){
+   const X=entered[i],Y=entered[i+1];
    const I=Y.pe-X.pe;if(!(I>0))continue;
-   allSpans.push({mk,X,Y,I,fx:1-rev3RateAt(windows,X.pe)/100,fy:1-rev3RateAt(windows,Y.pe)/100,
+   const chain=occ.slice(X.pos,Y.pos).map((o,j,arr)=>{
+    const next=arr[j+1]||Y;
+    return{type:o.type,nextType:next.type,
+     fx:1-rev3RateAt(windows,o.pe!=null?o.pe:X.pe)/100,
+     fy:1-rev3RateAt(windows,next.pe!=null?next.pe:X.pe)/100}});
+   allSpans.push({mk,X,Y,I,chain,fx:chain[0].fx,fy:chain[chain.length-1].fy,
     label:(mk==="m1"?"計測1 ":"計測2 ")+X.label+" → "+Y.label,used:false})}}
  if(!allSpans.length){out.errors.push("入力が不足しています（隣り合う行動の点が、計測1・計測2のどちらにもありません）");return out}
  /* 解くのに使う間隔: 入力された全区間（計測1・計測2とも全周回）。 */
- let desEqs=allSpans.map(sp=>({X:sp.X,Y:sp.Y,I:sp.I,fx:sp.fx,fy:sp.fy,group:[sp]}));
+ let desEqs=allSpans.map(sp=>({X:sp.X,Y:sp.Y,I:sp.I,chain:sp.chain,group:[sp]}));
  /* 未知数: 前待機（最初の行動は0）・後待機・モーション（数えた行動は除く。最初の行動のモーションは合計時間から出す） */
  const unkIndex={},unkNames=[];
  const addUnk=(ty,kind)=>{const key=ty+":"+kind;if(!(key in unkIndex)){unkIndex[key]=unkNames.length;unkNames.push(key)}};
@@ -3937,15 +3942,16 @@ function rev2Compute(){
  for(const eq of desEqs)for(const sp of eq.group)sp.used=true;
  const rows=desEqs.map(eq=>{
   const coef=new Array(unkNames.length).fill(0);let rhs=eq.I;
-  const tx=eq.X.type,ty=eq.Y.type;
-  if(tx===firstType&&counted[tx]==null){rhs-=totalFirst;coef[unkIndex[tx+":post"]]+=eq.fx-1;
-   if(unkIndex[tx+":pre"]!=null)coef[unkIndex[tx+":pre"]]+=-1}
-  else if(counted[tx]!=null){rhs-=counted[tx];
-   if(tx===firstType){rhs-=(totalFirst-counted[tx])*eq.fx;
-    if(unkIndex[tx+":pre"]!=null)coef[unkIndex[tx+":pre"]]+=eq.fx}
-   else coef[unkIndex[tx+":post"]]+=eq.fx}
-  else{coef[unkIndex[tx+":M"]]+=1;coef[unkIndex[tx+":post"]]+=eq.fx}
-  if(unkIndex[ty+":pre"]!=null)coef[unkIndex[ty+":pre"]]+=eq.fy;
+  for(const seg of eq.chain){
+   const tx=seg.type,ty=seg.nextType;
+   if(tx===firstType&&counted[tx]==null){rhs-=totalFirst;coef[unkIndex[tx+":post"]]+=seg.fx-1;
+    if(unkIndex[tx+":pre"]!=null)coef[unkIndex[tx+":pre"]]+=-1}
+   else if(counted[tx]!=null){rhs-=counted[tx];
+    if(tx===firstType){rhs-=(totalFirst-counted[tx])*seg.fx;
+     if(unkIndex[tx+":pre"]!=null)coef[unkIndex[tx+":pre"]]+=seg.fx}
+    else coef[unkIndex[tx+":post"]]+=seg.fx}
+   else{coef[unkIndex[tx+":M"]]+=1;coef[unkIndex[tx+":post"]]+=seg.fx}
+   if(unkIndex[ty+":pre"]!=null)coef[unkIndex[ty+":pre"]]+=seg.fy}
   return{coef,rhs,eq}});
  const touched=new Set();rows.forEach(r=>r.coef.forEach((c,i)=>{if(Math.abs(c)>1e-12)touched.add(i)}));
  const missing=unkNames.filter((nm,i)=>!touched.has(i));
@@ -3977,7 +3983,7 @@ function rev2Compute(){
  for(const sp of allSpans){
   const X=raw[sp.X.type],Y=raw[sp.Y.type];
   if(!X||!Y)continue;
-  const calc=X.M+X.post*sp.fx+Y.pre*sp.fy;
+  const calc=sp.chain.reduce((sum,seg)=>sum+raw[seg.type].M+raw[seg.type].post*seg.fx+raw[seg.nextType].pre*seg.fy,0);
   const resid=calc-sp.I;
   const rec={type:sp.X.type,label:sp.label,measured:r2(sp.I),computed:r2(calc),resid:r2(resid)};
   if(sp.used){maxResid=Math.max(maxResid,Math.abs(resid));out.spans.push(rec)}
